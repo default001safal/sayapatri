@@ -33,6 +33,30 @@ Instagram shows pins newest first, so **post them in this order: 3, then 2, then
 
 **Hashtags:** #Sayapatri #सयपत्री #NepaliWedding #WeddingInNepal #KathmanduWedding #Lagan #Bihe #NepaliBride #WeddingPlanning #PokharaWedding #NepaliWeddingVendors #MadeInNepal. Use 5 to 8 on Instagram, 3 to 5 on TikTok, 1 or 2 on Facebook.
 
+## Mala AI set
+
+Everything for introducing Mala, the AI planner, in `mala/`. The numbers are what the couple app's Mala returns for the sample couple: lagan dates Falgun 11, 16 and 20 (real 2083 saait), Kathmandu, 300 guests, Rs 20–35 lakh.
+
+| File | Where | Size |
+|---|---|---|
+| `mala-1-cover.png` … `mala-6-send.png` | One Instagram carousel, in order: cover, tell her, she strings it, the total, swap anyone, send it | 1080×1350 |
+| `mala-story-1-meet.png` | Story, the same day as the carousel | 1080×1920 |
+| `mala-story-2-poll.png` | Story: add the Poll sticker in the gap, “🌿 A garden wedding” / “🍲 A Newari bhoj” | 1080×1920 |
+| `mala-story-3-countdown.png` | Story: add the Countdown sticker, “Sayapatri launch”, set to launch day | 1080×1920 |
+| `mala-reel-cover.png` | Cover for Reel 1, “One sentence” | 1080×1920 |
+| `mala-scripts.png`, `mala-captions.png` | Three Reel scripts; captions, alt text, hashtags and the fortnight plan | — |
+
+**Carousel caption:** Meet Mala, the AI wedding planner inside Sayapatri. 🌼 Tell her your wedding in one sentence: “A garden wedding on Falgun 16. Cinematic film, simple decor.” She already knows your lagan dates, city, guest count and budget. She strings together a venue, photographer, makeup artist, mehendi, decor and panche baja who are all free on Falgun 16, and adds up the total for your guests. Don’t love someone? Swap them for another vendor free that day. Then send every request in one tap. Vendors confirm every booking. Coming soon on iPhone and Android. Save this for when your dates arrive 📅
+
+**Reels:**
+1. *One sentence* (20 s): One sentence. A whole wedding team, all free on Falgun 16. This is Mala, the AI planner in Sayapatri. Coming soon 🌼
+2. *Which lagan date?* (20 s): Our pandit gave us three dates. Mala showed us which one our team is free on. 📅 On Falgun 11 the garden lawn was already booked, so she found another venue and the total changed. Ask once. Compare every lagan.
+3. *Swap it* (12 s): Didn’t love the photographer. Swapped in one tap and saved Rs 25,000. Every vendor Mala shows you is free on your date.
+
+**Fortnight:** day 1 carousel and Story 1 · day 2 the poll · day 4 Reel 1 · day 7 Reel 2 · day 10 Reel 3, then the countdown Story every few days until launch. Hashtags: #MalaAI #Sayapatri #सयपत्री #NepaliWedding #WeddingInNepal #Lagan #Bihe #WeddingPlanning #AIWeddingPlanner #KathmanduWedding.
+
+The vendor names and prices are the app's samples. Once real vendors sign up, show their names only with their permission, and keep “Mala can make mistakes. Vendors confirm every booking.” wherever Mala picks vendors.
+
 ## First month
 
 - **Before day 1:** the three pinned posts, in the order 3, 2, 1.

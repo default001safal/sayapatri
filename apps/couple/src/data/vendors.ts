@@ -40,6 +40,19 @@ export type Availability = 'free' | 'booked' | 'pending';
 
 export type Price = { label: string; amount: number; unit?: string };
 
+/** A tier a vendor offers: a name, a price, what's in it. Mirrors `public.vendor_packages`. */
+export type Package = {
+  id: string;
+  name: string;
+  /** Rupees, per `unit`. */
+  price: number;
+  /** "plate" prices multiply by guests; "event" is the whole wedding. */
+  unit: 'plate' | 'event';
+  includes: string[];
+  /** Shown as "Most booked". */
+  popular?: boolean;
+};
+
 export type PhotoKey = 'lawn' | 'bokeh' | 'palace' | 'courtyard' | 'lake' | 'hall' | 'studio';
 
 export type Vendor = {
@@ -51,7 +64,7 @@ export type Vendor = {
   capacity?: number;
   /** First price is the headline "From …" price. */
   prices: Price[];
-  /** BS month our team last visited in person. */
+  /** BS month our team last reviewed their photos, past work, social pages and documents. */
   verifiedIn: string;
   /** Placeholder photo until the vendor uploads real ones: an illustration, or the category icon on lokta. */
   photo: PhotoKey | { bg: string; fg: string };
@@ -67,6 +80,8 @@ export type Vendor = {
   kind?: VenueKind;
   /** Weddings booked through Sayapatri. */
   weddings?: number;
+  /** Tiers to choose from. When there are packages, prices hold the extras. */
+  packages?: Package[];
 };
 
 export const VENUE_KINDS = ['Party palace', 'Garden', 'Hotel', 'Heritage', 'Resort'] as const;
@@ -101,6 +116,11 @@ export const VENDORS: Vendor[] = [
     place: 'Jhamsikhel, Lalitpur',
     kind: 'Garden',
     weddings: 32,
+    packages: [
+      { id: 'lawn', name: 'Lawn', price: 1500, unit: 'plate', includes: ['The lawn for one evening', 'Veg buffet, 3 mains', 'Basic stage and lights'] },
+      { id: 'classic', name: 'Classic', price: 1800, unit: 'plate', popular: true, includes: ['Lawn and covered hall', 'Veg and non-veg buffet', 'Mandap and bridal room', 'Parking for 80 cars'] },
+      { id: 'royal', name: 'Royal', price: 2400, unit: 'plate', includes: ['Everything in Classic', 'Newari bhoj counter', 'Stage and entrance decor', 'Valet parking'] },
+    ],
     verifiedIn: 'Kartik 2083',
     photo: 'lawn',
     about: 'A walled garden lawn with a covered hall. Mandap setups, a bridal room and parking for 80 cars. Catering is included in the per-plate price.',
@@ -116,6 +136,11 @@ export const VENDORS: Vendor[] = [
       { label: 'Full wedding, 3 days', amount: 165000 },
     ],
     weddings: 58,
+    packages: [
+      { id: 'photos', name: 'Photos', price: 60000, unit: 'event', includes: ['One photographer, wedding day', '400 edited photos', 'Online gallery in 3 weeks'] },
+      { id: 'photo-film', name: 'Photo + film', price: 120000, unit: 'event', popular: true, includes: ['Two people, two days', '600 edited photos', 'A 4-minute film'] },
+      { id: 'full-story', name: 'Full story', price: 220000, unit: 'event', includes: ['Three people, three days', 'Drone and same-day edit', 'Printed album and 10-minute film'] },
+    ],
     verifiedIn: 'Ashwin 2083',
     photo: 'bokeh',
     film: '0:48',
@@ -131,6 +156,11 @@ export const VENDORS: Vendor[] = [
       { label: 'Family, per person', amount: 4000, unit: 'person' },
     ],
     weddings: 44,
+    packages: [
+      { id: 'bride', name: 'Bride', price: 25000, unit: 'event', includes: ['Bridal makeup and hair', 'Saree draping', 'Touch-ups for 4 hours'] },
+      { id: 'bride-family', name: 'Bride + family', price: 45000, unit: 'event', popular: true, includes: ['Everything in Bride', 'Makeup for 4 family members', 'A trial a week before'] },
+      { id: 'full-day', name: 'Full day', price: 65000, unit: 'event', includes: ['Two looks: ceremony and reception', 'Artist stays all day', 'Family of 6'] },
+    ],
     verifiedIn: 'Kartik 2083',
     photo: 'studio',
     availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'free', [FALGUN_21]: 'free' },
@@ -354,3 +384,14 @@ export const vendorsIn = (category: CategoryId) => VENDORS.filter((v) => v.categ
 
 /** Weddings booked through Sayapatri, with a steady sample number when we don't have one. */
 export const weddingsFor = (v: Vendor) => v.weddings ?? 6 + ([...v.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 30);
+
+/** The package a vendor shows first: the most booked one, or the first. */
+export const defaultPackage = (v: Vendor) => v.packages?.find((p) => p.popular) ?? v.packages?.[0];
+export const getPackage = (v: Vendor, id?: string) => (id && v.packages?.find((p) => p.id === id)) || defaultPackage(v);
+
+/** The headline "From …" price: the cheapest package, or the first price. */
+export function fromLabel(v: Vendor): string {
+  const cheapest = v.packages?.length ? [...v.packages].sort((a, b) => a.price - b.price)[0] : undefined;
+  const price = cheapest ? { amount: cheapest.price, unit: cheapest.unit === 'plate' ? 'plate' : undefined } : v.prices[0];
+  return `From Rs ${price.amount.toLocaleString('en-IN')}${price.unit ? ` / ${price.unit}` : ''}`;
+}

@@ -12,7 +12,7 @@ import { Mark } from '@/components/Mark';
 import { RequestSheet } from '@/components/RequestSheet';
 import { NeEyebrow } from '@/components/ui';
 import { FilmBadge, galleryFor, HeartButton, VendorPhoto } from '@/components/vendors';
-import { AREA_NE, getCategory, getVendor, weddingsFor, type Availability, type Vendor } from '@/data/vendors';
+import { AREA_NE, defaultPackage, getCategory, getPackage, getVendor, weddingsFor, type Availability, type Vendor } from '@/data/vendors';
 import { availabilityFor } from '@/lib/availability';
 import { adShort, dateLabel, fromKey, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
 import { formatNpr, priceValue } from '@/lib/format';
@@ -28,6 +28,8 @@ export default function VendorScreen() {
 }
 
 const STATUS: Record<Availability, string> = { free: 'Free', booked: 'Booked', pending: 'Ask' };
+/** The line beside a package estimate. */
+const x0 = (v: Vendor, guests: number) => (v.category === 'venue' || v.category === 'catering' ? `For your ${guests} guests` : 'For your wedding');
 const openChat = (id: string) => router.push({ pathname: '/chat/[id]', params: { id } });
 
 /** Photo, then a rounded sheet: who they are, prices upfront, your lagan dates on lokta, and the request. */
@@ -35,14 +37,15 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
   const insets = useSafeAreaInsets();
   const { laganDates, guests, threads, booked, showToast } = usePlanner();
   const [requesting, setRequesting] = useState(false);
+  const [pkgId, setPkgId] = useState(defaultPackage(vendor)?.id);
   const cat = getCategory(vendor.category);
   const firstFree = laganDates.find((k) => availabilityFor(vendor, k) === 'free');
   const thread = threads[vendor.id];
   const bookedOn = booked[vendor.id];
-  const estimate = priceFor(vendor, guests);
+  const estimate = priceFor(vendor, guests, pkgId);
   const about =
     vendor.about ??
-    `${vendor.name} is a ${cat.short.toLowerCase()} team in ${vendor.area}. Our team visited them in person in ${vendor.verifiedIn} and checked their prices and portfolio.`;
+    `${vendor.name} is a ${cat.short.toLowerCase()} team in ${vendor.area}. Our team checked their photos, past weddings, social pages and prices in ${vendor.verifiedIn}.`;
 
   const share = async () => {
     try {
@@ -79,7 +82,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
             <View style={[styles.badge, styles.badgeGreen]}>
               <Icon name="checkmark-badge-01" size={14} color={colors.green} strokeWidth={1.8} />
               <AppText size={12.5} lineHeight={16} weight="bold" color={colors.green}>
-                {`Visited ${vendor.verifiedIn}`}
+                {`Verified ${vendor.verifiedIn}`}
               </AppText>
             </View>
             <View style={[styles.badge, styles.badgeLokta]}>
@@ -90,6 +93,58 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
             </View>
           </View>
 
+          {vendor.packages?.length ? (
+            <>
+              <AppText font="display" size={19} lineHeight={24} accessibilityRole="header" style={styles.section}>
+                Packages
+              </AppText>
+              <View accessibilityRole="radiogroup" style={styles.pkgList}>
+                {vendor.packages.map((x) => {
+                  const on = x.id === pkgId;
+                  return (
+                    <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setPkgId(x.id)} style={[styles.pkg, on && styles.pkgOn]}>
+                      <View style={styles.pkgHead}>
+                        <View style={styles.flex}>
+                          <View style={styles.pkgNameRow}>
+                            <AppText size={16} weight="bold">
+                              {x.name}
+                            </AppText>
+                            {x.popular ? (
+                              <View style={styles.popular}>
+                                <AppText size={11} lineHeight={14} weight="bold" color={colors.marigoldDeep}>
+                                  Most booked
+                                </AppText>
+                              </View>
+                            ) : null}
+                          </View>
+                          <AppText size={14} weight="semibold" color={colors.muted}>
+                            {`Rs ${x.price.toLocaleString('en-IN')}${x.unit === 'plate' ? ' / plate' : ''}`}
+                          </AppText>
+                        </View>
+                        <View style={[styles.radio, on && styles.radioOn]}>{on ? <Icon name="tick-02" size={13} color={colors.white} strokeWidth={2.8} /> : null}</View>
+                      </View>
+                      {x.includes.map((line) => (
+                        <View key={line} style={styles.includes}>
+                          <Icon name="tick-02" size={13} color={colors.green} strokeWidth={2.4} />
+                          <AppText size={13.5} lineHeight={19} color={colors.ink} style={styles.flex}>
+                            {line}
+                          </AppText>
+                        </View>
+                      ))}
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View style={styles.estimate}>
+                <AppText size={14} color={colors.muted} style={styles.flex}>
+                  {x0(vendor, guests)}
+                </AppText>
+                <AppText size={15} weight="bold">
+                  {`≈ ${formatNpr(estimate.amount)}`}
+                </AppText>
+              </View>
+            </>
+          ) : (
           <View style={styles.prices}>
             {vendor.prices.map((price, i) => (
               <View key={price.label} style={[styles.price, i > 0 && styles.priceRule]}>
@@ -110,6 +165,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
               </AppText>
             </View>
           </View>
+          )}
 
           <AppText font="display" size={19} lineHeight={24} accessibilityRole="header" style={styles.section}>
             On your <NeWord>लगन</NeWord> dates
@@ -153,13 +209,13 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
         ) : thread ? (
           <PrimaryButton label={`Requested ${dateLabel(thread.dateKey)} · open chat`} onPress={() => openChat(vendor.id)} style={styles.flex} />
         ) : firstFree ? (
-          <PrimaryButton label={`Request ${dateLabel(firstFree)}`} onPress={() => setRequesting(true)} style={styles.flex} />
+          <PrimaryButton label={`Request ${getPackage(vendor, pkgId) ? `${getPackage(vendor, pkgId)!.name} · ` : ''}${dateLabel(firstFree)}`} onPress={() => setRequesting(true)} style={styles.flex} />
         ) : (
           <PrimaryButton label="Ask Mala for someone free" onPress={() => goToTab('/mala')} style={styles.flex} />
         )}
       </View>
 
-      {requesting ? <RequestSheet vendor={vendor} onClose={() => setRequesting(false)} /> : null}
+      {requesting ? <RequestSheet vendor={vendor} initialPackage={pkgId} onClose={() => setRequesting(false)} /> : null}
     </View>
   );
 }
@@ -234,6 +290,16 @@ const styles = StyleSheet.create({
   badge: { height: 28, paddingHorizontal: 10, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 5 },
   badgeGreen: { backgroundColor: colors.greenBg },
   badgeLokta: { backgroundColor: colors.lokta },
+  pkgList: { gap: 10 },
+  pkg: { padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, backgroundColor: colors.white, gap: 6 },
+  pkgOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.lokta },
+  pkgHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },
+  pkgNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  popular: { height: 20, paddingHorizontal: 8, borderRadius: 10, backgroundColor: colors.tint, justifyContent: 'center' },
+  includes: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: colors.sindoor, backgroundColor: colors.sindoor },
+  estimate: { marginTop: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.lokta, flexDirection: 'row', alignItems: 'center', gap: 12 },
   prices: { marginTop: 18, paddingHorizontal: 16, borderRadius: radius.lg, backgroundColor: colors.lokta },
   price: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
   priceRule: { borderTopWidth: 1, borderTopColor: colors.lineWarm },

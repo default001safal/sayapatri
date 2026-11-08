@@ -9,10 +9,11 @@ import { Tika } from '@/components/decor';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/sheet';
 import { VendorPhoto } from '@/components/vendors';
-import type { Vendor } from '@/data/vendors';
+import { fromLabel, getPackage, type Vendor } from '@/data/vendors';
 import { availabilityFor } from '@/lib/availability';
 import { dateLabel, fromKey, toNepaliDigits, type DateKey } from '@/lib/bs-calendar';
-import { fromPrice } from '@/lib/format';
+import { formatNpr } from '@/lib/format';
+import { priceFor } from '@/lib/mala';
 import { firstReply } from '@/lib/replies';
 import { requestMessage, usePlanner } from '@/store/planner';
 import { colors, fonts, radius } from '@/theme/tokens';
@@ -20,17 +21,19 @@ import { colors, fonts, radius } from '@/theme/tokens';
 const STATUS = { free: 'Free', booked: 'Booked', pending: 'Ask' } as const;
 
 /** Ask one vendor about one of your lagan dates, with your guest count and a message they'll see first. */
-export function RequestSheet({ vendor, onClose, initialDate }: { vendor: Vendor; onClose: () => void; initialDate?: DateKey }) {
+export function RequestSheet({ vendor, onClose, initialDate, initialPackage }: { vendor: Vendor; onClose: () => void; initialDate?: DateKey; initialPackage?: string }) {
   const p = usePlanner();
   const first = initialDate ?? p.laganDates.find((k) => availabilityFor(vendor, k) === 'free') ?? p.laganDates[0];
   const [date, setDate] = useState<DateKey | undefined>(first);
   const [guests, setGuests] = useState(p.guests);
+  const [pkgId, setPkgId] = useState<string | undefined>(getPackage(vendor, initialPackage)?.id);
+  const pkg = getPackage(vendor, pkgId);
   const [message, setMessage] = useState<string | null>(null);
-  const text = message ?? (date ? requestMessage(dateLabel(date), guests) : '');
+  const text = message ?? (date ? `${requestMessage(dateLabel(date), guests)}${pkg ? ` We’re interested in your ${pkg.name} package.` : ''}` : '');
 
   const send = () => {
     if (!date) return;
-    p.sendRequests(date, [vendor.id], vendor.name, text.trim() || undefined, guests);
+    p.sendRequests(date, [vendor.id], vendor.name, text.trim() || undefined, guests, pkg?.id);
     firstReply(vendor.id, date, guests);
     onClose();
     p.showToast({
@@ -56,7 +59,7 @@ export function RequestSheet({ vendor, onClose, initialDate }: { vendor: Vendor;
           <View style={styles.verified}>
             <Icon name="checkmark-badge-01" size={13} color={colors.green} strokeWidth={1.8} />
             <AppText size={12.5} color={colors.muted} numberOfLines={1}>
-              {`Verified · ${vendor.area} · ${fromPrice(vendor.prices[0]).replace('From ', '')}`}
+              {`Verified · ${vendor.area} · ${fromLabel(vendor).replace('From ', 'from ')}`}
             </AppText>
           </View>
         </View>
@@ -92,6 +95,32 @@ export function RequestSheet({ vendor, onClose, initialDate }: { vendor: Vendor;
           );
         })}
       </View>
+
+      {vendor.packages?.length ? (
+        <>
+          <AppText size={14} weight="semibold" style={styles.label}>
+            Package
+          </AppText>
+          <View accessibilityRole="radiogroup" style={styles.pkgs}>
+            {vendor.packages.map((x) => {
+              const on = x.id === pkg?.id;
+              return (
+                <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${x.name}, ${formatNpr(priceFor(vendor, guests, x.id).amount)}`} onPress={() => setPkgId(x.id)} style={[styles.pkg, on && styles.pkgOn]}>
+                  <View style={styles.pkgTop}>
+                    <AppText size={14} weight="bold" numberOfLines={1} style={styles.flex}>
+                      {x.name}
+                    </AppText>
+                    {on ? <Tika size={6} /> : null}
+                  </View>
+                  <AppText size={12.5} color={colors.muted}>
+                    {formatNpr(priceFor(vendor, guests, x.id).amount)}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
 
       <View style={styles.guests}>
         <Icon name="user-group" size={18} color={colors.sindoor} strokeWidth={1.7} />
@@ -142,6 +171,10 @@ const styles = StyleSheet.create({
   dateOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
   dateBooked: { backgroundColor: colors.loktaDeep, borderColor: colors.loktaDeep },
   tika: { position: 'absolute', top: 2, right: -7 },
+  pkgs: { flexDirection: 'row', gap: 8 },
+  pkg: { flex: 1, minHeight: 60, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: colors.unselectedBorder, borderRadius: radius.md, backgroundColor: 'rgba(255, 255, 255, 0.6)', justifyContent: 'center' },
+  pkgOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  pkgTop: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   guests: { marginTop: 12, paddingLeft: 14, paddingRight: 8, minHeight: 56, borderRadius: radius.md, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 10 },
   message: {
     minHeight: 84,

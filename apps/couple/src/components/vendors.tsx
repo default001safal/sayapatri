@@ -4,10 +4,9 @@ import Svg, { Path, SvgXml } from 'react-native-svg';
 
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
-import { getCategory, type Availability, type PhotoKey, type Vendor } from '@/data/vendors';
+import { fromLabel, getCategory, type Availability, type PhotoKey, type Vendor } from '@/data/vendors';
 import { availabilityFor, availabilitySentence } from '@/lib/availability';
 import { fromKey, type DateKey } from '@/lib/bs-calendar';
-import { fromPrice } from '@/lib/format';
 import { usePlanner } from '@/store/planner';
 import { PHOTO_BOKEH, PHOTO_COURTYARD, PHOTO_HALL, PHOTO_LAKE, PHOTO_LAWN, PHOTO_PALACE, PHOTO_STUDIO } from '@/theme/art';
 import { colors, radius } from '@/theme/tokens';
@@ -151,7 +150,7 @@ export function VendorCard({ vendor, dates, width = 236 }: { vendor: Vendor; dat
     <View style={{ width }}>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`${vendor.name}, ${meta(vendor)}, ${fromPrice(vendor.prices[0])}`}
+        accessibilityLabel={`${vendor.name}, ${meta(vendor)}, ${fromLabel(vendor)}`}
         onPress={() => openVendor(vendor.id)}
         style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
         <View>
@@ -167,7 +166,7 @@ export function VendorCard({ vendor, dates, width = 236 }: { vendor: Vendor; dat
             {meta(vendor)}
           </AppText>
           <AppText size={13.5} weight="bold">
-            {fromPrice(vendor.prices[0])}
+            {fromLabel(vendor)}
           </AppText>
         </View>
         <DatePills vendor={vendor} dates={dates} />
@@ -182,7 +181,7 @@ export function VendorRow({ vendor, dates }: { vendor: Vendor; dates: DateKey[] 
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${vendor.name}, ${meta(vendor)}, ${fromPrice(vendor.prices[0])}`}
+      accessibilityLabel={`${vendor.name}, ${meta(vendor)}, ${fromLabel(vendor)}`}
       onPress={() => openVendor(vendor.id)}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.lokta }]}>
       <VendorPhoto vendor={vendor} height={92} rounded={14} style={styles.rowPhoto} />
@@ -200,7 +199,7 @@ export function VendorRow({ vendor, dates }: { vendor: Vendor; dates: DateKey[] 
           {meta(vendor)}
         </AppText>
         <AppText size={13.5} weight="bold">
-          {fromPrice(vendor.prices[0])}
+          {fromLabel(vendor)}
         </AppText>
         {dates.length ? <DatePills vendor={vendor} dates={dates} /> : null}
       </View>

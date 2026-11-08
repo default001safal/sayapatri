@@ -32,7 +32,7 @@ export type BookingRequest = {
 export type Message = { id: string; from: 'me' | 'vendor'; text: string; time: string };
 
 /** One conversation with a vendor, opened by a request. */
-export type Thread = { vendorId: string; dateKey: DateKey; guests: number; messages: Message[]; unread: boolean; time: string };
+export type Thread = { vendorId: string; dateKey: DateKey; guests: number; messages: Message[]; unread: boolean; time: string; /** The package asked about, when the vendor offers packages. */ packageId?: string };
 
 /** A date a vendor is holding for the couple while they decide. */
 export type Hold = { dateKey: DateKey; until: string; visit?: string };
@@ -96,7 +96,7 @@ type PlannerState = {
   toggleNeed: (id: CategoryId) => void;
   toggleShortlist: (vendorId: string) => void;
   addToShortlist: (vendorIds: string[]) => void;
-  sendRequests: (dateKey: DateKey, vendorIds: string[], from: string, message?: string, guests?: number) => void;
+  sendRequests: (dateKey: DateKey, vendorIds: string[], from: string, message?: string, guests?: number, packageId?: string) => void;
   sendMessage: (vendorId: string, text: string) => void;
   markRead: (vendorId: string) => void;
   /** A vendor's reply arriving in a thread. */
@@ -211,7 +211,7 @@ export const usePlanner = create<PlannerState>()((set) => ({
     })),
   addToShortlist: (vendorIds) =>
     set((s) => ({ shortlist: [...s.shortlist, ...vendorIds.filter((id) => !s.shortlist.includes(id))] })),
-  sendRequests: (dateKey, vendorIds, from, message, guests) =>
+  sendRequests: (dateKey, vendorIds, from, message, guests, packageId) =>
     set((s) => {
       const now = new Date();
       const time = clock();
@@ -223,6 +223,7 @@ export const usePlanner = create<PlannerState>()((set) => ({
           vendorId,
           dateKey,
           guests: guests ?? s.guests,
+          packageId: packageId ?? prev?.packageId,
           unread: false,
           time,
           messages: [...(prev?.messages ?? []), { id: `${now.getTime()}-${vendorId}`, from: 'me', text, time }],

@@ -8,10 +8,10 @@ import { Tika } from '@/components/decor';
 import { Icon } from '@/components/Icon';
 import { BackHeader, NeEyebrow } from '@/components/ui';
 import { HeartIcon, openVendor, VendorPhoto } from '@/components/vendors';
-import { getCategory, vendorsByIds, type Availability, type Vendor } from '@/data/vendors';
+import { fromLabel, getCategory, vendorsByIds, type Availability, type Vendor } from '@/data/vendors';
 import { availabilityFor, compareDates } from '@/lib/availability';
 import { dateLabel, datesSentence, fromKey, toNepaliDigits, weekdayShort } from '@/lib/bs-calendar';
-import { fromPrice, plural } from '@/lib/format';
+import { plural } from '@/lib/format';
 import { goToTab } from '@/lib/navigation';
 import { firstReply } from '@/lib/replies';
 import { usePlanner } from '@/store/planner';
@@ -143,14 +143,14 @@ export default function ShortlistScreen() {
           Vendors
         </AppText>
         {vendors.map((v, i) => (
-          <Pressable key={v.id} accessibilityRole="link" accessibilityLabel={`${v.name}, ${fromPrice(v.prices[0])}`} onPress={() => openVendor(v.id)} style={[styles.vRow, i > 0 && styles.trRule]}>
+          <Pressable key={v.id} accessibilityRole="link" accessibilityLabel={`${v.name}, ${fromLabel(v)}`} onPress={() => openVendor(v.id)} style={[styles.vRow, i > 0 && styles.trRule]}>
             <VendorPhoto vendor={v} height={48} rounded={12} style={styles.thumb} />
             <View style={styles.flex}>
               <AppText size={15} weight="semibold" numberOfLines={1}>
                 {v.name}
               </AppText>
               <AppText size={13} color={colors.muted}>
-                {fromPrice(v.prices[0])}
+                {fromLabel(v)}
               </AppText>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${v.name} from shortlist`} hitSlop={8} onPress={() => remove(v)} style={styles.heart}>

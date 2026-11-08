@@ -359,7 +359,7 @@ function PackageCard({
         {pkg.title}
       </AppText>
       <View style={styles.list}>
-        {pkg.items.map(({ vendor, amount }, i) => (
+        {pkg.items.map(({ vendor, amount, packageName }, i) => (
           <View key={vendor.id} style={[styles.item, i > 0 && styles.itemRule]}>
             <Pressable accessibilityRole="link" accessibilityLabel={`${vendor.name}, ${formatNpr(amount)}. Open profile`} onPress={() => onOpen(vendor.id)} style={styles.itemMain}>
               <View style={styles.itemIcon}>
@@ -370,7 +370,7 @@ function PackageCard({
                   {vendor.name}
                 </AppText>
                 <AppText size={13.5} lineHeight={18} weight="semibold" color={colors.muted}>
-                  {formatNpr(amount)}
+                  {packageName ? `${packageName} · ${formatNpr(amount)}` : formatNpr(amount)}
                 </AppText>
               </View>
             </Pressable>

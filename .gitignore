@@ -1,7 +1,9 @@
-node_modules/
+# no trailing slash: also matches a node_modules symlink
+node_modules
 .expo/
 dist/
 web-build/
+.env
 .env*.local
 .DS_Store
 supabase/.branches

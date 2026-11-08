@@ -48,3 +48,5 @@ What the schema covers:
 Row level security keeps each wedding visible only to its members. Each vendor sees only the requests sent to them. Messages and requests are published for Realtime.
 
 Sign-in is by phone code, so an SMS provider needs to be added under Auth in the Supabase dashboard.
+
+Roles: at sign-up each app asks for `couple` or `vendor`, and nothing else is accepted. Users can't change their own role. Admins, who review vendor verifications and can read their private documents, are made only by Sayapatri, in the SQL editor: `update public.profiles set role = 'admin' where phone = '+977…';`

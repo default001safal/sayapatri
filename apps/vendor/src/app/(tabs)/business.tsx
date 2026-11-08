@@ -1,0 +1,158 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppText } from '@/components/AppText';
+import { IconButton, PrimaryButton } from '@/components/buttons';
+import { Stepper } from '@/components/controls';
+import { TextField } from '@/components/fields';
+import { Icon } from '@/components/Icon';
+import { Cover } from '@/components/listing';
+import { Sheet } from '@/components/sheet';
+import { ListCard, ListRow, TabTitle } from '@/components/ui';
+import { getCategory } from '@/data/categories';
+import { plural } from '@/lib/format';
+import { fromLabel, useBusiness } from '@/store/business';
+import { colors, layout, radius } from '@/theme/tokens';
+
+const PHOTO_GOAL = 12;
+
+/** Your listing: what couples see, how ready it is, and everything you can change. */
+export default function BusinessScreen() {
+  const b = useBusiness();
+  const [sheet, setSheet] = useState<null | 'about' | 'capacity'>(null);
+  const v = b.verification;
+  const hasSpaces = b.category === 'venue' || b.category === 'catering';
+
+  const steps = [
+    { done: b.photos.length >= PHOTO_GOAL, hint: `Add ${Math.max(0, PHOTO_GOAL - b.photos.length)} more photos. Listings with 12+ photos get more requests.` },
+    { done: b.packages.length > 0 || b.prices.length > 0, hint: 'Add your packages so couples see prices upfront.' },
+    { done: b.about.trim().length > 40, hint: 'Write a few lines about your business.' },
+    { done: !hasSpaces || b.capacity > 0, hint: 'Say how many guests you can host.' },
+    { done: v.status === 'approved' || v.status === 'submitted', hint: 'Send your work for verification so couples can find you.' },
+  ];
+  const done = steps.filter((s) => s.done).length;
+  const next = steps.find((s) => !s.done);
+
+  const verificationValue = v.status === 'approved' ? `Verified ${v.badge ?? ''}` : v.status === 'submitted' ? 'In review' : v.status === 'needs_more' ? 'Needs more' : 'Not sent';
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <TabTitle title="Business" ne="व्यवसाय" right={<IconButton icon="settings-02" label="Settings" onPress={() => router.push('/settings')} style={styles.edge} />} />
+
+        <Pressable accessibilityRole="button" accessibilityLabel={`${b.name}. See your listing as couples see it`} onPress={() => router.push('/preview')} style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}>
+          <Cover height={132}>
+            <View style={styles.seeAs}>
+              <Icon name="view" size={15} strokeWidth={1.8} />
+              <AppText size={13} weight="bold">
+                As couples see it
+              </AppText>
+            </View>
+          </Cover>
+          <View style={styles.cardBody}>
+            <AppText font="display" size={18} lineHeight={23}>
+              {b.name}
+            </AppText>
+            <AppText size={12.5} color={colors.muted}>{`${getCategory(b.category).label} · ${b.place || b.area} · ${fromLabel(b.packages, b.prices)}`}</AppText>
+          </View>
+        </Pressable>
+
+        {next ? (
+          <View style={styles.ready}>
+            <View style={styles.readyTop}>
+              <AppText size={14} weight="bold">{`Your listing is ${Math.round((done / steps.length) * 100)}% ready`}</AppText>
+              <AppText size={14} weight="bold" color={colors.marigoldDeep}>{`${done} of ${steps.length}`}</AppText>
+            </View>
+            <View style={styles.bar}>
+              <View style={[styles.barFill, { width: `${(done / steps.length) * 100}%` }]} />
+            </View>
+            <AppText size={13} lineHeight={18} color={colors.muted}>
+              {next.hint}
+            </AppText>
+          </View>
+        ) : null}
+
+        <AppText size={16} weight="bold" style={styles.section}>
+          Your listing
+        </AppText>
+        <ListCard>
+          <ListRow first icon="image-upload" label="Photos" value={`${b.photos.length} of ${PHOTO_GOAL}`} onPress={() => router.push('/photos')} />
+          <ListRow
+            icon="wallet-01"
+            label="Packages and prices"
+            value={b.packages.length ? `${b.packages.length} ${plural(b.packages.length, 'package')}` : `${b.prices.length} ${plural(b.prices.length, 'price')}`}
+            onPress={() => router.push('/prices')}
+          />
+          {hasSpaces ? <ListRow icon="user-group" label="Guests" value={`Up to ${b.capacity}`} onPress={() => setSheet('capacity')} /> : null}
+          <ListRow icon="edit-02" label="About" value={b.about.trim() ? 'Written' : 'Not yet'} onPress={() => setSheet('about')} />
+          <ListRow icon="checkmark-badge-01" label="Verification" value={verificationValue} onPress={() => router.push('/verification')} />
+        </ListCard>
+
+        <AppText size={16} weight="bold" style={styles.section}>
+          Your team
+        </AppText>
+        <ListCard>
+          <ListRow first icon="user-add-01" label="People who can reply" value={b.owner} onPress={() => b.showToast({ text: 'Adding your team is coming soon.', icon: 'information-circle' })} />
+          <ListRow icon="money-receive-01" label="Payouts" value="Not set up" onPress={() => b.showToast({ text: 'Advances paid in the app are coming soon. Couples pay you directly for now.', icon: 'information-circle' })} />
+        </ListCard>
+      </ScrollView>
+
+      {sheet === 'about' ? <AboutSheet onClose={() => setSheet(null)} /> : null}
+      {sheet === 'capacity' ? <CapacitySheet onClose={() => setSheet(null)} /> : null}
+    </SafeAreaView>
+  );
+}
+
+function AboutSheet({ onClose }: { onClose: () => void }) {
+  const { about, update, showToast } = useBusiness();
+  const [text, setText] = useState(about);
+  return (
+    <Sheet
+      visible
+      onClose={onClose}
+      ne="हाम्रो बारेमा"
+      title="About"
+      sub="A few lines couples read on your listing"
+      footer={<PrimaryButton label="Save" onPress={() => { update({ about: text.trim() }); showToast({ text: 'Saved. Couples see it from now.', icon: 'tick-02' }); onClose(); }} style={styles.flex} />}>
+      <TextField label="About your business" value={text} onChangeText={setText} multiline placeholder="What makes your weddings special, what’s included, parking, food…" />
+      <AppText size={12.5} color={colors.muted} style={styles.count}>{`${text.length} / 600`}</AppText>
+    </Sheet>
+  );
+}
+
+function CapacitySheet({ onClose }: { onClose: () => void }) {
+  const { capacity, update } = useBusiness();
+  const [n, setN] = useState(capacity);
+  return (
+    <Sheet visible onClose={onClose} ne="पाहुना" title="Guests" sub="The most you can host at one wedding" footer={<PrimaryButton label="Save" onPress={() => { update({ capacity: n }); onClose(); }} style={styles.flex} />}>
+      <View style={styles.capacity}>
+        <AppText font="display" size={34} lineHeight={40}>
+          {String(n)}
+        </AppText>
+        <Stepper value={n} onChange={setN} step={50} min={50} max={3000} label="Guests" big />
+      </View>
+      <AppText size={13} lineHeight={18} color={colors.muted}>
+        Couples planning bigger weddings won’t see you in their results.
+      </AppText>
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  screen: { flex: 1, backgroundColor: colors.white },
+  content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },
+  edge: { marginRight: -10 },
+  card: { marginTop: 10, borderRadius: radius.xl, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
+  seeAs: { position: 'absolute', right: 10, top: 10, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  cardBody: { paddingHorizontal: 14, paddingVertical: 12 },
+  ready: { marginTop: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.tint, gap: 8 },
+  readyTop: { flexDirection: 'row', justifyContent: 'space-between' },
+  bar: { height: 6, borderRadius: 3, backgroundColor: '#F3DDB2', overflow: 'hidden' },
+  barFill: { height: '100%', backgroundColor: colors.marigoldDeep },
+  section: { marginTop: 24, marginBottom: 8 },
+  count: { marginTop: 6, alignSelf: 'flex-end' },
+  capacity: { paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+});

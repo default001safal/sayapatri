@@ -1,0 +1,197 @@
+import { router } from 'expo-router';
+import { useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppText } from '@/components/AppText';
+import { IconButton } from '@/components/buttons';
+import { Icon } from '@/components/Icon';
+import { Mark } from '@/components/Mark';
+import { RequestRow } from '@/components/requests';
+import { LoktaGroup, NeEyebrow } from '@/components/ui';
+import { addMonths, fromKey, toKey, todayBs, toNepaliDigits, weekdayShort, dateLabel, type DateKey } from '@/lib/bs-calendar';
+import { numberWord, plural } from '@/lib/format';
+import { goToTab } from '@/lib/navigation';
+import { saaitDays } from '@/lib/saait';
+import { coupleName, packageFor, useBusiness, type DayState } from '@/store/business';
+import { colors, layout, radius } from '@/theme/tokens';
+
+/** The saait days worth showing: every saait day in the months where something is happening, in order. */
+function seasonDays(calendar: Record<DateKey, DayState>, asked: Record<DateKey, number>): DateKey[] {
+  const now = todayBs();
+  const months: { year: number; month: number }[] = [];
+  for (let i = 0; i < 8; i++) months.push(addMonths(now.year, now.month, i));
+  const busy = new Set(Object.keys({ ...calendar, ...asked }).map((k) => k.slice(0, 7)));
+  const pick = months.filter((m) => busy.has(toKey({ ...m, day: 1 }).slice(0, 7)));
+  const use = pick.length ? pick : months.slice(0, 1);
+  return use.flatMap((m) => saaitDays(m.year, m.month).map((day) => toKey({ ...m, day }))).slice(0, 10);
+}
+
+export default function TodayScreen() {
+  const b = useBusiness();
+  const fresh = b.requests.filter((r) => r.status === 'new');
+  const asked = useMemo(() => {
+    const m: Record<DateKey, number> = {};
+    b.requests.forEach((r) => {
+      if (r.status !== 'declined' && r.status !== 'booked') m[r.dateKey] = (m[r.dateKey] ?? 0) + 1;
+    });
+    return m;
+  }, [b.requests]);
+  const season = useMemo(() => seasonDays(b.calendar, asked), [b.calendar, asked]);
+  const booked = b.requests.filter((r) => r.status === 'booked').length;
+  const v = b.verification;
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Mark size={30} />
+          <View style={styles.flex}>
+            <AppText size={15} weight="bold" numberOfLines={1}>
+              {b.name}
+            </AppText>
+            {v.status === 'approved' ? (
+              <View style={styles.badge}>
+                <Icon name="checkmark-badge-01" size={13} color={colors.green} strokeWidth={1.8} />
+                <AppText size={12.5} weight="semibold" color={colors.green}>{`Verified ${v.badge ?? ''}`}</AppText>
+              </View>
+            ) : (
+              <AppText size={12.5} weight="semibold" color={v.status === 'submitted' ? colors.muted : colors.sindoor}>
+                {v.status === 'submitted' ? 'In review · about two working days' : v.status === 'needs_more' ? 'We need a little more from you' : 'Not verified yet'}
+              </AppText>
+            )}
+          </View>
+          <IconButton icon="notification-01" label="Notification settings" onPress={() => router.push('/settings')} style={styles.edge} />
+        </View>
+
+        <NeEyebrow size={17}>{`नमस्ते, ${b.owner}`}</NeEyebrow>
+        <AppText font="display" size={28} lineHeight={34} accessibilityRole="header">
+          {fresh.length ? `${numberWord(fresh.length).replace(/^./, (c) => c.toUpperCase())} ${plural(fresh.length, 'couple')} ${fresh.length === 1 ? 'wants' : 'want'} your date` : 'You’re all caught up'}
+        </AppText>
+
+        {v.status !== 'approved' ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/verification')} style={({ pressed }) => [styles.verify, pressed && { opacity: 0.85 }]}>
+            <Icon name={v.status === 'submitted' ? 'clock-01' : 'checkmark-badge-01'} size={20} color={colors.marigoldDeep} strokeWidth={1.8} />
+            <View style={styles.flex}>
+              <AppText size={14.5} weight="bold">
+                {v.status === 'submitted' ? 'Your listing is in review' : 'Couples can’t find you yet'}
+              </AppText>
+              <AppText size={13} lineHeight={18} color={colors.muted}>
+                {v.status === 'submitted' ? 'We check your photos, pages and past weddings. You can still reply to requests.' : 'Finish verification and your listing goes live.'}
+              </AppText>
+            </View>
+            <Icon name="arrow-right-01" size={16} color={colors.muted} strokeWidth={2} />
+          </Pressable>
+        ) : null}
+
+        {fresh.length ? (
+          <LoktaGroup
+            numeral={toNepaliDigits(fresh.length)}
+            title="New requests"
+            sub="Reply within 2 hours to keep your badge"
+            right={<IconButton icon="arrow-right-01" label="All requests" background={colors.white} size={40} iconSize={18} strokeWidth={2} onPress={() => goToTab('/requests')} />}
+            style={styles.group}>
+            {fresh.map((r, i) => (
+              <RequestRow key={r.id} r={r} first={i === 0} packageName={r.packageId ? packageFor(b.packages, r.packageId)?.name : undefined} />
+            ))}
+          </LoktaGroup>
+        ) : (
+          <View style={[styles.group, styles.empty]}>
+            <AppText size={14.5} lineHeight={21} color={colors.muted} align="center">
+              No new requests. Keep your calendar up to date and couples will find the dates you’re free.
+            </AppText>
+          </View>
+        )}
+
+        <View style={styles.section}>
+          <AppText size={16} weight="bold">
+            This saait season
+          </AppText>
+          <Pressable accessibilityRole="link" onPress={() => goToTab('/calendar')} hitSlop={10}>
+            <AppText size={13.5} weight="semibold">
+              Calendar ›
+            </AppText>
+          </Pressable>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripContent}>
+          {season.map((key) => {
+            const state = b.calendar[key] ?? 'free';
+            const who = b.requests.find((r) => r.dateKey === key && (r.status === 'booked' || r.status === 'held'));
+            const n = asked[key] ?? 0;
+            const dark = state === 'booked';
+            return (
+              <Pressable
+                key={key}
+                accessibilityRole="button"
+                accessibilityLabel={`${dateLabel(key)}, ${state}`}
+                onPress={() => router.push({ pathname: '/calendar', params: { day: key } })}
+                style={[styles.day, state === 'booked' && styles.dayBooked, state === 'held' && styles.dayHeld, state === 'closed' && styles.dayClosed]}>
+                <View style={styles.dayTop}>
+                  <AppText font="ne" weight="semibold" size={26} lineHeight={30} color={dark ? colors.white : colors.ink}>
+                    {toNepaliDigits(fromKey(key).day)}
+                  </AppText>
+                  <AppText size={11.5} color={dark ? 'rgba(255,255,255,0.8)' : colors.muted}>
+                    {weekdayShort(key)}
+                  </AppText>
+                </View>
+                <AppText size={12.5} weight="bold" color={dark ? colors.white : colors.ink}>
+                  {state === 'booked' ? 'Booked' : state === 'held' ? 'Held' : state === 'closed' ? 'Closed' : 'Free'}
+                </AppText>
+                <AppText size={12} lineHeight={16} color={dark ? 'rgba(255,255,255,0.85)' : colors.muted} numberOfLines={2}>
+                  {who ? coupleName(who.couple) : n ? `${n} ${plural(n, 'request')}` : 'No requests yet'}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        <View style={styles.section}>
+          <AppText size={16} weight="bold">
+            This week
+          </AppText>
+        </View>
+        <View style={styles.stats}>
+          {/* SAMPLE: views and reply time come from analytics once the backend is live. */}
+          <Stat big="412" label="Couples saw you" />
+          <Stat big="1 h 40" label="Your reply time" />
+          <Stat big={String(booked)} label={plural(booked, 'Booking')} />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function Stat({ big, label }: { big: string; label: string }) {
+  return (
+    <View style={styles.stat}>
+      <AppText font="display" size={22} lineHeight={27}>
+        {big}
+      </AppText>
+      <AppText size={12.5} color={colors.muted}>
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  screen: { flex: 1, backgroundColor: colors.white },
+  content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },
+  header: { minHeight: 56, marginTop: 4, marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  edge: { marginRight: -10 },
+  verify: { marginTop: 16, padding: 14, borderRadius: radius.lg, backgroundColor: colors.tint, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  group: { marginTop: 16 },
+  empty: { padding: 20, borderRadius: radius.xl, backgroundColor: colors.lokta },
+  section: { marginTop: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  strip: { marginTop: 10, marginHorizontal: -layout.gutter },
+  stripContent: { paddingHorizontal: layout.gutter, gap: 8 },
+  day: { width: 112, padding: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, gap: 4 },
+  dayBooked: { backgroundColor: colors.sindoor, borderColor: colors.sindoor },
+  dayHeld: { backgroundColor: colors.tint, borderColor: colors.marigold },
+  dayClosed: { backgroundColor: colors.bookedBg, borderColor: colors.bookedBg },
+  dayTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  stats: { marginTop: 10, padding: 8, borderRadius: 18, backgroundColor: colors.lokta, flexDirection: 'row', gap: 8 },
+  stat: { flex: 1, padding: 12, borderRadius: radius.md, backgroundColor: colors.white, gap: 2 },
+});

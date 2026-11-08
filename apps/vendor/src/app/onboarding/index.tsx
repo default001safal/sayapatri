@@ -1,0 +1,90 @@
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AppText, NeWord } from '@/components/AppText';
+import { PrimaryButton, TextButton } from '@/components/buttons';
+import { useColumnWidth } from '@/components/decor';
+import { Mark } from '@/components/Mark';
+import { SayapatriBadge } from '@/components/ui';
+import { colors } from '@/theme/tokens';
+
+const DHAKA = require('../../../assets/images/dhaka-tone.png');
+
+/** The same welcome as the couple app, marked "for vendors". */
+export default function VendorWelcome() {
+  const insets = useSafeAreaInsets();
+  const width = useColumnWidth();
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <Image source={DHAKA} accessible={false} style={[styles.dhaka, { width, height: (width * 400) / 390 }]} contentFit="cover" />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.namasteRow}>
+          <View style={styles.dash} />
+          <AppText font="ne" weight="semibold" size={18} lineHeight={23} color={colors.sindoor}>
+            नमस्ते
+          </AppText>
+          <View style={styles.dash} />
+        </View>
+        <AppText size={14} weight="medium" color={colors.muted}>
+          Welcome to
+        </AppText>
+        <Mark size={84} style={styles.mark} />
+        <AppText font="ne" weight="semibold" size={44} lineHeight={52} accessibilityLabel="सयपत्री, Sayapatri" style={styles.wordmark}>
+          सयपत्री
+        </AppText>
+        <View style={styles.pill}>
+          <AppText size={13} weight="bold" color={colors.white}>
+            for vendors
+          </AppText>
+          <AppText font="neBody" size={13} weight="semibold" color={colors.marigold}>
+            · व्यवसाय
+          </AppText>
+        </View>
+        <AppText font="display" size={29} lineHeight={35} align="center" accessibilityRole="header" style={styles.title}>
+          Couples with a date,{'\n'}looking for you
+        </AppText>
+        <AppText size={15.5} lineHeight={22} color={colors.muted} align="center" style={styles.sub}>
+          Every request comes with their <NeWord>लगन</NeWord>, guest count and budget.
+        </AppText>
+        <View style={styles.promises}>
+          {(
+            [
+              ['calendar-heart', 'Requests with a date'],
+              ['calendar-03', 'Your calendar, your prices'],
+              ['checkmark-badge-01', 'A verified badge'],
+            ] as const
+          ).map(([icon, label]) => (
+            <View key={label} style={styles.promise}>
+              <SayapatriBadge icon={icon} size={56} />
+              <AppText size={13} weight="semibold" align="center" lineHeight={17}>
+                {label}
+              </AppText>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 22 }]}>
+        <PrimaryButton label="List my business" onPress={() => router.push('/onboarding/business')} />
+        <TextButton label="I already have an account" onPress={() => router.push({ pathname: '/onboarding/phone', params: { returning: '1' } })} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.lokta },
+  dhaka: { position: 'absolute', top: 0, left: 0 },
+  content: { paddingTop: 96, paddingHorizontal: 26, paddingBottom: 24, alignItems: 'center' },
+  namasteRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dash: { width: 12, height: 1, backgroundColor: '#D7C8B2', marginTop: -3 },
+  mark: { marginTop: 16 },
+  wordmark: { marginTop: 12 },
+  pill: { marginTop: 6, height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  title: { marginTop: 28 },
+  sub: { marginTop: 10 },
+  promises: { marginTop: 28, flexDirection: 'row', alignSelf: 'stretch', gap: 8 },
+  promise: { flex: 1, alignItems: 'center', gap: 8 },
+  footer: { paddingHorizontal: 20, paddingTop: 12, gap: 6 },
+});

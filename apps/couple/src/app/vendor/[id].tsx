@@ -1,0 +1,263 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AppText, NeWord } from '@/components/AppText';
+import { IconButton, PrimaryButton } from '@/components/buttons';
+import { Tika } from '@/components/decor';
+import { Icon } from '@/components/Icon';
+import { LoktaPaper } from '@/components/LaganCard';
+import { Mark } from '@/components/Mark';
+import { RequestSheet } from '@/components/RequestSheet';
+import { NeEyebrow } from '@/components/ui';
+import { FilmBadge, galleryFor, HeartButton, VendorPhoto } from '@/components/vendors';
+import { AREA_NE, getCategory, getVendor, weddingsFor, type Availability, type Vendor } from '@/data/vendors';
+import { availabilityFor } from '@/lib/availability';
+import { adShort, dateLabel, fromKey, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
+import { formatNpr, priceValue } from '@/lib/format';
+import { priceFor } from '@/lib/mala';
+import { goBack, goToTab } from '@/lib/navigation';
+import { usePlanner } from '@/store/planner';
+import { colors, layout, radius } from '@/theme/tokens';
+
+export default function VendorScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const vendor = getVendor(id);
+  return vendor ? <VendorProfile vendor={vendor} /> : <VendorNotFound />;
+}
+
+const STATUS: Record<Availability, string> = { free: 'Free', booked: 'Booked', pending: 'Ask' };
+const openChat = (id: string) => router.push({ pathname: '/chat/[id]', params: { id } });
+
+/** Photo, then a rounded sheet: who they are, prices upfront, your lagan dates on lokta, and the request. */
+function VendorProfile({ vendor }: { vendor: Vendor }) {
+  const insets = useSafeAreaInsets();
+  const { laganDates, guests, threads, booked, showToast } = usePlanner();
+  const [requesting, setRequesting] = useState(false);
+  const cat = getCategory(vendor.category);
+  const firstFree = laganDates.find((k) => availabilityFor(vendor, k) === 'free');
+  const thread = threads[vendor.id];
+  const bookedOn = booked[vendor.id];
+  const estimate = priceFor(vendor, guests);
+  const about =
+    vendor.about ??
+    `${vendor.name} is a ${cat.short.toLowerCase()} team in ${vendor.area}. Our team visited them in person in ${vendor.verifiedIn} and checked their prices and portfolio.`;
+
+  const share = async () => {
+    try {
+      await Share.share({ message: `${vendor.name} on Sayapatri: verified ${cat.short.toLowerCase()} in ${vendor.area}, ${priceValue(vendor.prices[0])}.` });
+    } catch {
+      showToast({ text: 'Sharing isn’t available here. Try from your phone.', icon: 'information-circle' });
+    }
+  };
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open photos" onPress={() => router.push({ pathname: '/gallery/[id]', params: { id: vendor.id } })}>
+          <VendorPhoto vendor={vendor} height={280 + insets.top} rounded={0} />
+          {vendor.film ? <FilmBadge length={vendor.film} style={styles.film} /> : null}
+          <View style={styles.photos}>
+            <Icon name="image-01" size={14} color={colors.white} strokeWidth={1.8} />
+            <AppText size={12.5} lineHeight={15} weight="semibold" color={colors.white}>
+              {`${galleryFor(vendor).length} photos`}
+            </AppText>
+          </View>
+        </Pressable>
+
+        <View style={styles.sheet}>
+          <NeEyebrow size={15}>{`${cat.ne} · ${AREA_NE[vendor.area] ?? vendor.area}`}</NeEyebrow>
+          <AppText font="display" size={28} lineHeight={33} accessibilityRole="header" style={styles.name}>
+            {vendor.name}
+          </AppText>
+          <AppText size={14} color={colors.muted}>
+            {[vendor.place ?? vendor.area, vendor.capacity ? `up to ${vendor.capacity} guests` : cat.label].join(' · ')}
+          </AppText>
+
+          <View style={styles.badges}>
+            <View style={[styles.badge, styles.badgeGreen]}>
+              <Icon name="checkmark-badge-01" size={14} color={colors.green} strokeWidth={1.8} />
+              <AppText size={12.5} lineHeight={16} weight="bold" color={colors.green}>
+                {`Visited ${vendor.verifiedIn}`}
+              </AppText>
+            </View>
+            <View style={[styles.badge, styles.badgeLokta]}>
+              <Icon name="favourite" size={13} color={colors.sindoor} fill={colors.sindoor} strokeWidth={1.8} />
+              <AppText size={12.5} lineHeight={16} weight="semibold">
+                {`${weddingsFor(vendor)} Sayapatri weddings`}
+              </AppText>
+            </View>
+          </View>
+
+          <View style={styles.prices}>
+            {vendor.prices.map((price, i) => (
+              <View key={price.label} style={[styles.price, i > 0 && styles.priceRule]}>
+                <AppText size={14} color={colors.muted} style={styles.flex}>
+                  {price.label}
+                </AppText>
+                <AppText size={15} weight="bold">
+                  {priceValue(price)}
+                </AppText>
+              </View>
+            ))}
+            <View style={[styles.price, styles.priceRule]}>
+              <AppText size={14} color={colors.muted} style={styles.flex}>
+                {vendor.category === 'venue' || vendor.category === 'catering' ? `For your ${guests} guests` : `For you · ${estimate.detail}`}
+              </AppText>
+              <AppText size={15} weight="bold">
+                {`≈ ${formatNpr(estimate.amount)}`}
+              </AppText>
+            </View>
+          </View>
+
+          <AppText font="display" size={19} lineHeight={24} accessibilityRole="header" style={styles.section}>
+            On your <NeWord>लगन</NeWord> dates
+          </AppText>
+          {laganDates.length ? (
+            <LoktaPaper style={styles.paper}>
+              {laganDates.map((key, i) => (
+                <DateRow key={key} dateKey={key} status={availabilityFor(vendor, key)} first={i === 0} booked={bookedOn === key} />
+              ))}
+            </LoktaPaper>
+          ) : (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/lagan')} style={styles.addDates}>
+              <AppText size={14} color={colors.muted} style={styles.flex}>
+                Add your lagan dates to see if they’re free.
+              </AppText>
+              <Icon name="arrow-right-01" size={16} color={colors.muted} strokeWidth={2} />
+            </Pressable>
+          )}
+
+          <AppText font="display" size={19} lineHeight={24} accessibilityRole="header" style={styles.section}>
+            About
+          </AppText>
+          <AppText size={14.5} lineHeight={22} style={styles.about}>
+            {about}
+          </AppText>
+        </View>
+      </ScrollView>
+
+      <View style={[styles.topBar, { top: insets.top + 8 }]} pointerEvents="box-none">
+        <IconButton icon="arrow-left-01" label="Back" background={colors.white} onPress={() => goBack()} />
+        <View style={styles.topRight}>
+          <IconButton icon="share-08" label="Share" iconSize={19} background={colors.white} onPress={share} />
+          <HeartButton vendor={vendor} />
+        </View>
+      </View>
+
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
+        <IconButton icon="bubble-chat" label={thread ? 'Open chat' : 'Message'} size={52} bordered strokeWidth={1.6} onPress={() => (thread ? openChat(vendor.id) : setRequesting(true))} />
+        {bookedOn ? (
+          <PrimaryButton label={`Booked for ${dateLabel(bookedOn)}`} onPress={() => openChat(vendor.id)} style={[styles.flex, styles.green]} />
+        ) : thread ? (
+          <PrimaryButton label={`Requested ${dateLabel(thread.dateKey)} · open chat`} onPress={() => openChat(vendor.id)} style={styles.flex} />
+        ) : firstFree ? (
+          <PrimaryButton label={`Request ${dateLabel(firstFree)}`} onPress={() => setRequesting(true)} style={styles.flex} />
+        ) : (
+          <PrimaryButton label="Ask Mala for someone free" onPress={() => goToTab('/mala')} style={styles.flex} />
+        )}
+      </View>
+
+      {requesting ? <RequestSheet vendor={vendor} onClose={() => setRequesting(false)} /> : null}
+    </View>
+  );
+}
+
+/** One lagan date on the paper: patro numeral with a tika, the English date, and whether they're free. */
+function DateRow({ dateKey, status, first, booked }: { dateKey: DateKey; status: Availability; first: boolean; booked: boolean }) {
+  const free = status === 'free';
+  const label = booked ? 'Yours' : STATUS[status];
+  return (
+    <View accessible accessibilityLabel={`${dateLabel(dateKey)}, ${weekdayShort(dateKey)}: ${label}`} style={[styles.dateRow, !first && styles.dateRule]}>
+      <View style={styles.numeral}>
+        <AppText font="ne" weight="semibold" size={24} lineHeight={28} color={colors.paperInk}>
+          {toNepaliDigits(fromKey(dateKey).day)}
+        </AppText>
+        <Tika size={6} style={styles.tika} />
+      </View>
+      <View style={styles.flex}>
+        <AppText size={14.5} weight="semibold" color={colors.paperInk}>
+          {dateLabel(dateKey)}
+        </AppText>
+        <AppText size={12.5} color={colors.paperMuted}>
+          {`${weekdayShort(dateKey)} · ${adShort(dateKey)}`}
+        </AppText>
+      </View>
+      <View style={[styles.status, (free || booked) && { backgroundColor: booked ? colors.green : colors.greenBg }]}>
+        {status !== 'pending' ? (
+          <Icon name={free || booked ? 'tick-02' : 'cancel-01'} size={12} color={booked ? colors.white : free ? colors.green : colors.paperMuted} strokeWidth={2.6} />
+        ) : null}
+        <AppText size={12.5} lineHeight={16} weight="bold" color={booked ? colors.white : free ? colors.green : colors.paperMuted}>
+          {label}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
+function VendorNotFound() {
+  return (
+    <SafeAreaView style={[styles.screen, styles.notFound]}>
+      <Mark size={56} />
+      <AppText font="display" size={20} lineHeight={25} align="center">
+        This vendor isn’t listed
+      </AppText>
+      <AppText size={15} lineHeight={22} align="center" color={colors.muted}>
+        They may have been removed, or the link is wrong.
+      </AppText>
+      <PrimaryButton label="Back to Home" height={50} onPress={() => goToTab('/')} style={styles.notFoundCta} />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  screen: { flex: 1, backgroundColor: colors.white },
+  scroll: { paddingBottom: 24 },
+  film: { position: 'absolute', left: layout.gutter, bottom: 38 },
+  photos: {
+    position: 'absolute',
+    right: 14,
+    bottom: 38,
+    height: 26,
+    paddingHorizontal: 10,
+    borderRadius: 13,
+    backgroundColor: 'rgba(31, 26, 23, 0.6)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  sheet: { marginTop: -24, paddingHorizontal: layout.gutter, paddingTop: 22, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.white },
+  name: { marginTop: 2, letterSpacing: -0.28 },
+  badges: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  badge: { height: 28, paddingHorizontal: 10, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  badgeGreen: { backgroundColor: colors.greenBg },
+  badgeLokta: { backgroundColor: colors.lokta },
+  prices: { marginTop: 18, paddingHorizontal: 16, borderRadius: radius.lg, backgroundColor: colors.lokta },
+  price: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  priceRule: { borderTopWidth: 1, borderTopColor: colors.lineWarm },
+  section: { marginTop: 28, marginBottom: 10 },
+  paper: { paddingTop: 10, paddingBottom: 10 },
+  dateRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  dateRule: { borderTopWidth: 1, borderTopColor: 'rgba(201, 180, 143, 0.5)' },
+  numeral: { width: 36 },
+  tika: { position: 'absolute', top: 2, right: 2 },
+  status: { height: 26, paddingHorizontal: 10, borderRadius: 13, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  addDates: { minHeight: 52, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.lokta, flexDirection: 'row', alignItems: 'center' },
+  about: { color: colors.ink },
+  topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bottomBar: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: layout.gutter,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    backgroundColor: colors.white,
+  },
+  green: { backgroundColor: colors.green },
+  notFound: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: layout.gutter },
+  notFoundCta: { alignSelf: 'stretch', marginTop: 8 },
+});

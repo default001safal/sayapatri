@@ -1,0 +1,105 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+
+import { AppText } from '@/components/AppText';
+import { SecondaryButton } from '@/components/buttons';
+import { Icon } from '@/components/Icon';
+import { OnboardingScreen } from '@/components/onboarding';
+import { DIAL_CODES } from '@/data/places';
+import { usePlanner } from '@/store/planner';
+import { colors, fonts, radius } from '@/theme/tokens';
+
+/** Phone number first, with Google or Apple as backup. Asked last, once the plan is worth saving. */
+export default function PhoneScreen() {
+  const { phone, update } = usePlanner();
+  const [dial, setDial] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const d = DIAL_CODES[dial];
+  const digits = phone.replace(/\D/g, '');
+
+  return (
+    <OnboardingScreen
+      step={6}
+      eyebrow="योजना सुरक्षित राखौं"
+      title="Save your plan"
+      lead="We’ll text you a code to sign in. Vendors only see your number after you send them a request."
+      cta="Send code"
+      ctaDisabled={digits.length < 7}
+      onNext={() => router.push({ pathname: '/onboarding/code', params: { to: `${d.code} ${phone}` } })}>
+      <AppText size={14} weight="semibold" style={styles.label}>
+        Mobile number
+      </AppText>
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Country code: ${d.name}, ${d.code}. Change`}
+          onPress={() => setDial((dial + 1) % DIAL_CODES.length)}
+          style={styles.dial}>
+          <AppText size={16} weight="semibold">{`${d.id} ${d.code}`}</AppText>
+          <Icon name="arrow-down-01" size={16} strokeWidth={2} />
+        </Pressable>
+        <TextInput
+          accessibilityLabel="Mobile number"
+          value={phone}
+          onChangeText={(t) => update({ phone: t })}
+          keyboardType="phone-pad"
+          autoComplete="tel-national"
+          textContentType="telephoneNumber"
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={[styles.input, (focused || digits.length > 0) && styles.inputOn]}
+        />
+      </View>
+      <AppText size={13} color={colors.muted} style={styles.hint}>
+        Planning with a Nepal number? Choose +977.
+      </AppText>
+      <View style={styles.or} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={styles.rule} />
+        <AppText size={13} color={colors.muted}>
+          or
+        </AppText>
+        <View style={styles.rule} />
+      </View>
+      <View style={styles.social}>
+        <SecondaryButton label="Continue with Google" icon="google" onPress={() => router.push('/onboarding/ready')} />
+        <SecondaryButton label="Continue with Apple" icon="apple" onPress={() => router.push('/onboarding/ready')} />
+      </View>
+    </OnboardingScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  label: { marginTop: 24 },
+  row: { marginTop: 8, flexDirection: 'row', gap: 8 },
+  dial: {
+    height: 52,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.white,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    height: 52,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.white,
+    color: colors.ink,
+    fontFamily: fonts.body.regular,
+    fontSize: 16,
+    outlineWidth: 0,
+  },
+  inputOn: { borderWidth: 1.5, borderColor: colors.ink, paddingHorizontal: 15.5 },
+  hint: { marginTop: 8 },
+  or: { marginTop: 26, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rule: { flex: 1, height: 1, backgroundColor: colors.line },
+  social: { marginTop: 16, gap: 10 },
+});

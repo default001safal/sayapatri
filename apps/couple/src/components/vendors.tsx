@@ -1,0 +1,249 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Svg, { Path, SvgXml } from 'react-native-svg';
+
+import { AppText } from '@/components/AppText';
+import { Icon } from '@/components/Icon';
+import { getCategory, type Availability, type PhotoKey, type Vendor } from '@/data/vendors';
+import { availabilityFor, availabilitySentence } from '@/lib/availability';
+import { fromKey, type DateKey } from '@/lib/bs-calendar';
+import { fromPrice } from '@/lib/format';
+import { usePlanner } from '@/store/planner';
+import { PHOTO_BOKEH, PHOTO_COURTYARD, PHOTO_HALL, PHOTO_LAKE, PHOTO_LAWN, PHOTO_PALACE, PHOTO_STUDIO } from '@/theme/art';
+import { colors, radius } from '@/theme/tokens';
+
+export const PHOTO_ART: Record<PhotoKey, string> = { lawn: PHOTO_LAWN, bokeh: PHOTO_BOKEH, palace: PHOTO_PALACE, courtyard: PHOTO_COURTYARD, lake: PHOTO_LAKE, hall: PHOTO_HALL, studio: PHOTO_STUDIO };
+
+/** An illustrated placeholder photo as SVG markup, filling its box. */
+export const photoXml = (key: PhotoKey) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 150" preserveAspectRatio="xMidYMid slice">${PHOTO_ART[key]}</svg>`;
+
+/** SAMPLE ONLY — what each illustrated photo shows, until vendors upload their own. */
+const CAPTIONS: Record<PhotoKey, string> = {
+  lawn: 'The lawn at golden hour',
+  bokeh: 'The covered hall, set for 300',
+  palace: 'The party palace, lit for the reception',
+  courtyard: 'A Newari courtyard ceremony',
+  lake: 'Phewa lake at first light',
+  hall: 'The ballroom, dressed for the reception',
+  studio: 'The bridal room',
+};
+
+/** A vendor's photos: their own first, then the rest from weddings they've worked. */
+export function galleryFor(vendor: Vendor): { key: PhotoKey; caption: string }[] {
+  const own = typeof vendor.photo === 'string' ? vendor.photo : null;
+  const keys = (own ? [own] : []).concat((Object.keys(PHOTO_ART) as PhotoKey[]).filter((k) => k !== own));
+  return keys.map((key) => ({ key, caption: CAPTIONS[key] }));
+}
+
+export const openVendor = (id: string) => router.push({ pathname: '/vendor/[id]', params: { id } });
+
+/** Placeholder photo until the vendor uploads real ones. */
+export function VendorPhoto({ vendor, height, rounded = radius.lg, style }: { vendor: Vendor; height: number; rounded?: number; style?: StyleProp<ViewStyle> }) {
+  const p = vendor.photo;
+  const real = typeof p === 'string';
+  return (
+    <View style={[{ height, borderRadius: rounded, overflow: 'hidden', backgroundColor: real ? '#EAC193' : colors.lokta }, style]}>
+      {real ? (
+        <SvgXml
+          xml={photoXml(p)}
+          width="100%"
+          height="100%"
+        />
+      ) : (
+        <View style={styles.photoIcon}>
+          <Icon name={getCategory(vendor.category).icon} size={Math.min(52, Math.round(height * 0.34))} color={colors.sindoor} strokeWidth={1.4} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function VerifiedBadge({ style }: { style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[styles.verified, style]}>
+      <Icon name="checkmark-badge-01" size={15} color={colors.green} strokeWidth={1.8} />
+      <AppText size={11.5} lineHeight={14} weight="bold" color={colors.green}>
+        Verified
+      </AppText>
+    </View>
+  );
+}
+
+export function FilmBadge({ length, style }: { length: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[styles.film, style]}>
+      <Svg width={10} height={10} viewBox="0 0 24 24">
+        <Path d="M7 4.5v15l13-7.5z" fill={colors.white} />
+      </Svg>
+      <AppText size={11.5} lineHeight={14} weight="semibold" color={colors.white}>
+        {`Wedding film · ${length}`}
+      </AppText>
+    </View>
+  );
+}
+
+/** White circle with a heart; filled sindoor when shortlisted. */
+export function HeartButton({ vendor, style }: { vendor: Vendor; style?: StyleProp<ViewStyle> }) {
+  const on = usePlanner((s) => s.shortlist.includes(vendor.id));
+  const toggle = usePlanner((s) => s.toggleShortlist);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={on ? `Remove ${vendor.name} from shortlist` : `Add ${vendor.name} to shortlist`}
+      accessibilityState={{ selected: on }}
+      onPress={() => toggle(vendor.id)}
+      style={[styles.heartHit, style]}>
+      <View style={styles.heart}>
+        <HeartIcon on={on} size={18} />
+      </View>
+    </Pressable>
+  );
+}
+
+export function HeartIcon({ on, size = 18, color = colors.ink }: { on: boolean; size?: number; color?: string }) {
+  return on ? (
+    <Icon name="favourite" size={size} color={colors.sindoor} fill={colors.sindoor} strokeWidth={1.8} />
+  ) : (
+    <Icon name="favourite" size={size} color={color} strokeWidth={1.8} />
+  );
+}
+
+/** One lagan date against a vendor: green with a tick when free, struck through when booked. */
+export function DatePill({ dateKey, status }: { dateKey: DateKey; status: Availability }) {
+  const day = fromKey(dateKey).day;
+  const free = status === 'free';
+  return (
+    <View style={[styles.pill, { backgroundColor: free ? colors.greenBg : colors.bookedBg }]}>
+      <AppText
+        size={12}
+        lineHeight={15}
+        weight="bold"
+        color={free ? colors.green : colors.muted}
+        style={status === 'booked' && styles.struck}>
+        {day}
+      </AppText>
+      {status === 'pending' ? (
+        <AppText size={12} lineHeight={15} weight="bold" color={colors.muted}>
+          ?
+        </AppText>
+      ) : (
+        <Icon name={free ? 'tick-02' : 'cancel-01'} size={free ? 12 : 11} color={free ? colors.green : colors.muted} strokeWidth={2.6} />
+      )}
+    </View>
+  );
+}
+
+export function DatePills({ vendor, dates }: { vendor: Vendor; dates: DateKey[] }) {
+  return (
+    <View style={styles.pills} accessible accessibilityLabel={availabilitySentence(vendor, dates)}>
+      {dates.map((k) => (
+        <DatePill key={k} dateKey={k} status={availabilityFor(vendor, k)} />
+      ))}
+    </View>
+  );
+}
+
+const meta = (v: Vendor) => `${getCategory(v.category).short} · ${v.area}`;
+
+/** Home carousel card: photo, verified, name, price upfront, and each lagan date. */
+export function VendorCard({ vendor, dates, width = 236 }: { vendor: Vendor; dates: DateKey[]; width?: number }) {
+  return (
+    <View style={{ width }}>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`${vendor.name}, ${meta(vendor)}, ${fromPrice(vendor.prices[0])}`}
+        onPress={() => openVendor(vendor.id)}
+        style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
+        <View>
+          <VendorPhoto vendor={vendor} height={150} />
+          <VerifiedBadge style={styles.verifiedPos} />
+          {vendor.film ? <FilmBadge length={vendor.film} style={styles.filmPos} /> : null}
+        </View>
+        <View style={styles.cardText}>
+          <AppText size={16} weight="bold" numberOfLines={1}>
+            {vendor.name}
+          </AppText>
+          <AppText size={13} color={colors.muted}>
+            {meta(vendor)}
+          </AppText>
+          <AppText size={13.5} weight="bold">
+            {fromPrice(vendor.prices[0])}
+          </AppText>
+        </View>
+        <DatePills vendor={vendor} dates={dates} />
+      </Pressable>
+      <HeartButton vendor={vendor} style={styles.heartPos} />
+    </View>
+  );
+}
+
+/** List row for browse and shortlist. */
+export function VendorRow({ vendor, dates }: { vendor: Vendor; dates: DateKey[] }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${vendor.name}, ${meta(vendor)}, ${fromPrice(vendor.prices[0])}`}
+      onPress={() => openVendor(vendor.id)}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.lokta }]}>
+      <VendorPhoto vendor={vendor} height={92} rounded={14} style={styles.rowPhoto} />
+      <View style={styles.rowText}>
+        <View style={styles.rowVerified}>
+          <Icon name="checkmark-badge-01" size={13} color={colors.green} strokeWidth={1.8} />
+          <AppText size={11.5} lineHeight={14} weight="bold" color={colors.green}>
+            Verified
+          </AppText>
+        </View>
+        <AppText size={15.5} weight="bold" numberOfLines={1}>
+          {vendor.name}
+        </AppText>
+        <AppText size={13} color={colors.muted}>
+          {meta(vendor)}
+        </AppText>
+        <AppText size={13.5} weight="bold">
+          {fromPrice(vendor.prices[0])}
+        </AppText>
+        {dates.length ? <DatePills vendor={vendor} dates={dates} /> : null}
+      </View>
+      <HeartButton vendor={vendor} style={styles.rowHeart} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  photoIcon: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  verified: {
+    height: 24,
+    paddingLeft: 6,
+    paddingRight: 9,
+    borderRadius: 12,
+    backgroundColor: colors.white,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  verifiedPos: { position: 'absolute', left: 10, top: 10 },
+  film: {
+    height: 24,
+    paddingLeft: 7,
+    paddingRight: 9,
+    borderRadius: 12,
+    backgroundColor: 'rgba(31, 26, 23, 0.6)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  filmPos: { position: 'absolute', left: 10, bottom: 10 },
+  heartHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  heart: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  heartPos: { position: 'absolute', top: 3, right: 3 },
+  pills: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  pill: { height: 24, paddingHorizontal: 8, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 3 },
+  struck: { textDecorationLine: 'line-through' },
+  card: { gap: 10 },
+  cardText: { gap: 2 },
+  row: { flexDirection: 'row', gap: 14, paddingVertical: 14, paddingHorizontal: 20 },
+  rowPhoto: { width: 104 },
+  rowText: { flex: 1, gap: 3, paddingRight: 28 },
+  rowHeart: { position: 'absolute', right: 8, top: 4 },
+  rowVerified: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+});

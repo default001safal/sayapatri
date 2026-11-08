@@ -1,0 +1,161 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+
+import { AppText, NeWord } from '@/components/AppText';
+import { PrimaryButton } from '@/components/buttons';
+import { Stepper } from '@/components/controls';
+import { Tika } from '@/components/decor';
+import { Icon } from '@/components/Icon';
+import { Sheet } from '@/components/sheet';
+import { VendorPhoto } from '@/components/vendors';
+import type { Vendor } from '@/data/vendors';
+import { availabilityFor } from '@/lib/availability';
+import { dateLabel, fromKey, toNepaliDigits, type DateKey } from '@/lib/bs-calendar';
+import { fromPrice } from '@/lib/format';
+import { firstReply } from '@/lib/replies';
+import { requestMessage, usePlanner } from '@/store/planner';
+import { colors, fonts, radius } from '@/theme/tokens';
+
+const STATUS = { free: 'Free', booked: 'Booked', pending: 'Ask' } as const;
+
+/** Ask one vendor about one of your lagan dates, with your guest count and a message they'll see first. */
+export function RequestSheet({ vendor, onClose, initialDate }: { vendor: Vendor; onClose: () => void; initialDate?: DateKey }) {
+  const p = usePlanner();
+  const first = initialDate ?? p.laganDates.find((k) => availabilityFor(vendor, k) === 'free') ?? p.laganDates[0];
+  const [date, setDate] = useState<DateKey | undefined>(first);
+  const [guests, setGuests] = useState(p.guests);
+  const [message, setMessage] = useState<string | null>(null);
+  const text = message ?? (date ? requestMessage(dateLabel(date), guests) : '');
+
+  const send = () => {
+    if (!date) return;
+    p.sendRequests(date, [vendor.id], vendor.name, text.trim() || undefined, guests);
+    firstReply(vendor.id, date, guests);
+    onClose();
+    p.showToast({
+      text: `Request sent to ${vendor.name}`,
+      icon: 'tick-02',
+      action: { label: 'Open', onPress: () => router.push({ pathname: '/chat/[id]', params: { id: vendor.id } }) },
+    });
+  };
+
+  return (
+    <Sheet
+      visible
+      onClose={onClose}
+      ne="अनुरोध पठाउनुहोस्"
+      title="Send a request"
+      footer={<PrimaryButton label="Send request" disabled={!date} onPress={send} style={styles.flex} />}>
+      <View style={styles.vendor}>
+        <VendorPhoto vendor={vendor} height={44} rounded={12} style={styles.thumb} />
+        <View style={styles.flex}>
+          <AppText size={15} weight="bold" numberOfLines={1}>
+            {vendor.name}
+          </AppText>
+          <View style={styles.verified}>
+            <Icon name="checkmark-badge-01" size={13} color={colors.green} strokeWidth={1.8} />
+            <AppText size={12.5} color={colors.muted} numberOfLines={1}>
+              {`Verified · ${vendor.area} · ${fromPrice(vendor.prices[0]).replace('From ', '')}`}
+            </AppText>
+          </View>
+        </View>
+      </View>
+
+      <AppText size={14} weight="semibold" style={styles.label}>
+        Which <NeWord>लगन</NeWord>?
+      </AppText>
+      <View accessibilityRole="radiogroup" style={styles.dates}>
+        {p.laganDates.map((k) => {
+          const status = availabilityFor(vendor, k);
+          const on = date === k;
+          const booked = status === 'booked';
+          return (
+            <Pressable
+              key={k}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on, disabled: booked }}
+              accessibilityLabel={`${dateLabel(k)}, ${STATUS[status]}`}
+              disabled={booked}
+              onPress={() => setDate(k)}
+              style={[styles.date, on && styles.dateOn, booked && styles.dateBooked]}>
+              <View>
+                <AppText font="ne" weight="semibold" size={20} lineHeight={24} color={booked ? colors.muted : colors.ink}>
+                  {toNepaliDigits(fromKey(k).day)}
+                </AppText>
+                {on ? <Tika size={5} style={styles.tika} /> : null}
+              </View>
+              <AppText size={11.5} lineHeight={14} weight={on ? 'bold' : 'medium'} color={booked ? colors.muted : colors.ink}>
+                {`${dateLabel(k)} · ${STATUS[status]}`}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.guests}>
+        <Icon name="user-group" size={18} color={colors.sindoor} strokeWidth={1.7} />
+        <AppText size={15} weight="semibold" style={styles.flex}>
+          Guests
+        </AppText>
+        <Stepper value={guests} onChange={setGuests} label="Guests" />
+      </View>
+
+      <AppText size={14} weight="semibold" style={styles.label}>
+        Message
+      </AppText>
+      <TextInput
+        value={text}
+        onChangeText={setMessage}
+        multiline
+        accessibilityLabel="Message to the vendor"
+        style={styles.message}
+      />
+      <View style={styles.note}>
+        <Icon name="clock-01" size={14} color={colors.muted} strokeWidth={1.7} />
+        <AppText size={12.5} lineHeight={17} color={colors.muted} style={styles.flex}>
+          They usually reply within 2 hours. Nothing is booked until you both confirm.
+        </AppText>
+      </View>
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  vendor: { padding: 10, borderRadius: radius.md, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  thumb: { width: 44 },
+  verified: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  label: { marginTop: 18, marginBottom: 8 },
+  dates: { flexDirection: 'row', gap: 8 },
+  date: {
+    flex: 1,
+    minHeight: 66,
+    borderWidth: 1,
+    borderColor: colors.unselectedBorder,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  dateOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  dateBooked: { backgroundColor: colors.loktaDeep, borderColor: colors.loktaDeep },
+  tika: { position: 'absolute', top: 2, right: -7 },
+  guests: { marginTop: 12, paddingLeft: 14, paddingRight: 8, minHeight: 56, borderRadius: radius.md, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  message: {
+    minHeight: 84,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.white,
+    color: colors.ink,
+    fontFamily: fonts.body.regular,
+    fontSize: 15,
+    lineHeight: 21,
+    textAlignVertical: 'top',
+    outlineWidth: 0,
+  },
+  note: { marginTop: 10, flexDirection: 'row', gap: 6 },
+});

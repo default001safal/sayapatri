@@ -1,0 +1,102 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppText } from '@/components/AppText';
+import { PrimaryButton, TextButton } from '@/components/buttons';
+import { Segmented, Toggle } from '@/components/controls';
+import { Icon } from '@/components/Icon';
+import { CountrySheet } from '@/components/planSheets';
+import { Dialog } from '@/components/sheet';
+import { BackHeader, ListCard, ListRow } from '@/components/ui';
+import { DIAL_CODES } from '@/data/places';
+import { usePlanner, type Lang } from '@/store/planner';
+import { colors, layout } from '@/theme/tokens';
+
+/** Language, notifications, account, help, and signing out. */
+export default function SettingsScreen() {
+  const p = usePlanner();
+  const [sheet, setSheet] = useState<null | 'country' | 'signout'>(null);
+  const dial = p.abroad ? (DIAL_CODES.find((d) => d.name === p.livesIn)?.code ?? '+1') : '+977';
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={styles.pad}>
+        <BackHeader ne="सेटिङ" title="Settings" />
+      </View>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <AppText size={14} weight="semibold" color={colors.muted} style={styles.label}>
+          Language ·{' '}
+          <AppText font="neBody" size={14} weight="semibold" color={colors.muted}>
+            भाषा
+          </AppText>
+        </AppText>
+        <Segmented<Lang>
+          options={[
+            { value: 'en', label: 'English' },
+            { value: 'ne', label: 'नेपाली', ne: true },
+          ]}
+          value={p.lang}
+          onChange={(lang) => {
+            p.setLang(lang);
+            if (lang === 'ne') p.showToast({ text: 'Tabs and Welcome are in नेपाली now. More screens are on the way.', icon: 'globe-02' });
+          }}
+        />
+
+        <AppText size={14} weight="semibold" color={colors.muted} style={styles.label}>
+          Notifications
+        </AppText>
+        <ListCard>
+          <ListRow first icon="bubble-chat" label="Replies from vendors" right={<Toggle value={p.notify.replies} onChange={() => p.toggleNotify('replies')} label="Replies from vendors" />} />
+          <ListRow icon="sparkles" label="Ideas from Mala" right={<Toggle value={p.notify.mala} onChange={() => p.toggleNotify('mala')} label="Ideas from Mala" />} />
+          <ListRow icon="calendar-heart" label="Saait reminders" sub="Auspicious days from the patro" right={<Toggle value={p.notify.saait} onChange={() => p.toggleNotify('saait')} label="Saait reminders" />} />
+        </ListCard>
+
+        <AppText size={14} weight="semibold" color={colors.muted} style={styles.label}>
+          Account
+        </AppText>
+        <ListCard>
+          <ListRow first icon="call-02" label="Phone" value={`${dial} ${p.phone}`} />
+          <ListRow icon="globe-02" label="Planning from" value={p.abroad ? p.livesIn : 'Nepal'} onPress={() => setSheet('country')} />
+          <ListRow icon="help-circle" label="Help and feedback" onPress={() => router.push('/help')} />
+        </ListCard>
+
+        <Pressable accessibilityRole="button" onPress={() => setSheet('signout')} style={({ pressed }) => [styles.signOut, pressed && { opacity: 0.6 }]}>
+          <Icon name="logout-03" size={18} color={colors.sindoor} strokeWidth={1.7} />
+          <AppText size={15} weight="semibold" color={colors.sindoor}>
+            Sign out
+          </AppText>
+        </Pressable>
+        <AppText size={12} align="center" color={colors.muted}>
+          Sayapatri 1.0 · made in Kathmandu
+        </AppText>
+      </ScrollView>
+
+      {sheet === 'country' ? <CountrySheet onClose={() => setSheet(null)} /> : null}
+      <Dialog
+        visible={sheet === 'signout'}
+        onClose={() => setSheet(null)}
+        title="Sign out?"
+        body={`Your plan, malas and messages stay saved. Sign in with ${dial} ${p.phone} to pick up where you left off.`}>
+        <PrimaryButton
+          label="Sign out"
+          height={50}
+          onPress={() => {
+            setSheet(null);
+            p.signOut();
+          }}
+        />
+        <TextButton label="Stay signed in" onPress={() => setSheet(null)} />
+      </Dialog>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.white },
+  pad: { paddingHorizontal: layout.gutter },
+  content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },
+  label: { marginTop: 22, marginBottom: 8 },
+  signOut: { marginTop: 28, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+});

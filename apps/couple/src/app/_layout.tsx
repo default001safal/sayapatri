@@ -1,0 +1,84 @@
+import { Eczar_500Medium, Eczar_600SemiBold } from '@expo-google-fonts/eczar';
+import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold } from '@expo-google-fonts/figtree';
+import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
+import { Mukta_400Regular, Mukta_500Medium, Mukta_600SemiBold, Mukta_700Bold } from '@expo-google-fonts/mukta';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+
+import { ToastHost } from '@/components/Toast';
+import { usePlanner } from '@/store/planner';
+import { colors, layout } from '@/theme/tokens';
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    Eczar_500Medium,
+    Eczar_600SemiBold,
+    Figtree_400Regular,
+    Figtree_500Medium,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
+    Fraunces_600SemiBold,
+    Mukta_400Regular,
+    Mukta_500Medium,
+    Mukta_600SemiBold,
+    Mukta_700Bold,
+  });
+  const onboarded = usePlanner((s) => s.onboarded);
+
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync();
+  }, [loaded, error]);
+
+  if (!loaded && !error) return null;
+
+  return (
+    <View style={styles.page}>
+      <View style={styles.app}>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white } }}>
+          {/* New couples start at Welcome; once onboarding is done the app opens on Home. */}
+          <Stack.Protected guard={!onboarded}>
+            <Stack.Screen name="onboarding" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
+          </Stack.Protected>
+          <Stack.Protected guard={onboarded}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="browse" />
+            <Stack.Screen name="search" options={{ animation: 'fade' }} />
+            <Stack.Screen name="vendor/[id]" />
+            <Stack.Screen name="gallery/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#14100D' } }} />
+            <Stack.Screen name="chat/[id]" />
+            <Stack.Screen name="lagan" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
+            <Stack.Screen name="shortlist" />
+            <Stack.Screen name="mala-history" />
+            <Stack.Screen name="sent" options={{ gestureEnabled: false, contentStyle: { backgroundColor: colors.lokta } }} />
+            <Stack.Screen name="booked/[id]" options={{ gestureEnabled: false, contentStyle: { backgroundColor: colors.lokta } }} />
+            <Stack.Screen name="settings" />
+            <Stack.Screen name="help" />
+          </Stack.Protected>
+        </Stack>
+        <ToastHost />
+      </View>
+    </View>
+  );
+}
+
+const isWeb = Platform.OS === 'web';
+
+const styles = StyleSheet.create({
+  // In a desktop browser the app sits in a phone-width column.
+  page: { flex: 1, backgroundColor: isWeb ? colors.webBackdrop : colors.white },
+  app: {
+    flex: 1,
+    width: '100%',
+    maxWidth: isWeb ? layout.webMaxWidth : undefined,
+    alignSelf: 'center',
+    backgroundColor: colors.white,
+    overflow: 'hidden',
+  },
+});

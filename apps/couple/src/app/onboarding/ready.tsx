@@ -1,0 +1,141 @@
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AppText } from '@/components/AppText';
+import { PrimaryButton } from '@/components/buttons';
+import { Icon } from '@/components/Icon';
+import { useColumnWidth } from '@/components/decor';
+import { LaganCard } from '@/components/LaganCard';
+import { MalaMark } from '@/components/MalaMark';
+import { Mark } from '@/components/Mark';
+import { getCategory, VENDORS } from '@/data/vendors';
+import { freeCount } from '@/lib/availability';
+import { dateLabel } from '@/lib/bs-calendar';
+import { formatNpr } from '@/lib/format';
+import { buildPackage, readPrompt } from '@/lib/mala';
+import { greetName, usePlanner } from '@/store/planner';
+import { colors, radius } from '@/theme/tokens';
+
+const DHAKA = require('../../../assets/images/dhaka-tone.png');
+
+/** The finale: your lagan card, then Mala, inline, with a first mala for the best date. Leads to Home or Mala. */
+export default function ReadyScreen() {
+  const insets = useSafeAreaInsets();
+  const width = useColumnWidth();
+  const planner = usePlanner();
+  const { laganDates, needs, guests, finishOnboarding, setMalaTurns, rememberMala } = planner;
+  const free = VENDORS.filter((v) => freeCount(v, laganDates) > 0).length;
+  const request = { ...readPrompt('', laganDates, needs), title: 'Your first mala' };
+  const pkg = buildPackage(request, guests);
+  const shown = pkg.items.slice(0, 3);
+  const more = pkg.items.length - shown.length;
+
+  const openMala = () => {
+    setMalaTurns(() => [{ id: 'first-mala', prompt: '', request, pkg, sent: false, saved: false }]);
+    rememberMala({ id: 'first-mala', title: pkg.title, dateKey: pkg.dateKey, vendorIds: pkg.items.map((i) => i.vendor.id), request, status: 'draft', when: 'Today' });
+    finishOnboarding();
+    router.replace('/mala');
+  };
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <Image source={DHAKA} accessible={false} style={[styles.dhaka, { width, height: (width * 400) / 390 }]} contentFit="cover" />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.brand} accessible accessibilityLabel="Sayapatri">
+          <Mark size={44} />
+          <AppText font="ne" weight="semibold" size={32} lineHeight={38}>
+            सयपत्री
+          </AppText>
+        </View>
+        <AppText font="ne" weight="semibold" size={16} lineHeight={21} color={colors.sindoor} style={styles.eyebrow}>
+          शुभकामना!
+        </AppText>
+        <AppText font="display" size={28} lineHeight={32} accessibilityRole="header" style={styles.title}>
+          {`Your plan is ready, ${greetName(planner)}`}
+        </AppText>
+        <View style={styles.card}>
+          <LaganCard />
+        </View>
+
+        <View style={styles.malaRow}>
+          <MalaMark size={30} />
+          <AppText font="ne" weight="semibold" size={15} lineHeight={20} color={colors.sindoor}>
+            मालाले उनेको
+          </AppText>
+          <AppText size={13} color={colors.muted} style={styles.flex} numberOfLines={1}>
+            {' · '}
+            <AppText size={13} weight="bold" color={colors.ink}>
+              Mala
+            </AppText>
+            , your AI planner
+          </AppText>
+        </View>
+        <AppText size={15} lineHeight={22} style={styles.lead}>
+          <AppText size={15} weight="bold">{`${free} verified vendors`}</AppText>
+          {pkg.items.length
+            ? ` are free on your dates. ${dateLabel(pkg.dateKey)} has the most, so I’ve strung a first mala for it:`
+            : ' are free on your dates. Ask me for a mala whenever you’re ready.'}
+        </AppText>
+
+        {shown.length ? (
+          <>
+            <View style={styles.list}>
+              {shown.map(({ vendor, amount }, i) => (
+                <View key={vendor.id} style={[styles.item, i > 0 && styles.itemRule]}>
+                  <View style={styles.well}>
+                    <Icon name={getCategory(vendor.category).icon} size={18} color={colors.sindoor} strokeWidth={1.6} />
+                  </View>
+                  <AppText size={14.5} weight="semibold" numberOfLines={1} style={styles.flex}>
+                    {vendor.name}
+                  </AppText>
+                  <AppText size={13.5} color={colors.muted}>
+                    {formatNpr(amount)}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Open your first mala, ${formatNpr(pkg.total)}`} onPress={openMala} style={styles.moreRow}>
+              <AppText size={14} color={colors.muted} style={styles.flex}>
+                {`${more > 0 ? `+ ${more} more · ` : ''}${formatNpr(pkg.total)}`}
+              </AppText>
+              <AppText size={14} weight="semibold">
+                Open mala
+              </AppText>
+              <Icon name="arrow-right-01" size={16} strokeWidth={2} />
+            </Pressable>
+          </>
+        ) : null}
+      </ScrollView>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 32 }]}>
+        <PrimaryButton
+          label="See my wedding team"
+          onPress={() => {
+            finishOnboarding();
+            router.replace('/');
+          }}
+        />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  screen: { flex: 1, backgroundColor: colors.lokta },
+  dhaka: { position: 'absolute', top: 0, left: 0 },
+  content: { paddingTop: 40, paddingHorizontal: 20, paddingBottom: 24 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  eyebrow: { marginTop: 18 },
+  title: { marginTop: 2, letterSpacing: -0.28 },
+  card: { marginTop: 18 },
+  malaRow: { marginTop: 24, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  lead: { marginTop: 8 },
+  list: { marginTop: 14, borderRadius: radius.md, backgroundColor: colors.white, overflow: 'hidden' },
+  item: { minHeight: 50, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  itemRule: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
+  well: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
+  moreRow: { minHeight: 44, marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  footer: { paddingHorizontal: 20, paddingTop: 12 },
+});

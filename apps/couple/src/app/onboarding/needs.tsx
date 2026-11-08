@@ -1,0 +1,90 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/AppText';
+import { Icon } from '@/components/Icon';
+import { OnboardingScreen } from '@/components/onboarding';
+import { CATEGORIES } from '@/data/vendors';
+import { usePlanner } from '@/store/planner';
+import { colors, radius } from '@/theme/tokens';
+
+/** Anything not booked yet becomes the starting shortlist on Home. */
+export default function NeedsScreen() {
+  const needs = usePlanner((s) => s.needs);
+  const toggleNeed = usePlanner((s) => s.toggleNeed);
+  return (
+    <OnboardingScreen
+      step={5}
+      eyebrow="के-के चाहिन्छ?"
+      title="What do you still need?"
+      lead={
+        <>
+          {'Pick everything you haven’t booked yet. '}
+          <AppText size={15} lineHeight={22} weight="bold">
+            Mala
+          </AppText>
+          {', your AI planner, will build your first package from these.'}
+        </>
+      }
+      cta={needs.length ? `Continue with ${needs.length}` : 'Continue'}
+      onNext={() => router.push('/onboarding/phone')}>
+      <View accessibilityLabel="Categories you need" style={styles.grid}>
+        {CATEGORIES.map((c) => {
+          const on = needs.includes(c.id);
+          return (
+            <Pressable
+              key={c.id}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={c.label}
+              onPress={() => toggleNeed(c.id)}
+              style={[styles.tile, on ? styles.tileOn : styles.tileOff]}>
+              <View style={styles.top}>
+                <Icon name={c.icon} size={26} />
+                {on ? (
+                  <View style={styles.check}>
+                    <Icon name="tick-02" size={14} color={colors.white} strokeWidth={2.6} />
+                  </View>
+                ) : (
+                  <View style={styles.ring} />
+                )}
+              </View>
+              <AppText size={15} weight={on ? 'bold' : 'semibold'}>
+                {c.label}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={styles.note}>
+        <Icon name="information-circle" size={17} color={colors.muted} strokeWidth={1.6} style={styles.noteIcon} />
+        <AppText size={13} lineHeight={18} color={colors.muted} style={styles.flex}>
+          Many venues include catering. We’ll show that on each one.
+        </AppText>
+      </View>
+    </OnboardingScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  grid: { marginTop: 20, flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: {
+    flexBasis: '46%',
+    flexGrow: 1,
+    height: 88,
+    paddingTop: 12,
+    paddingRight: 12,
+    paddingBottom: 10,
+    paddingLeft: 14,
+    borderRadius: radius.lg,
+    justifyContent: 'space-between',
+  },
+  tileOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  tileOff: { borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg },
+  top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  check: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.sindoor, alignItems: 'center', justifyContent: 'center' },
+  ring: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.lineStrong },
+  note: { marginTop: 14, flexDirection: 'row', gap: 8 },
+  noteIcon: { marginTop: 1 },
+});

@@ -1,0 +1,172 @@
+/**
+ * SAMPLE ONLY — Mala's package builder, run on the device with simple rules so the prototype
+ * works offline. Replace with the real Mala service (a language model over live vendor
+ * calendars) before launch. The rules: read a date, a setting and a few wishes from the prompt,
+ * then pick one vendor per category who is free that day, preferring the closest match.
+ */
+import { CATEGORIES, VENDORS, vendorsByIds, type CategoryId, type Vendor } from '@/data/vendors';
+import { availabilityFor } from '@/lib/availability';
+import { BS_MONTHS, fromKey, type DateKey } from '@/lib/bs-calendar';
+
+export type PackageItem = { vendor: Vendor; amount: number; detail: string };
+
+export type MalaPackage = {
+  title: string;
+  dateKey: DateKey;
+  items: PackageItem[];
+  total: number;
+};
+
+export type MalaRequest = {
+  dateKey: DateKey;
+  categories: CategoryId[];
+  /** Vendor ids to prefer, in order, e.g. the garden lawn for "garden". */
+  prefer: string[];
+  /** Categories where the cheapest free vendor wins. */
+  cheaper: CategoryId[];
+  title: string;
+};
+
+/** What one vendor costs in this package, with the line that explains it. */
+export function priceFor(vendor: Vendor, guests: number): { amount: number; detail: string } {
+  const [first, second] = vendor.prices;
+  switch (vendor.category) {
+    case 'venue':
+    case 'catering':
+      return first.unit === 'plate'
+        ? { amount: first.amount * guests, detail: `${guests} guests × Rs ${first.amount.toLocaleString('en-IN')}` }
+        : { amount: first.amount, detail: first.label };
+    case 'photo':
+      return first.unit === 'day' ? { amount: first.amount * 2, detail: 'Photo + film · 2 days' } : { amount: first.amount, detail: first.label };
+    case 'makeup':
+      return second?.unit === 'person'
+        ? { amount: first.amount + second.amount * 4, detail: 'Bride + 4 family' }
+        : { amount: first.amount, detail: first.label };
+    default:
+      return { amount: first.amount, detail: first.label };
+  }
+}
+
+const isFree = (v: Vendor, key: DateKey) => availabilityFor(v, key) === 'free';
+
+/** One vendor per category, free on the date. */
+export function buildPackage(req: MalaRequest, guests: number): MalaPackage {
+  const items: PackageItem[] = [];
+  for (const cat of CATEGORIES.map((c) => c.id).filter((id) => req.categories.includes(id))) {
+    const free = VENDORS.filter((v) => v.category === cat && isFree(v, req.dateKey));
+    if (!free.length) continue;
+    const pick = req.cheaper.includes(cat)
+      ? [...free].sort((a, b) => priceFor(a, guests).amount - priceFor(b, guests).amount)[0]
+      : (req.prefer.map((id) => free.find((v) => v.id === id)).find(Boolean) ?? free[0]);
+    items.push({ vendor: pick, ...priceFor(pick, guests) });
+  }
+  return { title: req.title, dateKey: req.dateKey, items, total: items.reduce((s, i) => s + i.amount, 0) };
+}
+
+/** A package from a list of vendor ids, e.g. a mala saved earlier. */
+export function packageFrom(title: string, dateKey: DateKey, vendorIds: string[], guests: number): MalaPackage {
+  const items = vendorsByIds(vendorIds).map((vendor) => ({ vendor, ...priceFor(vendor, guests) }));
+  return { title, dateKey, items, total: items.reduce((s, i) => s + i.amount, 0) };
+}
+
+/** Everyone in the same category who is free on the package's date: the choices in the swap sheet. */
+export function swapOptions(pkg: MalaPackage, vendorId: string): Vendor[] {
+  const current = pkg.items.find((i) => i.vendor.id === vendorId)?.vendor;
+  if (!current) return [];
+  const free = VENDORS.filter((v) => v.category === current.category && v.id !== vendorId && isFree(v, pkg.dateKey));
+  return [current, ...free];
+}
+
+/** Swap one vendor for another (by default the next one in the same category who is free that day). */
+export function swapVendor(pkg: MalaPackage, vendorId: string, guests: number, toId?: string): MalaPackage {
+  const items = pkg.items.map((item) => {
+    if (item.vendor.id !== vendorId) return item;
+    const free = VENDORS.filter((v) => v.category === item.vendor.category && isFree(v, pkg.dateKey));
+    const next = (toId && free.find((v) => v.id === toId)) || free[(free.findIndex((v) => v.id === vendorId) + 1) % free.length] || item.vendor;
+    return { vendor: next, ...priceFor(next, guests) };
+  });
+  return { ...pkg, items, total: items.reduce((s, i) => s + i.amount, 0) };
+}
+
+/** Vendors free on a date, across every category. */
+export const freeOn = (key: DateKey) => VENDORS.filter((v) => isFree(v, key));
+
+/** The lagan date with the most free vendors. */
+export function bestDate(laganDates: DateKey[]): DateKey | undefined {
+  return [...laganDates].sort((a, b) => freeOn(b).length - freeOn(a).length || a.localeCompare(b))[0];
+}
+
+/** Finds "Falgun 14" (or a bare "14th") among the couple's lagan dates. */
+function findDate(text: string, laganDates: DateKey[]): DateKey | undefined {
+  const lower = text.toLowerCase();
+  for (const key of laganDates) {
+    const { month, day } = fromKey(key);
+    const name = BS_MONTHS[month - 1].toLowerCase();
+    if (new RegExp(`${name}\\s*${day}\\b`).test(lower)) return key;
+  }
+  for (const key of laganDates) {
+    if (new RegExp(`\\b${fromKey(key).day}(st|nd|rd|th)?\\b`).test(lower)) return key;
+  }
+  return undefined;
+}
+
+/**
+ * Reads a prompt into a request. Falls back to the date with the most free vendors, and to the
+ * couple's own list of what they still need.
+ */
+export function readPrompt(text: string, laganDates: DateKey[], needs: CategoryId[]): MalaRequest {
+  const lower = text.toLowerCase();
+  const categories = new Set<CategoryId>(needs.length ? needs : CATEGORIES.map((c) => c.id));
+  const prefer: string[] = [];
+  const cheaper: CategoryId[] = [];
+  let title = 'Your mala';
+
+  if (/garden|lawn|outdoor/.test(lower)) {
+    prefer.push('garden-lawn');
+    title = 'Garden mala';
+  }
+  if (/newari|bhoj|feast/.test(lower)) {
+    categories.add('catering').add('band');
+    prefer.push('newari-feast');
+    title = 'Newari bhoj mala';
+  }
+  if (/everything|all of it|every category/.test(lower)) {
+    CATEGORIES.forEach((c) => categories.add(c.id));
+    title = 'Everything mala';
+  }
+  if (/cinematic|film/.test(lower)) prefer.push('candid-cinematic');
+  if (/simple|minimal/.test(lower)) prefer.push('mandap-floral');
+  if (/cheap|budget|under|save/.test(lower)) cheaper.push(...CATEGORIES.map((c) => c.id));
+  if (/lake|pokhara/.test(lower)) prefer.unshift('lakeside-resort');
+
+  const dateKey = findDate(text, laganDates) ?? bestDate(laganDates) ?? '2083-11-14';
+
+  return { dateKey, categories: [...categories], prefer, cheaper, title };
+}
+
+/** Follow-ups under a package. */
+export type FollowUp = { label: string; apply: (req: MalaRequest) => MalaRequest };
+
+export function followUps(req: MalaRequest, laganDates: DateKey[]): FollowUp[] {
+  const other = laganDates.find((k) => k !== req.dateKey);
+  const list: FollowUp[] = [];
+  if (other) {
+    const { month, day } = fromKey(other);
+    list.push({ label: `Try ${BS_MONTHS[month - 1]} ${day}`, apply: (r) => ({ ...r, dateKey: other }) });
+  }
+  if (req.categories.includes('decor') && !req.cheaper.includes('decor')) {
+    list.push({ label: 'Cheaper decor', apply: (r) => ({ ...r, cheaper: [...r.cheaper, 'decor'] }) });
+  }
+  return list;
+}
+
+/** One exchange in the Mala chat: what was asked (if anything) and the mala Mala strung for it. */
+export type MalaTurn = {
+  id: string;
+  /** What the couple typed. Empty for a mala strung for them, e.g. at the end of onboarding. */
+  prompt: string;
+  request: MalaRequest;
+  pkg: MalaPackage | null;
+  sent: boolean;
+  saved: boolean;
+};

@@ -4,26 +4,40 @@ Ready-to-post images, exported from the design canvas (section 10). Swap "Coming
 
 | File | Where | Size |
 |---|---|---|
-| `ig-1-reveal.png` … `ig-5-vendors.png` | Instagram and Facebook feed | 1080×1350 |
+| `pinned-1-who-we-are.png`, `pinned-2-what-we-do.png`, `pinned-3-why-sayapatri.png` | The three pinned Instagram posts (see below) | 1080×1350 |
+| `post-1-free-chha.png` … `post-7-vendors.png` | Instagram and Facebook feed | 1080×1350 |
 | `story-1.png` | Stories, Reels and TikTok cover | 1080×1920 |
-| `tiktok-hook.png` | First frame of the “POV: three lagan dates” video | 1080×1920 |
+| `tiktok-hook.png` | First frame of the “Free छ? ×40” video | 1080×1920 |
 | `fb-cover.png` | Facebook page cover (keep the left side clear for the profile picture) | 1640×624 |
 | `scripts.png`, `captions.png` | Video scripts, captions, hashtags and the first month | — |
 
-## Captions
+## Pinned posts
 
-1. **Brand reveal** (Instagram, Facebook): नमस्ते 🌼 Meet Sayapatri, Nepal’s wedding marketplace. Add the lagan dates your pandit gave you and see which verified vendors are free on each one. From साइत to बिदाइ. Coming soon on iPhone and Android.
-2. **Three dates** (Instagram, Facebook): Your pandit gave you three dates. Now what? Sayapatri shows which venues, photographers and makeup artists are free on each one, so you can pick your lagan with your vendors in mind. Save this for when the dates arrive 📅
-3. **Meet Mala** (Instagram, Facebook, TikTok): Tell Mala, our AI planner, what you’re dreaming of: “a garden wedding for 300, on Falgun 14.” She strings a mala of vendors who are free that day, with prices and a total. Swap anyone. Vendors confirm every booking.
-4. **Verified** (Instagram, Facebook): Every vendor on Sayapatri has had a visit from our team. We check the space, the portfolio and the price list, so what you see is what you’ll pay. Look for “Visited” on every profile ✅
-5. **For vendors** (Facebook, Instagram, LinkedIn): Wedding vendors in Nepal: couples are already looking for you, with a date in hand. List your venue, studio or service on Sayapatri for vendors. Comment or DM “व्यवसाय” and we’ll book your visit.
+The three posts that stay at the top of the Instagram profile. They read one by one in the feed and together on the grid, as one strip with a marigold mala strung across all three.
+
+Instagram shows pins newest first, so **post them in this order: 3, then 2, then 1**, and pin all three. Post 1 ends up on the left.
+
+1. **Who we are** — the flower, the name, “From साइत to बिदाइ”. Caption: *Sayapatri (सयपत्री) is Nepal’s wedding marketplace. Find vendors free on your lagan dates, compare prices, and book—all in one place. Named after the marigold strung into every wedding mala. 🌼*
+2. **What we do** — “Every wedding vendor for your लगन.” and three steps, with the app. Caption: *1️⃣ Add your lagan dates provided by your pandit. 2️⃣ Browse available vendors and compare their rates. 3️⃣ Message, reserve, and book—all directly in the app.*
+3. **Why Sayapatri** — “Book available wedding vendors for your लगन.”: set your dates, check availability, secure your vendor, and Mala. Caption: *Set your dates. Check availability. Secure your vendor. Or tell Mala, our AI planner, about your wedding in one sentence and get a whole team that’s free on your date, with a total.*
+
+## Feed captions
+
+1. **“Free छ?”** (Instagram, Facebook, TikTok): Every couple in Nepal has sent it: “Falgun 14 free छ?” To forty vendors. Then waited. 🙃 Sayapatri is Nepal’s wedding marketplace. Add the lagan dates your pandit gave you and see which venues, photographers, makeup artists, caterers and pandits are free on each one, with their prices. Ask once. Not forty times. Free for couples. Coming soon on iPhone and Android. Follow for launch day 🌼
+2. **How it works** (Instagram, Facebook): How Sayapatri works, in three steps: 1️⃣ Add your lagan dates. 2️⃣ See who’s free on each one: venues, photo and video, makeup, mehendi, catering, decor, pandit and panche baja. Every vendor is verified and shows prices upfront. 3️⃣ Book in the app: chat, hold the date, confirm. Or tell Mala, our AI planner, what you want and she’ll build the whole team. Save this for when your dates arrive 📅
+3. **Prices upfront** (Instagram, Facebook): “Price? Inbox गर्नुस्।” Not on Sayapatri. Every vendor lists their packages and prices, and we show what they come to for your guest count before you message anyone. Garden lawn banquet: Rs 1,800 a plate, about Rs 5,40,000 for 300 guests. No guessing, no awkward DMs.
+4. **Mala** (Instagram, Facebook, TikTok): One sentence. Your whole wedding team. Tell Mala, our AI planner: “A garden wedding for 300 on Falgun 14, budget 25 lakh.” She finds a venue, photographer, makeup artist, mehendi, decor and panche baja who are all free that day, adds up the total, and sends every request in one tap. Swap anyone you don’t love. Vendors confirm every booking.
+5. **Verified** (Instagram, Facebook): Pretty photos are easy. Real weddings are proof. Before a vendor appears on Sayapatri, we check three of their past weddings, their Instagram, Facebook, TikTok and website, and that their listed prices match what they charge. Registration documents, where they have them, stay private. Only then do they get the ✅ Verified badge.
+6. **From abroad** (Instagram, Facebook; target the Nepali diaspora in Australia, the US, the UK and the Gulf): Planning from Sydney. Marrying in Kathmandu. 🇦🇺✈️🇳🇵 See who’s free on your lagan, chat with vendors and hold your date from wherever you are. Prices in rupees, times in Nepal time and yours. No more “Mamu, can you go check the venue?”
+7. **For vendors** (Facebook, Instagram, LinkedIn; target business pages in the valley and Pokhara): Wedding vendors: stop answering “price?” fifty times a day. Sayapatri for vendors sends you couples who already have a date, a guest count and a budget. Reply with a quote built from your own packages in one tap, and keep every lagan in one calendar. DM “व्यवसाय” to list your venue, studio or service.
 
 **Hashtags:** #Sayapatri #सयपत्री #NepaliWedding #WeddingInNepal #KathmanduWedding #Lagan #Bihe #NepaliBride #WeddingPlanning #PokharaWedding #NepaliWeddingVendors #MadeInNepal. Use 5 to 8 on Instagram, 3 to 5 on TikTok, 1 or 2 on Facebook.
 
 ## First month
 
-- **Week 1:** Brand reveal, the Story cover, the Facebook cover and the profile picture.
-- **Week 2:** The Three dates post, and the TikTok “POV: three lagan dates”.
-- **Week 3:** The Meet Mala post and Reel.
-- **Week 4:** The Verified post, and the “We visit every vendor” video.
-- **Ongoing:** The For vendors post and video, boosted to business pages in Kathmandu, Lalitpur, Bhaktapur and Pokhara.
+- **Before day 1:** the three pinned posts, in the order 3, 2, 1.
+- **Week 1:** the “Free छ?” post, the Story cover, the Facebook cover and the profile picture.
+- **Week 2:** How it works, and the “Free छ? ×40” video.
+- **Week 3:** the Prices upfront and Mala posts, and the “One sentence” video.
+- **Week 4:** the Verified and From abroad posts. Boost From abroad to diaspora audiences.
+- **Ongoing:** the For vendors post and video, boosted to business pages in the valley and Pokhara.

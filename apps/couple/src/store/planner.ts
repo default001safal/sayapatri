@@ -116,16 +116,16 @@ type PlannerState = {
   signOut: () => void;
 };
 
-/** SAMPLE ONLY — a Garden mala already sent for Falgun 14, with three replies, so Inbox has something to show. */
-const F14 = '2083-11-14';
+/** SAMPLE ONLY — a Garden mala already sent for Falgun 16, with three replies, so Inbox has something to show. */
+const F14 = '2083-11-16';
 const SAMPLE_REQUESTS: BookingRequest[] = [
   { id: 'sample-garden-mala', dateKey: F14, vendorIds: ['garden-lawn', 'candid-cinematic', 'mandap-floral', 'bridal-makeup', 'henna-studio', 'panche-baja'], sentAt: 0, from: 'Garden mala' },
 ];
-const opener = (vendorId: string, time: string): Message => ({ id: `${vendorId}-0`, from: 'me', text: requestMessage('Falgun 14', 300), time });
+const opener = (vendorId: string, time: string): Message => ({ id: `${vendorId}-0`, from: 'me', text: requestMessage('Falgun 16', 300), time });
 const SAMPLE_THREADS: Record<string, Thread> = {
   'garden-lawn': {
     vendorId: 'garden-lawn', dateKey: F14, guests: 300, unread: true, time: '10:24',
-    messages: [opener('garden-lawn', '9:40'), { id: 'garden-lawn-1', from: 'vendor', text: 'नमस्ते Aasha! Yes, Falgun 14 is open for 300 guests. Shall we hold it for you while you decide?', time: '10:24' }],
+    messages: [opener('garden-lawn', '9:40'), { id: 'garden-lawn-1', from: 'vendor', text: 'नमस्ते Aasha! Yes, Falgun 16 is open for 300 guests. Shall we hold it for you while you decide?', time: '10:24' }],
   },
   'candid-cinematic': {
     vendorId: 'candid-cinematic', dateKey: F14, guests: 300, unread: true, time: '9:02',
@@ -148,14 +148,14 @@ const SAMPLE_MALAS: SavedMala[] = [
     request: { dateKey: F14, categories: ['venue', 'photo', 'makeup', 'mehendi', 'decor', 'band'], prefer: ['garden-lawn', 'candid-cinematic', 'mandap-floral'], cheaper: [], title: 'Garden mala' },
   },
   {
-    id: 'sample-newari-mala', title: 'Newari bhoj mala', dateKey: '2083-11-21', status: 'saved', when: 'Earlier',
+    id: 'sample-newari-mala', title: 'Newari bhoj mala', dateKey: '2083-11-20', status: 'saved', when: 'Earlier',
     vendorIds: ['heritage-courtyard', 'newari-feast', 'phool-decor', 'panche-baja', 'vedic-pandit'],
-    request: { dateKey: '2083-11-21', categories: ['venue', 'catering', 'decor', 'pandit', 'band'], prefer: ['heritage-courtyard', 'newari-feast'], cheaper: [], title: 'Newari bhoj mala' },
+    request: { dateKey: '2083-11-20', categories: ['venue', 'catering', 'decor', 'pandit', 'band'], prefer: ['heritage-courtyard', 'newari-feast'], cheaper: [], title: 'Newari bhoj mala' },
   },
   {
-    id: 'sample-simple-mala', title: 'Small and simple', dateKey: '2083-11-09', status: 'draft', when: 'Earlier',
+    id: 'sample-simple-mala', title: 'Small and simple', dateKey: '2083-11-11', status: 'draft', when: 'Earlier',
     vendorIds: ['riverside-palace', 'frames-sujan', 'glow-bridal', 'vedic-pandit'],
-    request: { dateKey: '2083-11-09', categories: ['venue', 'photo', 'makeup', 'pandit'], prefer: [], cheaper: ['venue', 'photo', 'makeup', 'pandit'], title: 'Small and simple' },
+    request: { dateKey: '2083-11-11', categories: ['venue', 'photo', 'makeup', 'pandit'], prefer: [], cheaper: ['venue', 'photo', 'makeup', 'pandit'], title: 'Small and simple' },
   },
 ];
 
@@ -177,7 +177,7 @@ export const usePlanner = create<PlannerState>()((set) => ({
   city: 'Kathmandu',
   abroad: true,
   livesIn: 'United States',
-  laganDates: ['2083-11-09', '2083-11-14', '2083-11-21'],
+  laganDates: ['2083-11-11', '2083-11-16', '2083-11-20'],
   guests: 300,
   budget: '20-35',
   needs: ['venue', 'photo', 'makeup', 'mehendi', 'decor', 'band'],

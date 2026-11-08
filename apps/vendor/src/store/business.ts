@@ -116,19 +116,19 @@ export const defaultHoldUntil = () => dateLabel(toKey(addDaysBs(todayBs(), 14)))
 /** SAMPLE ONLY — a garden venue in Lalitpur, three new requests for Falgun, and a season calendar. */
 const SAMPLE_REQUESTS: CoupleRequest[] = [
   {
-    id: 'r-aasha', couple: ['Aasha', 'Rohan'], side: 'Bride’s side', livesIn: 'United States', dateKey: '2083-11-14', guests: 300, budget: 'Rs 20–35 lakh', city: 'Kathmandu', source: 'Garden mala', packageId: 'classic',
+    id: 'r-aasha', couple: ['Aasha', 'Rohan'], side: 'Bride’s side', livesIn: 'United States', dateKey: '2083-11-16', guests: 300, budget: 'Rs 20–35 lakh', city: 'Kathmandu', source: 'Garden mala', packageId: 'classic',
     status: 'new', unread: true, time: '9:40',
-    messages: [{ id: 'a1', from: 'couple', text: 'नमस्ते! We’re planning our wedding on Falgun 14 for about 300 guests. Is the garden lawn free that day?', time: '9:40' }],
+    messages: [{ id: 'a1', from: 'couple', text: 'नमस्ते! We’re planning our wedding on Falgun 16 for about 300 guests. Is the garden lawn free that day?', time: '9:40' }],
   },
   {
-    id: 'r-priya', couple: ['Priya', 'Bibek'], side: 'Groom’s side', dateKey: '2083-11-21', guests: 450, budget: 'Rs 35–50 lakh', city: 'Lalitpur', packageId: 'royal',
+    id: 'r-priya', couple: ['Priya', 'Bibek'], side: 'Groom’s side', dateKey: '2083-11-20', guests: 450, budget: 'Rs 35–50 lakh', city: 'Lalitpur', packageId: 'royal',
     status: 'new', unread: true, time: '8:15',
-    messages: [{ id: 'p1', from: 'couple', text: 'Hi! Do you have parking for 100 cars? We’re looking at Falgun 21 for 450 guests.', time: '8:15' }],
+    messages: [{ id: 'p1', from: 'couple', text: 'Hi! Do you have parking for 100 cars? We’re looking at Falgun 20 for 450 guests.', time: '8:15' }],
   },
   {
-    id: 'r-sneha', couple: ['Sneha', 'Kiran'], side: 'Bride’s side', livesIn: 'Australia', dateKey: '2083-11-21', guests: 250, budget: 'Rs 10–20 lakh', city: 'Lalitpur',
+    id: 'r-sneha', couple: ['Sneha', 'Kiran'], side: 'Bride’s side', livesIn: 'Australia', dateKey: '2083-11-20', guests: 250, budget: 'Rs 10–20 lakh', city: 'Lalitpur',
     status: 'new', unread: true, time: 'Yesterday',
-    messages: [{ id: 's1', from: 'couple', text: 'Hi! Is the lawn free on Falgun 21? We’re in Sydney, so evenings work best for a call.', time: 'Yesterday' }],
+    messages: [{ id: 's1', from: 'couple', text: 'Hi! Is the lawn free on Falgun 20? We’re in Sydney, so evenings work best for a call.', time: 'Yesterday' }],
   },
   {
     id: 'r-maya', couple: ['Maya', 'Dipesh'], side: 'Bride’s side', dateKey: '2083-11-26', guests: 200, budget: 'Rs 10–20 lakh', city: 'Lalitpur', packageId: 'classic',
@@ -140,14 +140,14 @@ const SAMPLE_REQUESTS: CoupleRequest[] = [
     quote: { lines: [{ label: 'Classic package', amount: 360000, note: 'Rs 1,800 × 200 guests' }], advancePct: 10, holdUntil: 'Mangsir 5', total: 360000, packageId: 'classic' },
   },
   {
-    id: 'r-sita', couple: ['Sita', 'Nabin'], side: 'Bride’s side', dateKey: '2083-11-09', guests: 350, budget: 'Rs 20–35 lakh', city: 'Lalitpur',
+    id: 'r-sita', couple: ['Sita', 'Nabin'], side: 'Bride’s side', dateKey: '2083-11-11', guests: 350, budget: 'Rs 20–35 lakh', city: 'Lalitpur',
     status: 'booked', unread: false, time: 'Kartik 2',
-    messages: [{ id: 'n1', from: 'couple', text: 'We’d like to confirm Falgun 9. Thank you!', time: 'Kartik 2' }],
+    messages: [{ id: 'n1', from: 'couple', text: 'We’d like to confirm Falgun 11. Thank you!', time: 'Kartik 2' }],
   },
 ];
 
 const SAMPLE_CALENDAR: Record<DateKey, DayState> = {
-  '2083-11-04': 'closed', '2083-11-05': 'closed', '2083-11-09': 'booked', '2083-11-15': 'booked',
+  '2083-11-04': 'closed', '2083-11-05': 'closed', '2083-11-11': 'booked', '2083-11-15': 'booked',
 };
 
 export const useBusiness = create<BusinessState>((set) => ({

@@ -90,9 +90,9 @@ export type VenueKind = (typeof VENUE_KINDS)[number];
 /** Areas the filters offer, with their Nepali names. */
 export const AREAS = ['Kathmandu', 'Lalitpur', 'Bhaktapur', 'Pokhara'] as const;
 
-const FALGUN_9 = '2083-11-09';
-const FALGUN_14 = '2083-11-14';
-const FALGUN_21 = '2083-11-21';
+const FALGUN_11 = '2083-11-11';
+const FALGUN_16 = '2083-11-16';
+const FALGUN_20 = '2083-11-20';
 
 const TINT = {
   rose: { bg: '#F3DDD6', fg: '#8A2A22' },
@@ -124,7 +124,7 @@ export const VENDORS: Vendor[] = [
     verifiedIn: 'Kartik 2083',
     photo: 'lawn',
     about: 'A walled garden lawn with a covered hall. Mandap setups, a bridal room and parking for 80 cars. Catering is included in the per-plate price.',
-    availability: { [FALGUN_9]: 'booked', [FALGUN_14]: 'free', [FALGUN_21]: 'free' },
+    availability: { [FALGUN_11]: 'booked', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
   },
   {
     id: 'candid-cinematic',
@@ -144,7 +144,7 @@ export const VENDORS: Vendor[] = [
     verifiedIn: 'Ashwin 2083',
     photo: 'bokeh',
     film: '0:48',
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'free', [FALGUN_21]: 'booked' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'booked' },
   },
   {
     id: 'bridal-makeup',
@@ -163,7 +163,7 @@ export const VENDORS: Vendor[] = [
     ],
     verifiedIn: 'Kartik 2083',
     photo: 'studio',
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'free', [FALGUN_21]: 'free' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
   },
   {
     id: 'henna-studio',
@@ -176,7 +176,7 @@ export const VENDORS: Vendor[] = [
     ],
     verifiedIn: 'Kartik 2083',
     photo: TINT.sage,
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'free', [FALGUN_21]: 'free' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
   },
   {
     id: 'mandap-floral',
@@ -189,7 +189,7 @@ export const VENDORS: Vendor[] = [
     ],
     verifiedIn: 'Bhadra 2083',
     photo: TINT.marigold,
-    availability: { [FALGUN_9]: 'pending', [FALGUN_14]: 'free', [FALGUN_21]: 'free' },
+    availability: { [FALGUN_11]: 'pending', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
   },
   {
     id: 'panche-baja',
@@ -202,7 +202,7 @@ export const VENDORS: Vendor[] = [
     ],
     verifiedIn: 'Kartik 2083',
     photo: TINT.sky,
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'free', [FALGUN_21]: 'pending' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'pending' },
   },
   {
     id: 'riverside-palace',
@@ -219,7 +219,7 @@ export const VENDORS: Vendor[] = [
     weddings: 41,
     verifiedIn: 'Ashwin 2083',
     photo: 'palace',
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'free', [FALGUN_21]: 'free' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
   },
   {
     id: 'frames-sujan',
@@ -232,7 +232,7 @@ export const VENDORS: Vendor[] = [
     ],
     verifiedIn: 'Kartik 2083',
     photo: TINT.sky,
-    availability: { [FALGUN_9]: 'booked', [FALGUN_14]: 'free', [FALGUN_21]: 'free' },
+    availability: { [FALGUN_11]: 'booked', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
   },
   {
     id: 'himal-films',
@@ -246,7 +246,7 @@ export const VENDORS: Vendor[] = [
     film: '1:12',
     verifiedIn: 'Bhadra 2083',
     photo: TINT.sky,
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'free', [FALGUN_21]: 'free' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
   },
   {
     id: 'patan-light',
@@ -256,7 +256,7 @@ export const VENDORS: Vendor[] = [
     prices: [{ label: 'Per day', amount: 38000, unit: 'day' }],
     verifiedIn: 'Ashwin 2083',
     photo: TINT.sand,
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'pending', [FALGUN_21]: 'free' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'pending', [FALGUN_20]: 'free' },
   },
   {
     id: 'glow-bridal',
@@ -269,7 +269,7 @@ export const VENDORS: Vendor[] = [
     ],
     verifiedIn: 'Bhadra 2083',
     photo: TINT.rose,
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'free', [FALGUN_21]: 'booked' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'booked' },
   },
   {
     id: 'phool-decor',
@@ -282,7 +282,7 @@ export const VENDORS: Vendor[] = [
     ],
     verifiedIn: 'Kartik 2083',
     photo: TINT.marigold,
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'free', [FALGUN_21]: 'free' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
   },
   {
     id: 'newari-feast',
@@ -295,7 +295,7 @@ export const VENDORS: Vendor[] = [
     ],
     verifiedIn: 'Bhadra 2083',
     photo: TINT.marigold,
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'free', [FALGUN_21]: 'booked' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'booked' },
   },
   {
     id: 'vedic-pandit',
@@ -308,7 +308,7 @@ export const VENDORS: Vendor[] = [
     ],
     verifiedIn: 'Kartik 2083',
     photo: TINT.sand,
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'free', [FALGUN_21]: 'free' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
   },
   {
     id: 'lakeside-resort',
@@ -325,7 +325,7 @@ export const VENDORS: Vendor[] = [
     weddings: 12,
     verifiedIn: 'Ashwin 2083',
     photo: 'lake',
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'free', [FALGUN_21]: 'free' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
   },
   {
     id: 'heritage-courtyard',
@@ -343,7 +343,7 @@ export const VENDORS: Vendor[] = [
     verifiedIn: 'Kartik 2083',
     photo: 'courtyard',
     about: 'A restored Newari courtyard with carved windows, a pagoda roof and a stage for panche baja. Newari feast caterers on request.',
-    availability: { [FALGUN_9]: 'free', [FALGUN_14]: 'booked', [FALGUN_21]: 'free' },
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'booked', [FALGUN_20]: 'free' },
   },
   {
     id: 'annapurna-hall',
@@ -360,7 +360,7 @@ export const VENDORS: Vendor[] = [
     weddings: 27,
     verifiedIn: 'Ashwin 2083',
     photo: 'hall',
-    availability: { [FALGUN_9]: 'booked', [FALGUN_14]: 'free', [FALGUN_21]: 'booked' },
+    availability: { [FALGUN_11]: 'booked', [FALGUN_16]: 'free', [FALGUN_20]: 'booked' },
   },
 ];
 

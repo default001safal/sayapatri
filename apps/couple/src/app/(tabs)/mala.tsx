@@ -24,8 +24,8 @@ const STRING_MS = 220;
 
 /** Suggestions on the start screen: what the row says, and what it sends. */
 const SUGGESTIONS = [
-  { label: 'A garden wedding', prompt: 'Garden wedding on Falgun 14. Cinematic film, simple decor.' },
-  { label: 'Everything for Falgun 14', prompt: 'Everything for Falgun 14.' },
+  { label: 'A garden wedding', prompt: 'Garden wedding on Falgun 16. Cinematic film, simple decor.' },
+  { label: 'Everything for Falgun 16', prompt: 'Everything for Falgun 16.' },
   { label: 'A Newari bhoj', prompt: 'A Newari bhoj, with panche baja.' },
 ];
 

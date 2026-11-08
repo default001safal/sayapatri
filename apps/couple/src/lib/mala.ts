@@ -102,7 +102,7 @@ export function bestDate(laganDates: DateKey[]): DateKey | undefined {
   return [...laganDates].sort((a, b) => freeOn(b).length - freeOn(a).length || a.localeCompare(b))[0];
 }
 
-/** Finds "Falgun 14" (or a bare "14th") among the couple's lagan dates. */
+/** Finds "Falgun 16" (or a bare "14th") among the couple's lagan dates. */
 function findDate(text: string, laganDates: DateKey[]): DateKey | undefined {
   const lower = text.toLowerCase();
   for (const key of laganDates) {
@@ -145,7 +145,7 @@ export function readPrompt(text: string, laganDates: DateKey[], needs: CategoryI
   if (/cheap|budget|under|save/.test(lower)) cheaper.push(...CATEGORIES.map((c) => c.id));
   if (/lake|pokhara/.test(lower)) prefer.unshift('lakeside-resort');
 
-  const dateKey = findDate(text, laganDates) ?? bestDate(laganDates) ?? '2083-11-14';
+  const dateKey = findDate(text, laganDates) ?? bestDate(laganDates) ?? '2083-11-16';
 
   return { dateKey, categories: [...categories], prefer, cheaper, title };
 }

@@ -29,7 +29,7 @@ export function freeCount(vendor: Vendor, keys: DateKey[]): number {
   return keys.filter((k) => availabilityFor(vendor, k) === 'free').length;
 }
 
-/** "Free on Falgun 14 and Falgun 21; booked on Falgun 9" — for screen readers. */
+/** "Free on Falgun 16 and Falgun 20; booked on Falgun 11" — for screen readers. */
 export function availabilitySentence(vendor: Vendor, keys: DateKey[]): string {
   const by: Record<Availability, string[]> = { free: [], booked: [], pending: [] };
   for (const key of [...keys].sort()) by[availabilityFor(vendor, key)].push(dateLabel(key));

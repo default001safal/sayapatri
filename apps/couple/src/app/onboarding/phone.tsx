@@ -7,6 +7,7 @@ import { SecondaryButton } from '@/components/buttons';
 import { Icon } from '@/components/Icon';
 import { OnboardingScreen } from '@/components/onboarding';
 import { DIAL_CODES } from '@/data/places';
+import { sendCode, toE164 } from '@/lib/auth';
 import { usePlanner } from '@/store/planner';
 import { colors, fonts, radius } from '@/theme/tokens';
 
@@ -17,6 +18,15 @@ export default function PhoneScreen() {
   const [focused, setFocused] = useState(false);
   const d = DIAL_CODES[dial];
   const digits = phone.replace(/\D/g, '');
+  const [sending, setSending] = useState(false);
+
+  const next = async () => {
+    setSending(true);
+    const e164 = toE164(d.code, phone);
+    const result = await sendCode(e164);
+    setSending(false);
+    router.push({ pathname: '/onboarding/code', params: { to: `${d.code} ${phone}`, e164, demo: result.ok && result.demo ? '1' : '0' } });
+  };
 
   return (
     <OnboardingScreen
@@ -24,9 +34,9 @@ export default function PhoneScreen() {
       eyebrow="योजना सुरक्षित राखौं"
       title="Save your plan"
       lead="We’ll text you a code to sign in. Vendors only see your number after you send them a request."
-      cta="Send code"
-      ctaDisabled={digits.length < 7}
-      onNext={() => router.push({ pathname: '/onboarding/code', params: { to: `${d.code} ${phone}` } })}>
+      cta={sending ? 'Sending…' : 'Send code'}
+      ctaDisabled={digits.length < 7 || sending}
+      onNext={next}>
       <AppText size={14} weight="semibold" style={styles.label}>
         Mobile number
       </AppText>

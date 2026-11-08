@@ -11,6 +11,7 @@ import { CountrySheet } from '@/components/planSheets';
 import { Dialog } from '@/components/sheet';
 import { BackHeader, ListCard, ListRow } from '@/components/ui';
 import { DIAL_CODES } from '@/data/places';
+import { hasBackend, supabase } from '@/lib/supabase';
 import { usePlanner, type Lang } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
 
@@ -82,8 +83,9 @@ export default function SettingsScreen() {
         <PrimaryButton
           label="Sign out"
           height={50}
-          onPress={() => {
+          onPress={async () => {
             setSheet(null);
+            if (hasBackend) await supabase.auth.signOut().catch(() => undefined);
             p.signOut();
           }}
         />

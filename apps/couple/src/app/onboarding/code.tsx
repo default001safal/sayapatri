@@ -5,15 +5,18 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from '
 import { AppText } from '@/components/AppText';
 import { TextButton } from '@/components/buttons';
 import { OnboardingScreen } from '@/components/onboarding';
+import { sendCode, verifyCode } from '@/lib/auth';
 import { colors, radius } from '@/theme/tokens';
 
 const LENGTH = 6;
 
-/** Six-digit code with autofill. (Prototype: any six digits work.) */
+/** Six-digit code with autofill. In demo mode (no SMS set up yet) any six digits work. */
 export default function CodeScreen() {
-  const { to } = useLocalSearchParams<{ to?: string }>();
+  const { to, e164, demo } = useLocalSearchParams<{ to?: string; e164?: string; demo?: string }>();
   const [code, setCode] = useState('');
   const [left, setLeft] = useState(24);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const input = useRef<TextInputInstance>(null);
 
   useEffect(() => {
@@ -22,7 +25,14 @@ export default function CodeScreen() {
     return () => clearTimeout(t);
   }, [left]);
 
-  const verify = () => router.push('/onboarding/ready');
+  const verify = async (value = code) => {
+    if (busy) return;
+    setBusy(true);
+    const result = await verifyCode(e164 ?? '', value, demo !== '0');
+    setBusy(false);
+    if (!result.ok) return setError(result.message);
+    router.push('/onboarding/ready');
+  };
 
   return (
     <OnboardingScreen
@@ -30,9 +40,9 @@ export default function CodeScreen() {
       eyebrow="कोड हाल्नुहोस्"
       title="Enter the code"
       lead={`We sent ${LENGTH} digits to ${to ?? 'your phone'}.`}
-      cta="Verify"
-      ctaDisabled={code.length < LENGTH}
-      onNext={verify}>
+      cta={busy ? 'Checking…' : 'Verify'}
+      ctaDisabled={code.length < LENGTH || busy}
+      onNext={() => verify()}>
       <TextButton label="Change number" onPress={() => router.back()} style={styles.change} />
       <TextInput
         ref={input}
@@ -41,7 +51,8 @@ export default function CodeScreen() {
         onChangeText={(t) => {
           const next = t.replace(/\D/g, '').slice(0, LENGTH);
           setCode(next);
-          if (next.length === LENGTH) setTimeout(verify, 250);
+          setError('');
+          if (next.length === LENGTH) setTimeout(() => verify(next), 250);
         }}
         keyboardType="number-pad"
         autoComplete="one-time-code"
@@ -54,7 +65,7 @@ export default function CodeScreen() {
         {Array.from({ length: LENGTH }, (_, i) => {
           const active = i === Math.min(code.length, LENGTH - 1);
           return (
-            <View key={i} style={[styles.box, active && styles.boxOn]}>
+            <View key={i} style={[styles.box, active && styles.boxOn, error ? styles.boxError : null]}>
               {code[i] ? (
                 <AppText size={26} weight="bold" lineHeight={30}>
                   {code[i]}
@@ -66,12 +77,24 @@ export default function CodeScreen() {
           );
         })}
       </Pressable>
+      {error ? (
+        <AppText size={14} color={colors.sindoor} style={styles.resend}>
+          {error}
+        </AppText>
+      ) : null}
       {left > 0 ? (
         <AppText size={14} color={colors.muted} style={styles.resend}>
           {`Resend code in 0:${String(left).padStart(2, '0')}`}
         </AppText>
       ) : (
-        <TextButton label="Resend code" onPress={() => setLeft(24)} style={styles.resendBtn} />
+        <TextButton
+          label="Resend code"
+          onPress={() => {
+            setLeft(24);
+            if (e164) sendCode(e164);
+          }}
+          style={styles.resendBtn}
+        />
       )}
     </OnboardingScreen>
   );
@@ -92,6 +115,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxOn: { borderWidth: 1.5, borderColor: colors.ink },
+  boxError: { borderColor: colors.sindoor },
   caret: { width: 2, height: 26, backgroundColor: colors.ink },
   resend: { marginTop: 18 },
   resendBtn: { marginTop: 6, alignSelf: 'flex-start' },

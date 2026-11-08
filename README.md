@@ -5,7 +5,8 @@ A wedding marketplace for Nepal. Couples add the lagan dates their pandit gave t
 | Folder | What's in it |
 |---|---|
 | [`apps/couple`](apps/couple) | The couple app (Expo SDK 58, Expo Router). Runs on sample data today. |
-| `apps/vendor` | The vendor app. Designs are on the canvas; code comes next. |
+| [`docs/vendor-app`](docs/vendor-app) | Vendor app designs (Today, Requests, Calendar, Business). Code comes next, in `apps/vendor`. |
+| [`marketing/launch`](marketing/launch) | Launch posts for Instagram, Facebook and TikTok, with captions and scripts. |
 | [`supabase`](supabase) | Database schema, row level security, storage and seed data for the Supabase project. |
 | [`docs`](docs) | [`FLOW.md`](docs/FLOW.md): every screen, every tap, and where it goes. |
 

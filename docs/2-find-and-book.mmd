@@ -1,0 +1,26 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Helvetica","fontSize":"15px","primaryColor":"#FFFFFF","primaryBorderColor":"#C9B48F","lineColor":"#6B5E57","primaryTextColor":"#1F1A17","clusterBkg":"#FBF7F0","clusterBorder":"#E4D9C8"}}}%%
+flowchart LR
+  classDef sheet fill:#F7F2EA,stroke:#D47F16,stroke-dasharray:4 3
+  classDef done fill:#E3F0E9,color:#1E6B4F,stroke:#1E6B4F
+  HOME[Home] -- search box --> SEARCH[Search]
+  HOME -- category tile / See all --> LIST[Category list]
+  HOME -- heart --> SHORT[Shortlist]
+  HOME -- lagan card --> LAGAN[My lagan]
+  HOME -- city pill --> CITY[(City sheet)]:::sheet
+  HOME -- vendor card --> V
+  LAGAN -- Show who's free --> LIST
+  LIST -- filter icon --> FILT[(Filters sheet)]:::sheet
+  LIST -- row --> V[Vendor profile]
+  SEARCH -- result --> V
+  SHORT -- row --> V
+  V -- photos --> GAL[Gallery]
+  V -- Request date --> REQ[(Request sheet)]:::sheet
+  REQ -- Send · toast Open --> CHAT[Chat]
+  V -- message / open chat --> CHAT
+  SHORT -- Send requests for best date --> SENT[Sent]:::done
+  CHAT -- Hold date --> HELD[Held card]
+  CHAT -- Book a visit --> VISIT[(Visit sheet)]:::sheet
+  VISIT -- Ask --> HELD
+  HELD -- Confirm booking --> BOOKED[शुभ बुकिङ!]:::done
+  BOOKED -- See my wedding team --> PROF[Profile]
+  SENT -- Open Inbox --> INBOX[Inbox] -- thread --> CHAT

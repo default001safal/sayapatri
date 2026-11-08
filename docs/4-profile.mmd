@@ -1,0 +1,18 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Helvetica","fontSize":"15px","primaryColor":"#FFFFFF","primaryBorderColor":"#C9B48F","lineColor":"#6B5E57","primaryTextColor":"#1F1A17","clusterBkg":"#FBF7F0","clusterBorder":"#E4D9C8"}}}%%
+flowchart LR
+  classDef sheet fill:#F7F2EA,stroke:#D47F16,stroke-dasharray:4 3
+  PROF[Profile] -- settings --> SET[Settings]
+  PROF -- My lagan / Edit --> LAGAN[My lagan]
+  PROF -- city row --> CITY[(City sheet)]:::sheet
+  PROF -- guests / budget / still to book --> DET[(Details sheet)]:::sheet
+  PROF -- team member --> CHAT[Chat]
+  PROF -- Shortlist --> SHORT[Shortlist]
+  PROF -- Mala row --> HIST[Your malas]
+  SET -- Language --> LANG[English / नेपाली]
+  SET -- Planning from --> CTRY[(Country sheet)]:::sheet
+  SET -- Help and feedback --> HELP[Help]
+  HELP -- Chat / Call --> TOAST[Toast: team will reach you]
+  HELP -- Send us feedback --> FEED[(Feedback sheet)]:::sheet
+  SET -- Sign out --> DLG[(Sign out dialog)]:::sheet
+  DLG -- Sign out --> W[Welcome]
+  DLG -- Stay signed in --> SET

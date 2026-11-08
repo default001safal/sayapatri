@@ -1,0 +1,33 @@
+# Supabase CLI config. Link to the hosted project with:
+#   supabase link --project-ref rfkuqjxmykgimcszmleo
+project_id = "sayapatri"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+enabled = true
+site_url = "sayapatri://"
+additional_redirect_urls = ["sayapatri://", "sayapatri-vendor://"]
+enable_signup = true
+
+[auth.sms]
+# Couples and vendors sign in with a phone code. Add an SMS provider (e.g. Twilio) in the dashboard.
+enable_signup = true
+enable_confirmations = true
+
+[storage]
+enabled = true
+file_size_limit = "20MiB"

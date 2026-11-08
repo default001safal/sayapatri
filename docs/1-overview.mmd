@@ -1,0 +1,24 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Helvetica","fontSize":"15px","primaryColor":"#FFFFFF","primaryBorderColor":"#C9B48F","lineColor":"#6B5E57","primaryTextColor":"#1F1A17","clusterBkg":"#FBF7F0","clusterBorder":"#E4D9C8"}}}%%
+flowchart LR
+  classDef tab fill:#A51C24,color:#fff,stroke:#7E141B
+  classDef done fill:#E3F0E9,color:#1E6B4F,stroke:#1E6B4F
+  W[Welcome] --> ONB[8 onboarding steps] --> R[Your plan is ready]
+  W -- I already have an account --> ONB
+  R -- See my wedding team --> HOME
+  R -- Open mala --> MALA
+  subgraph TABS[Tab bar]
+    HOME[Home]:::tab
+    MALA[Mala AI]:::tab
+    INBOX[Inbox]:::tab
+    PROF[Profile]:::tab
+  end
+  HOME --> FIND[Search · Category · Shortlist · My lagan]
+  FIND --> VENDOR[Vendor profile]
+  MALA --> SENT[Sent]:::done
+  VENDOR --> CHAT[Chat]
+  INBOX --> CHAT
+  CHAT --> BOOKED[शुभ बुकिङ!]:::done
+  BOOKED --> PROF
+  SENT --> INBOX
+  PROF --> SET[Settings · Help]
+  SET -- Sign out --> W

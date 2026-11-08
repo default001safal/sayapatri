@@ -1,0 +1,22 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Helvetica","fontSize":"15px","primaryColor":"#FFFFFF","primaryBorderColor":"#C9B48F","lineColor":"#6B5E57","primaryTextColor":"#1F1A17","clusterBkg":"#FBF7F0","clusterBorder":"#E4D9C8"}}}%%
+flowchart LR
+  classDef sheet fill:#F7F2EA,stroke:#D47F16,stroke-dasharray:4 3
+  classDef done fill:#E3F0E9,color:#1E6B4F,stroke:#1E6B4F
+  START[Mala start] -- Try asking / type --> STR[Stringing beads] --> PKG[Mala package]
+  START -- Mala already knows chips / Edit --> DET[(Details sheet)]:::sheet
+  DET -- Wedding city --> CITY[(City sheet)]:::sheet
+  DET -- Lagan dates --> LAGAN[My lagan]
+  START -- mic --> LISTEN[(Talk to Mala · voice soon)]:::sheet
+  LISTEN -- Type instead --> START
+  PKG -- swap icon --> SWAP[(Swap sheet)]:::sheet --> PKG
+  PKG -- follow-up pill --> STR
+  PKG -- vendor row --> V[Vendor profile]
+  PKG -- heart · toast Open --> SHORT[Shortlist]
+  PKG -- Send requests --> SENT[Sent]:::done
+  SENT -- Back to Mala --> PKG
+  SENT -- Open Inbox --> INBOX[Inbox]
+  START -- clock --> HIST[Your malas]
+  HIST -- open a mala --> PKG
+  HIST -- Start a new mala --> START
+  SEARCH[Search, no results] -- Ask Mala --> START
+  LIST[Empty list] -- Ask Mala --> START

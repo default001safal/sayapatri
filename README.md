@@ -50,3 +50,39 @@ Row level security keeps each wedding visible only to its members. Each vendor s
 Sign-in is by phone code, so an SMS provider needs to be added under Auth in the Supabase dashboard.
 
 Roles: at sign-up each app asks for `couple` or `vendor`, and nothing else is accepted. Users can't change their own role. Admins, who review vendor verifications and can read their private documents, are made only by Sayapatri, in the SQL editor: `update public.profiles set role = 'admin' where phone = '+977…';`
+
+## Mala, the AI planner
+
+Mala runs as a Supabase edge function in [`supabase/functions/mala`](supabase/functions/mala), not in the app: the model key stays on the server, and the model never touches the database.
+
+Each turn goes: the function reads the couple's wedding **as the couple** (their own JWT, so row level security still decides what they can see) → asks Postgres for the vendors who are genuinely free on that lagan date, big enough for the guest count, cheapest first, six per category → hands the model only that list → then checks every id it sends back against the list and works out every rupee in TypeScript. A vendor that wasn't offered is dropped. A package belonging to someone else is ignored. A date that isn't theirs is replaced. Any rupee figure the model writes into its reply is taken out, because the app prints the real one underneath.
+
+If the model is slow, rate-limited, misconfigured or talking nonsense, [`fallback.ts`](supabase/functions/mala/fallback.ts) answers with the prototype's own rules, so a couple always gets a mala. Every run is written to `mala_runs` with its tokens, latency and whether the model or the fallback answered; that table is also the daily cap.
+
+```bash
+npx supabase db push                                     # adds mala_candidates, mala_runs
+npx supabase secrets set MALA_API_KEY=… MALA_BASE_URL=… MALA_MODEL=…
+npx supabase functions deploy mala
+```
+
+| Secret | What it's for | Default |
+|---|---|---|
+| `MALA_API_KEY` | The model key. Without it the fallback answers everything. | — |
+| `MALA_BASE_URL` | The provider's OpenAI-compatible root, e.g. `https://api.deepseek.com/v1` | `https://api.deepseek.com/v1` |
+| `MALA_MODEL` | The model id, exactly as the provider writes it | `deepseek-chat` |
+| `MALA_API_KEY_ID` | Only for providers that issue an id and a secret | — |
+| `MALA_AUTH_PREFIX` | `Bearer`, or `Basic` to base64 `id:secret`, or any other scheme word | `Bearer` |
+| `MALA_DAILY_LIMIT` | Malas one couple may string a day | `40` |
+| `MALA_MAX_TOKENS`, `MALA_TEMPERATURE`, `MALA_TIMEOUT_MS`, `MALA_JSON_MODE` | Tuning | `900`, `0.4`, `20000`, `true` |
+
+Changing provider is a secret, not a deploy: the call is the ordinary `POST /chat/completions`, and the auth header is built from the two `AUTH` settings.
+
+Trying it, with a signed-in couple's access token:
+
+```bash
+curl -s https://rfkuqjxmykgimcszmleo.supabase.co/functions/v1/mala \
+  -H "Authorization: Bearer $COUPLE_JWT" -H 'content-type: application/json' \
+  -d '{"prompt":"A garden wedding on Falgun 16. Cinematic film, simple decor."}' | jq
+```
+
+The parts that don't need the network — pricing, the checks on the model's reply, the fallback — are covered by `npx -y tsx supabase/functions/mala/mala.test.ts`, which CI runs on every push.

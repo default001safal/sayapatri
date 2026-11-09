@@ -38,3 +38,14 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx expo lint
+
+  mala-function:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The parts of the Mala edge function that don't need the network: pricing, the checks on
+      # what the model sends back, and the fallback.
+      - run: npx -y tsx@4 supabase/functions/mala/mala.test.ts

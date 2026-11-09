@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node run.mjs",
     "types": "node gen-types.mjs",
-    "rerun": "node rerun-check.mjs"
+    "rerun": "node rerun-check.mjs",
+    "seed": "node seed-check.mjs"
   },
   "dependencies": {
     "embedded-postgres": "17.6.0-beta.15",

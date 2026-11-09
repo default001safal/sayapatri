@@ -1,6 +1,7 @@
 // Database rows into what the vendor app shows. From apps/vendor:  npx tsx src/data/mappers.test.ts
-import { budgetLabel, dayToStatus, quoteFromJson, quoteToJson, sideLabel, slugFor, toCalendar, toRequest, toStatus, toVerification, type MessageRow, type MyRequestRow } from '@/data/mappers';
+import { budgetLabel, dayToStatus, livesIn, quoteFromJson, quoteToJson, sideLabel, slugFor, toCalendar, toRequest, toStatus, toVerification, type MessageRow, type MyRequestRow } from '@/data/mappers';
 import type { Tables } from '@/lib/database.types';
+import { budgetIn, fromLabel, packageTotal, sayDay, timesNote, usesAD } from '@/data/pricing';
 
 let failures = 0;
 const ok = (name: string, cond: boolean, got?: unknown) => {
@@ -13,6 +14,7 @@ const row = (over: Partial<MyRequestRow> = {}): MyRequestRow => ({
   id: 'r1', vendor_id: 'v1', date_bs: '2083-11-16', guests: 300, status: 'waiting', source: 'Garden mala', package_id: null,
   quote: null, quote_amount: null, hold_until: null, visit_at: null, created_at: '2026-11-09T09:40:00Z', updated_at: '2026-11-09T09:40:00Z',
   bride_name: 'Aasha', groom_name: 'Rohan', planner_role: 'Bride', city: 'Kathmandu', abroad: true, lives_in: 'United States', budget: '20-35',
+  plan: null, lives_city: null, celebration_kind: null, celebration_country: null, celebration_city: null,
   ...over,
 });
 const msg = (over: Partial<MessageRow>): MessageRow => ({ id: 'm', request_id: 'r1', sender_id: 'couple-user', body: 'Hi', created_at: '2026-11-09T09:40:00Z', read_at: null, ...over });
@@ -30,6 +32,26 @@ ok('unknown budget', budgetLabel(null) === 'Not sure yet');
 ok('bride’s side', sideLabel('Bride') === 'Bride’s side');
 ok('someone else planning', sideLabel('Sister') === 'Sister');
 ok('slug', slugFor('Garden Lawn & Banquet!', 'ab12c') === 'garden-lawn-banquet-ab12c', slugFor('Garden Lawn & Banquet!', 'ab12c'));
+
+console.log('abroad');
+ok('a couple from before celebrations: just the country', livesIn(row()) === 'United States', livesIn(row()));
+ok('a city abroad, with the country short', livesIn(row({ plan: 'both', lives_city: 'Dallas–Fort Worth' })) === 'Dallas–Fort Worth, US', livesIn(row({ plan: 'both', lives_city: 'Dallas–Fort Worth' })));
+ok('living in Nepal: nothing', livesIn(row({ abroad: false, plan: 'nepal', lives_in: null })) === undefined);
+const eng = toRequest(row({ plan: 'both', lives_city: 'Dallas–Fort Worth', celebration_kind: 'engagement', celebration_country: 'US', celebration_city: 'Dallas–Fort Worth' }), [], ME);
+ok('the engagement abroad, and where', eng.celebration?.kind === 'engagement' && eng.celebration.country === 'US' && eng.city === 'Dallas–Fort Worth', eng.celebration);
+ok('no celebration: the wedding city', toRequest(row(), [], ME).celebration === undefined && toRequest(row(), [], ME).city === 'Kathmandu');
+
+console.log('prices and days');
+const cards = { id: 'c', name: 'Lokta cards', price: 180, unit: 'piece' as const, includes: [] };
+ok('cards: one per family', packageTotal(cards, 300) === 18000, packageTotal(cards, 300));
+ok('per piece on the card', fromLabel([cards], []) === 'From Rs 180 / piece', fromLabel([cards], []));
+ok('per family note, in dollars', timesNote('piece', 4, 300, 'USD') === '$4 × 100 families', timesNote('piece', 4, 300, 'USD'));
+ok('a rupee budget read in dollars', budgetIn('Rs 20–35 lakh', 'USD') === 'Rs 20–35 lakh, about $13,000–$23,000', budgetIn('Rs 20–35 lakh', 'USD'));
+ok('short, for the request card', budgetIn('Rs 20–35 lakh', 'USD', true) === '≈ $13,000–$23,000', budgetIn('Rs 20–35 lakh', 'USD', true));
+ok('a rupee budget at home stays', budgetIn('Rs 20–35 lakh', 'NPR') === 'Rs 20–35 lakh');
+ok('a vendor abroad says Jan 9', sayDay('2083-09-25', usesAD('US')) === 'Jan 9', sayDay('2083-09-25', usesAD('US')));
+ok('at home, Poush 25', sayDay('2083-09-25', usesAD('NP')) === 'Poush 25', sayDay('2083-09-25', usesAD('NP')));
+ok('at home, an engagement abroad is Jan 9', sayDay('2083-09-25', usesAD('NP', { celebration: { kind: 'engagement', country: 'US', city: 'Dallas–Fort Worth' } })) === 'Jan 9');
 
 console.log('quotes');
 const q = { lines: [{ label: 'Classic', amount: 360000 }], advancePct: 10, total: 360000, packageId: 'p1', holdUntil: 'Mangsir 5' };

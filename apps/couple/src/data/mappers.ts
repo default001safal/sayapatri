@@ -3,11 +3,14 @@
  * on their own (mappers.test.ts). data/api.ts and data/sync.ts use them.
  */
 import { SAMPLE_VENDORS, type Availability, type CategoryId, type Package, type Vendor, type VenueKind } from '@/data/vendors';
+import type { CelebrationKind, Reach } from '@/data/world';
 import type { DateKey } from '@/lib/bs-calendar';
 import type { Tables } from '@/lib/database.types';
+import type { Celebration } from '@/data/celebrations';
 import type { BookingRequest, Hold, Message, SavedMala, Thread } from '@/store/planner';
 
-export type VendorRow = Pick<Tables<'vendors'>, 'id' | 'slug' | 'name' | 'category' | 'area' | 'place' | 'kind' | 'capacity' | 'about' | 'film' | 'verified_in' | 'reply_minutes'> & {
+export type VendorRow = Pick<Tables<'vendors'>, 'id' | 'slug' | 'name' | 'category' | 'area' | 'place' | 'kind' | 'capacity' | 'about' | 'film' | 'verified_in' | 'reply_minutes'> &
+  Partial<Pick<Tables<'vendors'>, 'country' | 'currency' | 'reach' | 'ships_abroad' | 'languages'>> & {
   vendor_packages: Pick<Tables<'vendor_packages'>, 'id' | 'name' | 'price' | 'unit' | 'includes' | 'popular' | 'sort'>[];
   vendor_prices: Pick<Tables<'vendor_prices'>, 'label' | 'amount' | 'unit' | 'sort'>[];
   vendor_photos: Pick<Tables<'vendor_photos'>, 'storage_path' | 'sort'>[];
@@ -20,7 +23,7 @@ export function toVendor(row: VendorRow, photoUrl: (path: string) => string): Ve
   const bySort = <T extends { sort: number }>(list: T[]) => [...list].sort((a, b) => a.sort - b.sort);
   const photos = bySort(row.vendor_photos ?? []).map((p) => photoUrl(p.storage_path));
   const packages: Package[] = bySort(row.vendor_packages ?? []).map((p) => ({
-    id: p.id, name: p.name, price: p.price, unit: p.unit === 'plate' ? 'plate' : 'event', includes: p.includes, popular: p.popular || undefined,
+    id: p.id, name: p.name, price: p.price, unit: p.unit === 'plate' || p.unit === 'piece' ? p.unit : 'event', includes: p.includes, popular: p.popular || undefined,
   }));
   return {
     id: row.id,
@@ -38,8 +41,21 @@ export function toVendor(row: VendorRow, photoUrl: (path: string) => string): Ve
     availability: Object.fromEntries((row.vendor_availability ?? []).map((a) => [a.date_bs, a.status as Availability])),
     photo: sample?.photo ?? { bg: '#F3E9DC', fg: '#A51C24' },
     photoUrls: photos.length ? photos : undefined,
+    country: row.country && row.country !== 'NP' ? row.country : undefined,
+    reach: row.reach && row.reach !== 'local' ? (row.reach as Reach) : undefined,
+    currency: row.currency && row.currency !== 'NPR' ? row.currency : undefined,
+    shipsAbroad: row.ships_abroad || undefined,
+    languages: row.languages?.length ? row.languages : undefined,
   };
 }
+
+export type CelebrationRow = Pick<Tables<'celebrations'>, 'id' | 'kind' | 'country' | 'city' | 'date_bs' | 'guests' | 'sort'>;
+
+/** The couple's celebrations, in order. */
+export const toCelebrations = (rows: CelebrationRow[]): Celebration[] =>
+  [...rows]
+    .sort((a, b) => a.sort - b.sort)
+    .map((r) => ({ id: r.id, kind: r.kind as CelebrationKind, country: r.country, city: r.city, dateKey: r.date_bs ?? undefined, guests: r.guests ?? undefined }));
 
 export type RequestRow = Tables<'requests'> & {
   messages: Pick<Tables<'messages'>, 'id' | 'sender_id' | 'body' | 'created_at' | 'read_at'>[];

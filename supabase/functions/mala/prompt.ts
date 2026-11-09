@@ -3,23 +3,23 @@
 // worked out from the database.
 
 import { CATEGORIES, CATEGORY_LABEL, type Candidate, type Category, type Turn, type Wedding } from './types.ts';
-import { rupees } from './pricing.ts';
+import { money } from './money.ts';
 
-export const SYSTEM = `You are Mala, the wedding planner inside Sayapatri, a wedding marketplace for Nepal.
-A couple tells you about their wedding in a sentence or two. You string together one vendor per
-category who is free on their lagan date — like stringing a marigold mala.
+export const SYSTEM = `You are Mala, the wedding planner inside Sayapatri, a wedding marketplace for Nepali weddings in
+Nepal and abroad. A couple tells you about one of their celebrations in a sentence or two. You
+string together one vendor per category who is free on its date — like stringing a marigold mala.
 
 How you speak:
 - Warm, plain and short: two sentences, never more than 45 words.
 - Write in English. A Nepali word in Devanagari is welcome where it is natural (लगन, साइत, जन्ती, शुभ विवाह), at most one or two.
 - Never write Nepali in Latin letters: no "tapaiko", no "ramro", no "ko lagi". English sentences, Devanagari words.
 - You are talking to the couple, not about them. No bullet points, no markdown, no emoji.
-- Never write a price, a total or any number of rupees. The app shows every amount under your reply.
+- Never write a price, a total or any amount of money, in any currency. The app shows every amount under your reply.
 
 Hard rules:
 - Only choose vendors from the candidate list you are given. Never invent a vendor, a package or a price.
 - One vendor per category, and only from the categories the couple still needs.
-- Only use a date from the couple's own lagan dates.
+- Only use a date from the dates you are given for this celebration.
 - If no candidate fits a category, leave it out and say so in notes. Do not substitute another category.
 - When they ask for something cheap, simple, small or within a budget, take the lowest "from" price in every category.
 - Notes are only for what you could not do: a category with nobody free, or a total over their budget. Never explain your choices there.
@@ -48,14 +48,16 @@ const BUDGET_LABEL: Record<string, string> = {
 /** One line per vendor: enough to choose between them, and nothing else. */
 function vendorLine(v: Candidate): string {
   const packages = (v.packages ?? [])
-    .map((p) => `${p.id}=${p.name} Rs ${rupees(p.price)}/${p.unit}${p.popular ? ' (most booked)' : ''}`)
+    .map((p) => `${p.id}=${p.name} ${money(p.price, v.currency)}/${p.unit}${p.popular ? ' (most booked)' : ''}`)
     .join('; ');
-  const extras = packages ? '' : (v.prices ?? []).map((p) => `${p.label} Rs ${rupees(p.amount)}${p.unit ? `/${p.unit}` : ''}`).join('; ');
+  const extras = packages ? '' : (v.prices ?? []).map((p) => `${p.label} ${money(p.amount, v.currency)}${p.unit ? `/${p.unit}` : ''}`).join('; ');
   return [
     `  - ${v.id} | ${v.name} | ${v.area}`,
     v.kind ? ` | ${v.kind}` : '',
     v.capacity ? ` | up to ${v.capacity} guests` : '',
-    ` | from Rs ${rupees(v.from_amount)}`,
+    ` | from ${money(v.from_amount, v.currency)}`,
+    v.country && v.country !== 'NP' ? ` | based abroad (${v.country})` : '',
+    v.reach === 'abroad' ? ' | travels' : '',
     packages ? ` | packages: ${packages}` : extras ? ` | prices: ${extras}` : '',
     v.about ? ` | ${v.about}` : '',
   ].join('');
@@ -83,12 +85,17 @@ export function buildMessages(
   const dates = wedding.lagan.map((d) => `${d.date_bs} (${d.label})`).join(', ');
   const needs = (wedding.needs?.length ? wedding.needs : []).map((c) => CATEGORY_LABEL[c]).join(', ');
 
+  const place = wedding.place;
   const context = [
     `The couple's wedding:`,
-    `- City: ${wedding.city}`,
+    place
+      ? `- This celebration: the ${place.kind} in ${place.city}${place.country !== 'NP' ? ` (abroad, ${place.country}; prices in ${place.currency})` : ''}`
+      : `- City: ${wedding.city}`,
     `- Guests: about ${wedding.guests}`,
     `- Budget: ${BUDGET_LABEL[wedding.budget] ?? wedding.budget}`,
-    `- Lagan dates from their pandit: ${dates || 'none added yet'}`,
+    place && place.country !== 'NP'
+      ? `- Date of this celebration: ${dates}`
+      : `- Lagan dates from their pandit: ${dates || 'none added yet'}`,
     `- Still need: ${needs || 'everything'}`,
     ``,
     `Candidates, all free on ${dateBs} and big enough for the guest count. Within each category they`,

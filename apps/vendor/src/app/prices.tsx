@@ -10,16 +10,22 @@ import { Icon } from '@/components/Icon';
 import { PackageCard, unitLabel } from '@/components/listing';
 import { Sheet, SheetLabel } from '@/components/sheet';
 import { BackHeader } from '@/components/ui';
-import { getCategory } from '@/data/categories';
-import { formatNpr } from '@/lib/format';
+import { getCategory, type CategoryId } from '@/data/categories';
+import { currencySymbol, money } from '@/data/world';
 import { fromLabel, packageFor, packageTotal, useBusiness, type PriceItem, type PriceUnit, type VendorPackage } from '@/store/business';
 import { colors, fonts, layout, radius } from '@/theme/tokens';
 
 const MAX_PACKAGES = 4;
 const UNITS: { value: PriceUnit; label: string }[] = [
   { value: 'plate', label: 'Per plate' },
+  { value: 'piece', label: 'Per piece' },
   { value: 'event', label: 'Per wedding' },
 ];
+/** Per plate for food, per piece for cards and gifts, else per wedding: the units that fit what you do. */
+const unitsFor = (category: CategoryId, current?: PriceUnit) => {
+  const usual = getCategory(category).unit;
+  return UNITS.filter((u) => u.value === 'event' || u.value === usual || u.value === current);
+};
 const amountOf = (t: string) => parseInt(t.replace(/\D/g, ''), 10) || 0;
 
 /** Packages couples choose between, and extras on top. Couples see all of it upfront. */
@@ -64,7 +70,7 @@ export default function PricesScreen() {
         </AppText>
         <View style={styles.well}>
           {b.prices.map((p) => (
-            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.label}, ${formatNpr(p.amount)} ${unitLabel(p.unit)}. Edit`} onPress={() => setExtra(p)} style={({ pressed }) => [styles.extra, pressed && { opacity: 0.85 }]}>
+            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.label}, ${money(p.amount, b.currency)} ${unitLabel(p.unit)}. Edit`} onPress={() => setExtra(p)} style={({ pressed }) => [styles.extra, pressed && { opacity: 0.85 }]}>
               <View style={styles.flex}>
                 <AppText size={15} weight="bold">
                   {p.label}
@@ -77,7 +83,7 @@ export default function PricesScreen() {
               </View>
               <View style={styles.right}>
                 <AppText size={15.5} weight="bold">
-                  {formatNpr(p.amount)}
+                  {money(p.amount, b.currency)}
                 </AppText>
                 <AppText size={12} color={colors.muted}>
                   {unitLabel(p.unit)}
@@ -102,13 +108,13 @@ export default function PricesScreen() {
               On your card
             </AppText>
             <AppText size={14} weight="bold">
-              {fromLabel(b.packages, b.prices)}
+              {fromLabel(b.packages, b.prices, b.currency)}
             </AppText>
           </View>
           {example ? (
             <View style={[styles.seeRow, styles.rule]}>
               <AppText size={14} color={colors.muted}>{`${example.name}, ${guests} guests`}</AppText>
-              <AppText size={14} weight="bold">{`≈ ${formatNpr(packageTotal(example, guests))}`}</AppText>
+              <AppText size={14} weight="bold">{`≈ ${money(packageTotal(example, guests), b.currency)}`}</AppText>
             </View>
           ) : null}
         </View>
@@ -129,7 +135,7 @@ export default function PricesScreen() {
 /** Add or change a package: its name, price, what it includes, and whether it's your most booked. */
 function PackageSheet({ pkg, onClose }: { pkg?: VendorPackage; onClose: () => void }) {
   const b = useBusiness();
-  const unit = getCategory(b.category).unit === 'plate' ? 'plate' : 'event';
+  const unit = getCategory(b.category).unit;
   const [name, setName] = useState(pkg?.name ?? '');
   const [price, setPrice] = useState(pkg ? String(pkg.price) : '');
   const [per, setPer] = useState<PriceUnit>(pkg?.unit ?? unit);
@@ -171,12 +177,12 @@ function PackageSheet({ pkg, onClose }: { pkg?: VendorPackage; onClose: () => vo
       <View style={styles.priceRow}>
         <View style={styles.rs}>
           <AppText size={16} weight="semibold" color={colors.muted}>
-            Rs
+            {currencySymbol(b.currency)}
           </AppText>
         </View>
-        <TextInput value={price} onChangeText={(t) => setPrice(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="1800" placeholderTextColor={colors.placeholder} accessibilityLabel="Price in rupees" style={[styles.input, styles.flex]} />
+        <TextInput value={price} onChangeText={(t) => setPrice(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="1800" placeholderTextColor={colors.placeholder} accessibilityLabel={`Price in ${b.currency}`} style={[styles.input, styles.flex]} />
       </View>
-      <Segmented options={UNITS} value={per} onChange={setPer} style={styles.segmented} />
+      <Segmented options={unitsFor(b.category, pkg?.unit)} value={per} onChange={setPer} style={styles.segmented} />
       <SheetLabel>What’s included</SheetLabel>
       {includes.map((line, i) => (
         <View key={i} style={styles.includeRow}>
@@ -260,12 +266,12 @@ function ExtraSheet({ item, onClose }: { item?: PriceItem; onClose: () => void }
       <View style={styles.priceRow}>
         <View style={styles.rs}>
           <AppText size={16} weight="semibold" color={colors.muted}>
-            Rs
+            {currencySymbol(b.currency)}
           </AppText>
         </View>
-        <TextInput value={amount} onChangeText={(t) => setAmount(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="35000" placeholderTextColor={colors.placeholder} accessibilityLabel="Price in rupees" style={[styles.input, styles.flex]} />
+        <TextInput value={amount} onChangeText={(t) => setAmount(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="35000" placeholderTextColor={colors.placeholder} accessibilityLabel={`Price in ${b.currency}`} style={[styles.input, styles.flex]} />
       </View>
-      <Segmented options={UNITS} value={unit} onChange={setUnit} style={styles.segmented} />
+      <Segmented options={unitsFor(b.category, item?.unit)} value={unit} onChange={setUnit} style={styles.segmented} />
       <TextField label="Note" value={note} onChangeText={setNote} placeholder="e.g. Free with 250+ guests" style={styles.field} />
     </Sheet>
   );

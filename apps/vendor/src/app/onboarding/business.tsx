@@ -7,11 +7,11 @@ import { Tika } from '@/components/decor';
 import { TextField } from '@/components/fields';
 import { Icon } from '@/components/Icon';
 import { OnboardingScreen } from '@/components/onboarding';
-import { AREAS, CATEGORIES } from '@/data/categories';
+import { CATEGORIES, CATEGORY_GROUPS } from '@/data/categories';
 import { useBusiness } from '@/store/business';
 import { colors, radius } from '@/theme/tokens';
 
-/** Step 1: what you do, your business name, and where you are. */
+/** Step 1: what you do and your business name. The essentials as tiles, everything else as chips by group. */
 export default function BusinessStep() {
   const b = useBusiness();
   return (
@@ -22,9 +22,9 @@ export default function BusinessStep() {
       lead="Pick one. You can add another business later."
       cta="Continue"
       ctaDisabled={!b.name.trim() || !b.owner.trim()}
-      onNext={() => router.push('/onboarding/verify')}>
-      <View accessibilityRole="radiogroup" style={styles.grid}>
-        {CATEGORIES.map((c) => {
+      onNext={() => router.push('/onboarding/where')}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="What you do" style={styles.grid}>
+        {CATEGORIES.filter((c) => c.group === 'essentials').map((c) => {
           const on = b.category === c.id;
           return (
             <Pressable key={c.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => b.update({ category: c.id })} style={[styles.tile, on && styles.tileOn]}>
@@ -39,17 +39,23 @@ export default function BusinessStep() {
           );
         })}
       </View>
+      {CATEGORY_GROUPS.filter((g) => g.id !== 'essentials').map((g) => (
+        <View key={g.id}>
+          <AppText size={14} weight="semibold" style={styles.label}>
+            {g.label}
+            <AppText font="neBody" size={14} weight="medium" color={colors.muted}>
+              {` · ${g.ne}`}
+            </AppText>
+          </AppText>
+          <View style={styles.chips}>
+            {CATEGORIES.filter((c) => c.group === g.id).map((c) => (
+              <Chip key={c.id} label={c.label} selected={b.category === c.id} height={38} size={14} onPress={() => b.update({ category: c.id })} />
+            ))}
+          </View>
+        </View>
+      ))}
       <TextField label="Your name" labelNe="तपाईंको नाम" value={b.owner} onChangeText={(owner) => b.update({ owner })} placeholder="So couples know who they’re talking to" style={styles.field} />
       <TextField label="Business name" labelNe="व्यवसायको नाम" value={b.name} onChangeText={(name) => b.update({ name })} style={styles.field} />
-      <TextField label="Neighbourhood" value={b.place} onChangeText={(place) => b.update({ place })} placeholder="e.g. Jhamsikhel, Lalitpur" style={styles.field} />
-      <AppText size={14} weight="semibold" style={styles.label}>
-        City
-      </AppText>
-      <View style={styles.chips}>
-        {AREAS.map((a) => (
-          <Chip key={a} label={a} selected={b.area === a} height={38} size={14} onPress={() => b.update({ area: a })} />
-        ))}
-      </View>
     </OnboardingScreen>
   );
 }

@@ -68,6 +68,9 @@ jobs:
       - run: npm ci
       # Every migration on a fresh Postgres, then who can see and change what.
       - run: npm test
-      # The apps' database types must match the migrations.
+      # Pasted migrations must be safe to run twice.
       - run: npm run rerun
+      # The sample vendors must load on the current schema.
+      - run: npm run seed
+      # The apps' database types must match the migrations.
       - run: npm run types -- --check

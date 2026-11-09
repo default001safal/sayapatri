@@ -4,8 +4,12 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { IconName } from '@/components/Icon';
 import type { CategoryId } from '@/data/categories';
 import * as api from '@/data/api';
-import { addDaysBs, dateLabel, toKey, todayBs, type DateKey } from '@/lib/bs-calendar';
+import type { DateKey } from '@/lib/bs-calendar';
 import { DEMO } from '@/lib/mode';
+import { money, type Reach } from '@/data/world';
+import { defaultHoldUntil, sayDay, usesAD } from '@/data/pricing';
+
+export * from '@/data/pricing';
 
 export type DayState = 'free' | 'booked' | 'held' | 'closed';
 export type RequestStatus = 'new' | 'replied' | 'quoted' | 'held' | 'booked' | 'declined' | 'cancelled';
@@ -25,6 +29,8 @@ export type CoupleRequest = {
   guests: number;
   budget: string;
   city: string;
+  /** Which celebration it's for and where, when the couple has more than one (an engagement in Dallas). */
+  celebration?: { kind: string; country: string; city: string };
   /** "Garden mala" when it came from Mala, otherwise the couple found you directly. */
   source?: string;
   /** The package the couple picked when they asked, if you offer packages. */
@@ -38,7 +44,8 @@ export type CoupleRequest = {
   quote?: Quote;
 };
 
-export type PriceUnit = 'plate' | 'event';
+/** Per plate (food), per piece (one per family: cards, gifts), or for the whole event. */
+export type PriceUnit = 'plate' | 'event' | 'piece';
 /** An extra on top of a package, or a plain price when you offer no packages. Mirrors `public.vendor_prices`. */
 export type PriceItem = { id: string; label: string; amount: number; unit: PriceUnit; note?: string };
 /** A tier couples choose from: a name, a price and what's in it. Mirrors `public.vendor_packages`. */
@@ -72,6 +79,15 @@ type BusinessState = {
   category: CategoryId;
   area: string;
   place: string;
+  /** Where the business is: 'NP', or a country abroad ('US'). `area` is then a metro ("Dallas–Fort Worth"). */
+  country: string;
+  /** What prices are in. Follows the country. */
+  currency: string;
+  /** Just their area, anywhere in their country, or they travel (abroad vendors: to Nepal too). */
+  reach: Reach;
+  /** Cards, outfits, jewellery and gifts sent to couples abroad. */
+  shipsAbroad: boolean;
+  languages: string[];
   capacity: number;
   about: string;
   photos: string[];
@@ -83,7 +99,7 @@ type BusinessState = {
   notify: { requests: boolean; reminders: boolean };
   toast: Toast | null;
 
-  update: (patch: Partial<Pick<BusinessState, 'owner' | 'phone' | 'name' | 'category' | 'area' | 'place' | 'capacity' | 'about'>>) => void;
+  update: (patch: Partial<Pick<BusinessState, 'owner' | 'phone' | 'name' | 'category' | 'area' | 'place' | 'country' | 'currency' | 'reach' | 'shipsAbroad' | 'languages' | 'capacity' | 'about'>>) => void;
   finishOnboarding: () => void;
   signOut: () => void;
   setDay: (key: DateKey, state: DayState) => void;
@@ -122,13 +138,10 @@ const clock = () => {
 let seq = 1;
 const nextId = () => `m${Date.now().toString(36)}${seq++}`;
 
-/** Two weeks from today, as a BS label: how long a held date stays held by default. */
-export const defaultHoldUntil = () => dateLabel(toKey(addDaysBs(todayBs(), 14)));
-
 /** DEMO ONLY — a garden venue in Lalitpur, three new requests for Falgun, and a season calendar. */
 const SAMPLE_REQUESTS: CoupleRequest[] = [
   {
-    id: 'r-aasha', couple: ['Aasha', 'Rohan'], side: 'Bride’s side', livesIn: 'United States', dateKey: '2083-11-16', guests: 300, budget: 'Rs 20–35 lakh', city: 'Kathmandu', source: 'Garden mala', packageId: 'classic',
+    id: 'r-aasha', couple: ['Aasha', 'Rohan'], side: 'Bride’s side', livesIn: 'Dallas–Fort Worth, US', celebration: { kind: 'wedding', country: 'NP', city: 'Kathmandu' }, dateKey: '2083-11-16', guests: 300, budget: 'Rs 20–35 lakh', city: 'Kathmandu', source: 'Garden mala', packageId: 'classic',
     status: 'new', unread: true, time: '9:40',
     messages: [{ id: 'a1', from: 'couple', text: 'नमस्ते! We’re planning our wedding on Falgun 16 for about 300 guests. Is the garden lawn free that day?', time: '9:40' }],
   },
@@ -176,6 +189,11 @@ const DEMO_START: Data = {
   category: 'venue',
   area: 'Lalitpur',
   place: 'Jhamsikhel, Lalitpur',
+  country: 'NP',
+  currency: 'NPR',
+  reach: 'local',
+  shipsAbroad: false,
+  languages: ['ne', 'en'],
   capacity: 600,
   about: 'A walled garden lawn with a covered hall. Mandap setups, a bridal room and parking for 80 cars.',
   photos: [],
@@ -199,7 +217,7 @@ const DEMO_START: Data = {
 /** A new vendor: nothing yet but what they tell us. */
 const BLANK_START: Data = {
   ...DEMO_START,
-  owner: '', phone: '', name: '', area: 'Kathmandu', place: '', capacity: 0, about: '',
+  owner: '', phone: '', name: '', area: 'Kathmandu', place: '', country: 'NP', currency: 'NPR', reach: 'local', shipsAbroad: false, languages: ['ne'], capacity: 0, about: '',
   packages: [], prices: [], calendar: {}, requests: [],
 };
 
@@ -288,7 +306,8 @@ export const useBusiness = create<BusinessState>()(
           const r = get().requests.find((x) => x.id === id);
           if (!r) return;
           const undo = snapshot();
-          const text = `Yes, ${dateLabel(r.dateKey)} is free. I’ve held it for you until ${defaultHoldUntil()}.`;
+          const ad = usesAD(get().country, r);
+          const text = `Yes, ${sayDay(r.dateKey, ad)} is free. I’ve held it for you until ${defaultHoldUntil(ad)}.`;
           set((s) => ({
             calendar: { ...s.calendar, [r.dateKey]: 'held' },
             requests: s.requests.map((x) => (x.id === id ? { ...x, status: 'held', time: clock(), messages: [...x.messages, message(text)] } : x)),
@@ -305,7 +324,7 @@ export const useBusiness = create<BusinessState>()(
           const undo = snapshot();
           const advance = Math.round((quote.total * quote.advancePct) / 100);
           const pkg = quote.packageId ? s.packages.find((p) => p.id === quote.packageId) : undefined;
-          const text = `Here’s our quote for ${dateLabel(r.dateKey)}${pkg ? `, ${pkg.name} package` : ''}: Rs ${quote.total.toLocaleString('en-IN')} for ${r.guests} guests. An advance of Rs ${advance.toLocaleString('en-IN')} confirms the date; I’ll hold it until ${quote.holdUntil}.`;
+          const text = `Here’s our quote for ${sayDay(r.dateKey, usesAD(s.country, r))}${pkg ? `, ${pkg.name} package` : ''}: ${money(quote.total, s.currency)} for ${r.guests} guests. An advance of ${money(advance, s.currency)} confirms the date; I’ll hold it until ${quote.holdUntil}.`;
           set({
             calendar: { ...s.calendar, [r.dateKey]: s.calendar[r.dateKey] === 'booked' ? 'booked' : 'held' },
             requests: s.requests.map((x) => (x.id === id ? { ...x, status: 'quoted', quote, packageId: quote.packageId ?? x.packageId, time: clock(), messages: [...x.messages, message(text)] } : x)),
@@ -320,7 +339,7 @@ export const useBusiness = create<BusinessState>()(
           const r = get().requests.find((x) => x.id === id);
           if (!r) return;
           const undo = snapshot();
-          const text = `I’m sorry, ${dateLabel(r.dateKey)} is already taken. I hope you find the perfect place.`;
+          const text = `I’m sorry, ${sayDay(r.dateKey, usesAD(get().country, r))} is already taken. I hope you find the perfect place.`;
           updateRequest(id, (x) => ({ ...x, status: 'declined', time: clock(), messages: [...x.messages, message(text)] }));
           remote(async () => {
             // The message first: once declined, the conversation is closed.
@@ -457,23 +476,6 @@ export const readyToSubmit = (v: Verification) => {
 
 /** The package a couple asked about, or your most booked one. */
 export const packageFor = (packages: VendorPackage[], id?: string) => (id && packages.find((p) => p.id === id)) || packages.find((p) => p.popular) || packages[0];
-
-/** What a package costs for a wedding: per-plate prices multiply by guests. */
-export const packageTotal = (p: VendorPackage, guests: number) => (p.unit === 'plate' ? p.price * guests : p.price);
-
-/** "From Rs 1,500 / plate": the cheapest package, else the first price. What couples see on your card. */
-export function fromLabel(packages: VendorPackage[], prices: PriceItem[]): string {
-  const cheapest = [...packages].sort((a, b) => a.price - b.price)[0];
-  const p = cheapest ? { amount: cheapest.price, unit: cheapest.unit } : prices[0];
-  if (!p) return 'No prices yet';
-  return `From Rs ${p.amount.toLocaleString('en-IN')}${p.unit === 'plate' ? ' / plate' : ''}`;
-}
-
-/** The top of a couple's budget, in rupees: "Rs 20–35 lakh" → 35,00,000. */
-export function budgetCeiling(budget: string): number | undefined {
-  const m = budget.match(/([\d.]+)\s*lakh/i);
-  return m ? Math.round(parseFloat(m[1]) * 100000) : undefined;
-}
 
 export const initials = (couple: [string, string]) => `${couple[0][0]}${couple[1][0]}`;
 export const coupleName = (couple: [string, string]) => `${couple[0]} & ${couple[1]}`;

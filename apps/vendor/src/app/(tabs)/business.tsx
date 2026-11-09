@@ -37,6 +37,7 @@ export default function BusinessScreen() {
 
   const verificationValue = v.status === 'approved' ? `Verified ${v.badge ?? ''}` : v.status === 'submitted' ? 'In review' : v.status === 'needs_more' ? 'Needs more' : 'Not sent';
 
+  const whereValue = b.country === 'NP' ? b.area : `${b.area}, ${b.country}`;
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -55,7 +56,7 @@ export default function BusinessScreen() {
             <AppText font="display" size={18} lineHeight={23}>
               {b.name}
             </AppText>
-            <AppText size={12.5} color={colors.muted}>{`${getCategory(b.category).label} · ${b.place || b.area} · ${fromLabel(b.packages, b.prices)}`}</AppText>
+            <AppText size={12.5} color={colors.muted}>{`${getCategory(b.category).label} · ${b.place || b.area} · ${fromLabel(b.packages, b.prices, b.currency)}`}</AppText>
           </View>
         </Pressable>
 
@@ -85,6 +86,7 @@ export default function BusinessScreen() {
             value={b.packages.length ? `${b.packages.length} ${plural(b.packages.length, 'package')}` : `${b.prices.length} ${plural(b.prices.length, 'price')}`}
             onPress={() => router.push('/prices')}
           />
+          <ListRow icon="location-01" label="Where you work" value={whereValue} onPress={() => router.push('/where')} />
           {hasSpaces ? <ListRow icon="user-group" label="Guests" value={`Up to ${b.capacity}`} onPress={() => setSheet('capacity')} /> : null}
           <ListRow icon="edit-02" label="About" value={b.about.trim() ? 'Written' : 'Not yet'} onPress={() => setSheet('about')} />
           <ListRow icon="checkmark-badge-01" label="Verification" value={verificationValue} onPress={() => router.push('/verification')} />

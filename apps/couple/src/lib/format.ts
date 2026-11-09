@@ -1,4 +1,5 @@
 import type { Price } from '@/data/vendors';
+import { money } from '@/data/world';
 
 /** Groups digits the way Nepal and India do: 1,50,000 rather than 150,000. */
 export function groupLakh(amount: number): string {
@@ -17,14 +18,19 @@ export function groupLakh(amount: number): string {
 
 export const formatNpr = (amount: number) => `Rs ${groupLakh(amount)}`;
 
+/** Any amount in its currency: "Rs 5,40,000", "$1,200". */
+export const formatMoney = (amount: number, currency = 'NPR') => money(amount, currency);
+
+const unitWord = (unit?: string) => (unit === 'piece' ? 'piece' : unit);
+
 /** "From Rs 1,800 / plate" */
-export function fromPrice(price: Price): string {
-  return `From ${formatNpr(price.amount)}${price.unit ? ` / ${price.unit}` : ''}`;
+export function fromPrice(price: Price, currency = 'NPR'): string {
+  return `From ${money(price.amount, currency)}${price.unit ? ` / ${unitWord(price.unit)}` : ''}`;
 }
 
-/** "Rs 4,000 / person" */
-export function priceValue(price: Price): string {
-  return `${formatNpr(price.amount)}${price.unit ? ` / ${price.unit}` : ''}`;
+/** "Rs 4,000 / person", "$60 / person" */
+export function priceValue(price: Price, currency = 'NPR'): string {
+  return `${money(price.amount, currency)}${price.unit ? ` / ${unitWord(price.unit)}` : ''}`;
 }
 
 const NUMBER_WORDS = [

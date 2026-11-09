@@ -5,6 +5,8 @@ import { buildMala, cleanReply } from './validate.ts';
 import { fallbackReply } from './fallback.ts';
 import { parseJson } from './model.ts';
 import { findDate, label } from './dates.ts';
+import { money, convert } from './money.ts';
+import { buildMessages } from './prompt.ts';
 import type { Candidate, Wedding } from './types.ts';
 
 let failures = 0;
@@ -111,6 +113,45 @@ ok('it picks the garden venue', fbMala.items[0]?.vendor_id === 'garden-lawn');
 ok('it fills every category it can', fbMala.items.length === 4, fbMala.items.map((i) => i.category));
 ok('it offers another lagan date', fb.follow_ups?.[0] === 'Try Falgun 11', fb.follow_ups);
 ok('with nobody free it says so', /could not find anyone/.test(fallbackReply(WEDDING, [], 'anything', '2083-11-16').reply ?? ''));
+
+console.log('\nAbroad: dollars, celebrations and the new categories');
+const RATES = { NPR: 1, USD: 150, GBP: 190 };
+const DALLAS: Wedding = {
+  ...WEDDING, guests: 80, needs: ['photo', 'makeup', 'cards'],
+  place: { kind: 'engagement', country: 'US', city: 'Dallas–Fort Worth', currency: 'USD' },
+  lagan: [{ date_bs: '2083-09-25', label: 'Poush 25' }],
+};
+const ABROAD: Candidate[] = [
+  vendor({ id: 'himal-lens', name: 'Himal Lens Studio', category: 'photo', area: 'Dallas–Fort Worth', currency: 'USD', npr_rate: 150, country: 'US', reach: 'abroad',
+    from_amount: 1200, packages: [{ id: 'eng', name: 'Engagement, 4 hours', price: 1200, unit: 'event' }] }),
+  vendor({ id: 'sabina', name: 'Sabina Bridal Studio', category: 'makeup', area: 'Dallas–Fort Worth', currency: 'USD', npr_rate: 150, country: 'US',
+    from_amount: 350, prices: [{ label: 'Bridal look', amount: 350 }] }),
+  vendor({ id: 'lokta-press', name: 'Lokta Press', category: 'cards', currency: 'NPR', npr_rate: 1, from_amount: 4860,
+    prices: [{ label: 'Per card', amount: 180, unit: 'piece' }] }),
+];
+ok('dollars print as dollars', money(1200, 'USD') === '$1,200', money(1200, 'USD'));
+ok('rupees still group the Indian way', money(540000, 'NPR') === 'Rs 5,40,000', money(540000, 'NPR'));
+ok('a vendor abroad is priced in their currency', priceFor(ABROAD[0], 80).detail === 'Engagement, 4 hours' && priceFor(ABROAD[0], 80).amount === 1200);
+const twoPkgs = vendor({ id: 'x', name: 'X', category: 'photo', currency: 'USD', from_amount: 0, packages: [{ id: 'w', name: 'Wedding day', price: 2800, unit: 'event', popular: true }, { id: 'e', name: 'Engagement, 4 hours', price: 1200, unit: 'event' }] });
+ok('an engagement gets the engagement package, not the most booked', priceFor(twoPkgs, 80, null, 'engagement').packageId === 'e' && priceFor(twoPkgs, 80).packageId === 'w');
+const cards = priceFor(ABROAD[2], 80);
+ok('cards go one per family', cards.amount === 27 * 180, cards);
+ok('and say so', cards.detail === '27 × Rs 180', cards.detail);
+const dallas = buildMala({ title: 'Dallas engagement', picks: [
+  { category: 'photo', vendor_id: 'himal-lens' }, { category: 'makeup', vendor_id: 'sabina' }, { category: 'cards', vendor_id: 'lokta-press' },
+] }, ABROAD, DALLAS, '2083-09-25', 'model', RATES);
+ok('each line keeps its own currency', dallas.items.map((i) => i.currency).join() === 'USD,USD,NPR', dallas.items.map((i) => i.currency));
+ok('the total is in dollars', dallas.currency === 'USD', dallas.currency);
+ok('rupee cards converted into the dollar total', dallas.total === Math.round(1200 + 350 + convert(4860, 'NPR', 'USD', RATES)), dallas.total);
+ok('and the couple is told the rate is rough', dallas.notes.some((n) => /another currency/.test(n)), dallas.notes);
+ok('a missing category abroad says why', buildMala({ picks: [] }, [], DALLAS, '2083-09-25', 'model', RATES).notes.some((n) => /near Dallas/.test(n)));
+ok('dollar figures are taken out of the reply', cleanReply('That comes to $1,550 in all.') === 'That comes to the amount below in all.', cleanReply('That comes to $1,550 in all.'));
+ok('pounds too', !/950/.test(cleanReply('About £950.')), cleanReply('About £950.'));
+const msgs = buildMessages(DALLAS, ABROAD, 'a small engagement', [], '2083-09-25');
+ok('the model is told where the celebration is', /engagement in Dallas–Fort Worth/.test(msgs[1].content), msgs[1].content.slice(0, 200));
+ok('and sees prices in dollars', /from \$1,200/.test(msgs[1].content));
+const essentials = buildMala({ picks: [] }, [], { ...WEDDING, needs: [] }, '2083-11-16').notes[0] ?? '';
+ok('with no needs, Mala plans the eight essentials, not all 27', /panche baja/.test(essentials) && !/wedding cards|dj/.test(essentials), essentials);
 
 console.log('\nOdds and ends');
 ok('fenced JSON parses', parseJson<{ a: number }>('```json\n{"a":1}\n```').a === 1);

@@ -1,5 +1,7 @@
 // Database rows into what the screens show. From apps/couple:  npx tsx src/data/mappers.test.ts
-import { groupRequests, toSavedMala, toThreads, toVendor, type RequestRow, type VendorRow } from '@/data/mappers';
+import { groupRequests, toCelebrations, toSavedMala, toThreads, toVendor, type RequestRow, type VendorRow } from '@/data/mappers';
+import { convert, money, serves, ships } from '@/data/world';
+import { celebrationsFor, placeOf } from '@/data/celebrations';
 
 let failures = 0;
 const ok = (name: string, cond: boolean, got?: unknown) => {
@@ -38,7 +40,7 @@ ok('no packages: packages undefined, not empty', toVendor(vendorRow({ vendor_pac
 console.log('\nConversations');
 const ME = 'me', VENDOR = 'them';
 const req = (over: Partial<RequestRow>): RequestRow => ({
-  id: 'r1', wedding_id: 'w', vendor_id: 'v1', mala_id: null, source: 'Garden mala', date_bs: '2083-11-16', guests: 300, status: 'waiting',
+  id: 'r1', wedding_id: 'w', vendor_id: 'v1', mala_id: null, celebration_id: null, source: 'Garden mala', date_bs: '2083-11-16', guests: 300, status: 'waiting',
   hold_until: null, hold_reminded_at: null, visit_at: null, quote_amount: null, quote: null, package_id: null,
   created_at: '2026-11-08T10:00:00Z', updated_at: '2026-11-08T10:00:00Z', messages: [], ...over,
 });
@@ -76,6 +78,35 @@ const m = toSavedMala(malaRow);
 ok('a mala from today says Today', m.when === 'Today');
 ok('its categories come from its items', m.request.categories.join() === 'venue');
 ok('a mala with odd items doesn’t break', toSavedMala({ ...malaRow, created_at: '2020-01-01T00:00:00Z', vendor_ids: [], items: null }).request.categories.length === 0);
+
+console.log('abroad');
+const usV = toVendor(vendorRow({ slug: 'himal-lens', country: 'US', currency: 'USD', reach: 'abroad', ships_abroad: false, languages: ['ne', 'en'] }), url);
+ok('a vendor abroad keeps country, currency, reach and languages', usV.country === 'US' && usV.currency === 'USD' && usV.reach === 'abroad' && usV.languages?.join() === 'ne,en', usV);
+const npV = toVendor(vendorRow({ country: 'NP', currency: 'NPR', reach: 'local', ships_abroad: false, languages: [] }), url);
+ok('a vendor at home stays plain', npV.country === undefined && npV.currency === undefined && npV.reach === undefined, npV);
+ok('a Dallas vendor serves Dallas', serves({ country: 'US', area: 'Dallas–Fort Worth', reach: 'local', category: 'photo' }, 'US', 'Dallas–Fort Worth'));
+ok('but not New York, unless they travel', !serves({ country: 'US', area: 'Dallas–Fort Worth', reach: 'local', category: 'photo' }, 'US', 'New York'));
+ok('a vendor abroad who travels serves Kathmandu', serves({ country: 'US', area: 'Dallas–Fort Worth', reach: 'abroad', category: 'photo' }, 'NP', 'Kathmandu'));
+ok('Lalitpur works a Kathmandu wedding', serves({ area: 'Lalitpur', category: 'venue' }, 'NP', 'Kathmandu'));
+ok('Pokhara does not', !serves({ area: 'Pokhara', category: 'venue' }, 'NP', 'Kathmandu'));
+ok('video invites work anywhere', serves({ area: 'Kathmandu', category: 'video_invites' }, 'GB', 'London'));
+ok('cards that ship can be posted abroad', ships({ shipsAbroad: true, category: 'cards' }) && !ships({ shipsAbroad: true, category: 'venue' }));
+ok('dollars and rupees format their own way', money(1200, 'USD') === '$1,200' && money(540000) === 'Rs 5,40,000', [money(1200, 'USD'), money(540000)]);
+ok('converting goes through rupees', Math.round(convert(1, 'USD', 'NPR')) === 150 && Math.round(convert(190, 'NPR', 'GBP')) === 1);
+const both = celebrationsFor('both', 'Kathmandu', 'US', 'Dallas–Fort Worth');
+ok('"both" is an engagement abroad and the wedding at home', both.map((c) => `${c.kind}@${c.country}`).join() === 'engagement@US,wedding@NP', both);
+const kept = celebrationsFor('both', 'Pokhara', 'US', 'Dallas–Fort Worth', [{ ...both[0], dateKey: '2083-09-25' }, both[1]]);
+ok('changing the plan keeps a date already set', kept[0].dateKey === '2083-09-25' && kept[1].city === 'Pokhara', kept);
+ok('"abroad" is the wedding where they live', celebrationsFor('abroad', 'Kathmandu', 'GB', 'London').map((c) => `${c.kind}@${c.city}`).join() === 'wedding@London');
+const place = placeOf({ celebrations: kept, activeCelebration: kept[0].id, laganDates: ['2083-11-16'], city: 'Pokhara', livesCountry: 'US' });
+ok('the engagement abroad checks its own date, in dollars', place.dates.join() === '2083-09-25' && place.currency === 'USD' && place.abroad, place);
+const home = placeOf({ celebrations: kept, activeCelebration: kept[1].id, laganDates: ['2083-11-16'], city: 'Pokhara', livesCountry: 'US' });
+ok('the wedding at home checks the lagan dates, in rupees, for a couple whose money is dollars', home.dates.join() === '2083-11-16' && home.currency === 'NPR' && home.homeCurrency === 'USD', home);
+const rows = toCelebrations([
+  { id: 'b', kind: 'wedding', country: 'NP', city: 'Kathmandu', date_bs: null, guests: null, sort: 1 },
+  { id: 'a', kind: 'engagement', country: 'US', city: 'Dallas–Fort Worth', date_bs: '2083-09-25', guests: 80, sort: 0 },
+]);
+ok('celebrations come back in order, with their dates', rows.map((r) => r.id).join() === 'a,b' && rows[0].dateKey === '2083-09-25' && rows[1].dateKey === undefined, rows);
 
 console.log(failures ? `\n${failures} failing\n` : '\nall passing\n');
 process.exit(failures ? 1 : 0);

@@ -19,6 +19,25 @@ listings), E6 (staging project), E7 (Pro plan), F1 (redeploy `mala`), F6 (OpenRo
 
 **Still open:** B6 · C7 · C10 · D5 · D9 · D10 · E8 · F4 · F5 · F7 · G1 · G2 · G5 · G6 · G7.
 
+## Abroad and new categories — 9 Nov 2026
+
+**Done in code** (live once `20261114000000_categories` and `20261114000100_abroad` are applied
+and `mala` is redeployed): celebrations in more than one place (H1), vendors abroad with their own
+currency, reach and shipping (H2), 27 categories with per-piece pricing (H3), Mala planning one
+celebration at a time (H4), the vendor app's Where step, Gregorian calendar and money (H5).
+
+**Open:**
+**H6 · Real rates.** `fx_rates` is seeded with approximate November 2026 rates and changed by hand.
+Fine at this size; a daily job from a rates API once money changes hands.
+**H7 · Vendors abroad in the review queue.** `review_queue()` returns the area (a metro name
+abroad) but not the country; add it when the first vendors abroad apply.
+**H8 · Metros.** Places abroad are a fixed list of metros per country in `data/world.ts` (both
+apps). A city not on it can't be picked yet; the app says we're adding them city by city.
+**H9 · Weather abroad.** The weather pill uses the sample per-city table (C7); it shows a pin, not
+a temperature, for places abroad.
+**H10 · Couples' budgets are rupee bands.** Vendors abroad see the dollar range beside them, but a
+couple abroad still picks a band in lakh. Bands in their own money would read better.
+
 ---
 
 ## A · Blockers — nothing works for a real person until these are done

@@ -3,9 +3,10 @@
  * this directly: data/sync.ts loads it into the stores after sign-in and the store's actions write
  * through it. Each function throws on failure, with a message a couple can read.
  */
-import { toThreads, toVendor, type RequestRow, type VendorRow } from '@/data/mappers';
+import { toCelebrations, toThreads, toVendor, type CelebrationRow, type RequestRow, type VendorRow } from '@/data/mappers';
 import type { CategoryId, Vendor } from '@/data/vendors';
-import type { DateKey } from '@/lib/bs-calendar';
+import { fromKey, toAD, type DateKey } from '@/lib/bs-calendar';
+import type { Celebration, Plan } from '@/store/planner';
 import { supabase } from '@/lib/supabase';
 
 /** Turns a Supabase error into something worth showing, and stops the caller. */
@@ -36,6 +37,7 @@ export const me = async () => (await supabase.auth.getUser()).data.user?.id;
 
 const VENDOR_COLUMNS =
   'id, slug, name, category, area, place, kind, capacity, about, film, verified_in, reply_minutes, ' +
+  'country, currency, reach, ships_abroad, languages, ' +
   'vendor_packages(id, name, price, unit, includes, popular, sort), ' +
   'vendor_prices(label, amount, unit, sort), ' +
   'vendor_photos(storage_path, sort), ' +
@@ -43,7 +45,13 @@ const VENDOR_COLUMNS =
 
 export const photoUrl = (path: string) => supabase.storage.from('vendor-photos').getPublicUrl(path).data.publicUrl;
 
-/** Every published vendor, with what they've said about the couple's lagan dates. */
+/** Rupees per unit of each currency, as the team last set them. */
+export async function loadRates(): Promise<Record<string, number>> {
+  const rows = check(await supabase.from('fx_rates').select('currency, npr'));
+  return Object.fromEntries((rows ?? []).map((r) => [r.currency, Number(r.npr)]));
+}
+
+/** Every published vendor, with what they've said about the couple's dates (lagan and celebrations). */
 export async function loadCatalog(dates: DateKey[]): Promise<Vendor[]> {
   let q = supabase.from('vendors').select(VENDOR_COLUMNS).eq('published', true);
   q = dates.length ? q.in('vendor_availability.date_bs', dates) : q.limit(0, { foreignTable: 'vendor_availability' });
@@ -65,13 +73,21 @@ export async function loadVendor(id: string, dates: DateKey[]): Promise<Vendor |
 
 export type WeddingFields = {
   role: string; brideName: string; groomName: string; city: string; abroad: boolean; livesIn: string;
+  livesCountry: string; livesCity: string; plan: Plan; celebrations: Celebration[];
   guests: number; budget: string; needs: CategoryId[]; laganDates: DateKey[];
+};
+
+const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+const isoDate = (k: DateKey) => {
+  const d = toAD(fromKey(k));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 /** The couple's wedding (theirs, or one they were added to), or undefined if they haven't made one. */
 export async function loadWedding(): Promise<(WeddingFields & { id: string }) | undefined> {
-  const w = check(await supabase.from('weddings').select('*, lagan_dates(date_bs)').order('created_at').limit(1).maybeSingle());
+  const w = check(await supabase.from('weddings').select('*, lagan_dates(date_bs), celebrations(id, kind, country, city, date_bs, guests, sort)').order('created_at').limit(1).maybeSingle());
   if (!w) return undefined;
+  const celebrations = toCelebrations((w.celebrations ?? []) as CelebrationRow[]);
   return {
     id: w.id,
     role: w.planner_role,
@@ -80,6 +96,11 @@ export async function loadWedding(): Promise<(WeddingFields & { id: string }) | 
     city: w.city,
     abroad: w.abroad,
     livesIn: w.lives_in ?? '',
+    livesCountry: w.lives_country ?? (w.abroad ? 'US' : 'NP'),
+    livesCity: w.lives_city ?? '',
+    plan: (w.plan ?? 'nepal') as Plan,
+    // A wedding saved before celebrations existed is one wedding at home.
+    celebrations: celebrations.length ? celebrations : [{ id: `home-${w.id}`, kind: 'wedding', country: 'NP', city: w.city }],
     guests: w.guests,
     budget: w.budget,
     needs: w.needs as CategoryId[],
@@ -87,20 +108,43 @@ export async function loadWedding(): Promise<(WeddingFields & { id: string }) | 
   };
 }
 
-/** Creates the wedding the first time, updates it after; the lagan dates are replaced wholesale. */
-export async function saveWedding(fields: WeddingFields, weddingId?: string): Promise<string> {
+/**
+ * Creates the wedding the first time, updates it after; the lagan dates are replaced wholesale.
+ * New celebrations get their database ids, handed to `onIds` (app id → database id).
+ */
+export async function saveWedding(fields: WeddingFields, weddingId?: string, onIds?: (ids: Record<string, string>) => void): Promise<string> {
   const owner = await me();
   if (!owner) throw new Error('Sign in first.');
   const row = {
     owner_id: owner, planner_role: fields.role, bride_name: fields.brideName || null, groom_name: fields.groomName || null,
     city: fields.city, abroad: fields.abroad, lives_in: fields.livesIn || null, guests: fields.guests, budget: fields.budget,
-    needs: fields.needs,
+    needs: fields.needs, plan: fields.plan, lives_country: fields.livesCountry || null, lives_city: fields.livesCity || null,
   };
   const id = weddingId
     ? must(await supabase.from('weddings').update(row).eq('id', weddingId).select('id').single()).id
     : must(await supabase.from('weddings').insert(row).select('id').single()).id;
   await saveLaganDates(id, fields.laganDates);
+  const ids = await saveCelebrations(id, fields.celebrations);
+  if (Object.keys(ids).length) onIds?.(ids);
   return id;
+}
+
+/** Celebrations are kept by id (requests point at them); ones the couple removed are deleted. */
+export async function saveCelebrations(weddingId: string, list: Celebration[]): Promise<Record<string, string>> {
+  const keep = list.map((c) => c.id).filter(isUuid);
+  let del = supabase.from('celebrations').delete().eq('wedding_id', weddingId);
+  if (keep.length) del = del.not('id', 'in', `(${keep.join(',')})`);
+  check(await del);
+  const ids: Record<string, string> = {};
+  for (const [sort, c] of list.entries()) {
+    const row = {
+      wedding_id: weddingId, kind: c.kind, country: c.country, city: c.city,
+      date_bs: c.dateKey ?? null, date_ad: c.dateKey ? isoDate(c.dateKey) : null, guests: c.guests ?? null, sort,
+    };
+    if (isUuid(c.id)) check(await supabase.from('celebrations').update(row).eq('id', c.id));
+    else ids[c.id] = must(await supabase.from('celebrations').insert(row).select('id').single()).id;
+  }
+  return ids;
 }
 
 export async function saveLaganDates(weddingId: string, dates: DateKey[]) {
@@ -180,16 +224,16 @@ export const setVisit = async (requestId: string, at: Date | null) =>
 // Mala
 // ============================================================================================
 
-export type MalaItem = { category: CategoryId; vendor_id: string; vendor_name: string; package_id: string | null; package_name: string | null; amount: number; detail: string; why?: string };
+export type MalaItem = { category: CategoryId; vendor_id: string; vendor_name: string; package_id: string | null; package_name: string | null; amount: number; currency?: string; detail: string; why?: string };
 export type MalaReply = {
-  mala: { title: string; date_bs: string; items: MalaItem[]; total: number; reply: string; notes: string[]; follow_ups: string[]; source: 'model' | 'fallback' };
+  mala: { title: string; date_bs: string; items: MalaItem[]; total: number; currency?: string; reply: string; notes: string[]; follow_ups: string[]; source: 'model' | 'fallback' };
   mala_id: string | null;
 };
 
 /** Ask the Mala function. History is the last few turns, so "try Falgun 20 instead" makes sense. */
-export async function askMala(args: { weddingId: string; prompt: string; dateKey?: DateKey; history: { role: 'user' | 'assistant'; content: string }[] }): Promise<MalaReply> {
+export async function askMala(args: { weddingId: string; celebrationId?: string; prompt: string; dateKey?: DateKey; history: { role: 'user' | 'assistant'; content: string }[] }): Promise<MalaReply> {
   const { data, error } = await supabase.functions.invoke<MalaReply>('mala', {
-    body: { wedding_id: args.weddingId, prompt: args.prompt, date_bs: args.dateKey, history: args.history },
+    body: { wedding_id: args.weddingId, celebration_id: isUuid(args.celebrationId ?? '') ? args.celebrationId : undefined, prompt: args.prompt, date_bs: args.dateKey, history: args.history },
   });
   if (error || !data) {
     let message = 'Mala couldn’t answer just now. Try again in a moment.';

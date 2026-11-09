@@ -11,7 +11,9 @@ import * as api from '@/data/api';
 import { groupRequests, toSavedMala } from '@/data/mappers';
 import { setVendors, useCatalog } from '@/data/vendors';
 import type { DateKey } from '@/lib/bs-calendar';
+import { FX } from '@/data/world';
 import { DEMO } from '@/lib/mode';
+import { useRates } from '@/lib/rates';
 import { registerForPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { usePlanner } from '@/store/planner';
@@ -46,10 +48,16 @@ const refreshSoon = () => {
   refreshTimer = setTimeout(refreshRequests, 300);
 };
 
-/** The catalog, with what vendors have said about these lagan dates. */
-export async function refreshCatalog(dates: DateKey[] = usePlanner.getState().laganDates) {
+/** Every date the couple has: the lagan dates and each celebration's own. */
+export const allDates = (s: { laganDates: DateKey[]; celebrations: { dateKey?: DateKey }[] } = usePlanner.getState()) =>
+  [...new Set([...s.laganDates, ...s.celebrations.flatMap((c) => (c.dateKey ? [c.dateKey] : []))])].sort();
+
+/** The catalog, with what vendors have said about these dates, and today's rates. */
+export async function refreshCatalog(dates: DateKey[] = allDates()) {
   try {
-    setVendors(await api.loadCatalog(dates));
+    const [vendors, rates] = await Promise.all([api.loadCatalog(dates), api.loadRates().catch(() => undefined)]);
+    setVendors(vendors);
+    if (rates) useRates.setState({ rates: { ...FX, ...rates } });
   } catch (err) {
     toast(err);
   }
@@ -86,18 +94,20 @@ export function loadEverything(): Promise<void> {
     if (!wedding) {
       // Signed in, nothing saved yet: onboarding will create it. Load vendors for its last screen.
       planner.hydrate({ weddingId: undefined, onboarded: false });
-      await refreshCatalog(planner.laganDates);
+      await refreshCatalog(allDates(planner));
       return;
     }
     const { id, ...fields } = wedding;
     planner.hydrate({ ...fields, role: fields.role as typeof planner.role, budget: fields.budget as typeof planner.budget, weddingId: id, onboarded: true });
-    const [vendors, shortlist, requests, malas] = await Promise.all([
-      api.loadCatalog(fields.laganDates),
+    const [vendors, shortlist, requests, malas, rates] = await Promise.all([
+      api.loadCatalog(allDates(fields)),
       api.loadShortlist(id),
       api.loadRequests(id),
       api.loadMalas(id),
+      api.loadRates().catch(() => undefined),
     ]);
     setVendors(vendors);
+    if (rates) useRates.setState({ rates: { ...FX, ...rates } });
     usePlanner.getState().hydrate({
       shortlist,
       ...api.toThreads(requests, userId),
@@ -115,6 +125,15 @@ export function loadEverything(): Promise<void> {
   return loading;
 }
 
+/** Celebrations made on the phone get their database ids once saved. */
+export function swapCelebrationIds(ids: Record<string, string>) {
+  const s = usePlanner.getState();
+  s.hydrate({
+    celebrations: s.celebrations.map((c) => (ids[c.id] ? { ...c, id: ids[c.id] } : c)),
+    activeCelebration: s.activeCelebration && ids[s.activeCelebration] ? ids[s.activeCelebration] : s.activeCelebration,
+  });
+}
+
 /** The end of onboarding: save the wedding, then load everything around it. */
 export async function completeOnboarding(): Promise<boolean> {
   const planner = usePlanner.getState();
@@ -123,8 +142,12 @@ export async function completeOnboarding(): Promise<boolean> {
     return true;
   }
   try {
-    const { role, brideName, groomName, city, abroad, livesIn, guests, budget, needs, laganDates, weddingId } = planner;
-    const id = await api.saveWedding({ role, brideName, groomName, city, abroad, livesIn, guests, budget, needs, laganDates }, weddingId);
+    const { role, brideName, groomName, city, abroad, livesIn, livesCountry, livesCity, plan, celebrations, guests, budget, needs, laganDates, weddingId } = planner;
+    const id = await api.saveWedding(
+      { role, brideName, groomName, city, abroad, livesIn, livesCountry, livesCity, plan, celebrations, guests, budget, needs, laganDates },
+      weddingId,
+      swapCelebrationIds,
+    );
     planner.hydrate({ weddingId: id, onboarded: true });
     loadEverything();
     return true;
@@ -154,11 +177,13 @@ export function startSession(): () => void {
   if (DEMO) return () => {};
   supabase.auth.getSession().then(({ data }) => onSession(data.session));
   const { data } = supabase.auth.onAuthStateChange((_event, session) => onSession(session));
-  // New lagan dates mean new availability to load.
+  // New dates (lagan, or a celebration's) mean new availability to load.
   const unsubscribe = usePlanner.subscribe((s, prev) => {
-    if (s.laganDates !== prev.laganDates && useSession.getState().status === 'signedIn') {
+    if ((s.laganDates !== prev.laganDates || s.celebrations !== prev.celebrations) && useSession.getState().status === 'signedIn') {
+      const dates = allDates(s);
+      if (dates.join() === allDates(prev).join()) return;
       clearTimeout(catalogTimer);
-      catalogTimer = setTimeout(() => refreshCatalog(s.laganDates), 600);
+      catalogTimer = setTimeout(() => refreshCatalog(dates), 600);
     }
   });
   return () => {

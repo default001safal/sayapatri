@@ -49,6 +49,16 @@ export function quoteFromJson(json: unknown): Quote | undefined {
   return { lines: Array.isArray(q.lines) ? q.lines : [], advancePct: q.advance_pct ?? 0, total: q.total, packageId: q.package_id, holdUntil: q.hold_until ?? '' };
 }
 
+/** Where a couple abroad lives: "Dallas–Fort Worth, US" when they said the city, else the country. */
+export function livesIn(row: Pick<MyRequestRow, 'abroad' | 'lives_in' | 'lives_city' | 'plan'>): string | undefined {
+  const abroad = row.abroad || (row.plan != null && row.plan !== 'nepal');
+  if (!abroad) return undefined;
+  if (row.lives_city) return row.lives_in ? `${row.lives_city}, ${shortCountry(row.lives_in)}` : row.lives_city;
+  return row.lives_in ?? undefined;
+}
+const SHORT: Record<string, string> = { 'United States': 'US', 'United Kingdom': 'UK', 'United Arab Emirates': 'UAE' };
+const shortCountry = (name: string) => SHORT[name] ?? name;
+
 export function toRequest(row: MyRequestRow, messages: MessageRow[], myId: string): CoupleRequest {
   const mine = messages.filter((m) => m.request_id === row.id).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const quote = quoteFromJson(row.quote);
@@ -57,11 +67,12 @@ export function toRequest(row: MyRequestRow, messages: MessageRow[], myId: strin
     id: row.id!,
     couple: [row.bride_name || 'Bride', row.groom_name || 'Groom'],
     side: sideLabel(row.planner_role),
-    livesIn: row.abroad ? row.lives_in ?? undefined : undefined,
+    livesIn: livesIn(row),
     dateKey: row.date_bs as DateKey,
     guests: row.guests ?? 0,
     budget: budgetLabel(row.budget),
-    city: row.city ?? '',
+    city: row.celebration_city ?? row.city ?? '',
+    celebration: row.celebration_kind ? { kind: row.celebration_kind, country: row.celebration_country ?? 'NP', city: row.celebration_city ?? row.city ?? '' } : undefined,
     source: row.source ?? undefined,
     packageId: row.package_id ?? undefined,
     visit: row.visit_at ? visitLabel(row.visit_at) : undefined,

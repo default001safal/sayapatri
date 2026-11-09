@@ -11,10 +11,10 @@ import { DashedLine, LoktaPaper } from '@/components/LaganCard';
 import { Mark } from '@/components/Mark';
 import { Sheet } from '@/components/sheet';
 import { VendorPhoto } from '@/components/vendors';
-import { getCategory, getVendor, type Vendor } from '@/data/vendors';
+import { getCategory, getVendor, type Vendor, vendorCurrency } from '@/data/vendors';
 import { availabilityFor } from '@/lib/availability';
 import { addDaysBs, adShort, dateLabel, fromKey, monthLabel, toKey, todayBs, toNepaliDigits, weekdayLong, weekdayShort } from '@/lib/bs-calendar';
-import { formatNpr } from '@/lib/format';
+import { formatMoney } from '@/lib/format';
 import { priceFor } from '@/lib/mala';
 import { goToTab } from '@/lib/navigation';
 import { DEMO } from '@/lib/mode';
@@ -85,7 +85,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
   const askQuote = () => {
     send(`Could you send a full quote for ${thread.guests} guests on ${label}?`);
     const { amount, detail } = priceFor(vendor, thread.guests);
-    replyLater(vendor.id, `Of course. ${detail}: ${formatNpr(amount)} all in. An advance of ${formatNpr(advanceFor(amount))} confirms the date; the rest is paid on the day.`);
+    replyLater(vendor.id, `Of course. ${detail}: ${formatMoney(amount, vendorCurrency(vendor))} all in. An advance of ${formatMoney(advanceFor(amount), vendorCurrency(vendor))} confirms the date; the rest is paid on the day.`);
   };
 
   const quick: { icon: IconName; label: string; onPress: () => void }[] = [];
@@ -207,11 +207,11 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
                   {vendor.category === 'venue' ? `${(vendor.prices[1]?.label ?? 'Venue').replace(/ booking$/i, '')}, ${thread.guests} guests` : getCategory(vendor.category).label}
                 </AppText>
                 <AppText size={14} weight="bold" color={colors.paperInk}>
-                  {formatNpr(total)}
+                  {formatMoney(total, vendorCurrency(vendor))}
                 </AppText>
               </View>
               <AppText size={12.5} color={colors.paperMuted}>
-                {`Advance to confirm: ${formatNpr(advanceFor(total))} · the rest on the day`}
+                {`Advance to confirm: ${formatMoney(advanceFor(total), vendorCurrency(vendor))} · the rest on the day`}
               </AppText>
             </LoktaPaper>
           ) : null}

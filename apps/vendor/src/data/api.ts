@@ -8,7 +8,8 @@ import { fromKey, toAD, type DateKey } from '@/lib/bs-calendar';
 import type { Database, Json, TablesInsert } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 import type { CategoryId } from '@/data/categories';
-import type { CoupleRequest, DayState, PriceItem, Quote, Verification, VendorPackage } from '@/store/business';
+import { currencyFor, type Reach } from '@/data/world';
+import type { CoupleRequest, DayState, PriceItem, PriceUnit, Quote, Verification, VendorPackage } from '@/store/business';
 
 function check<T>(result: { data: T; error: { message: string; code?: string } | null }): T {
   if (result.error) {
@@ -35,7 +36,10 @@ const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}
 // The business
 // ============================================================================================
 
-export type BusinessFields = { name: string; category: CategoryId; area: string; place: string; capacity: number; about: string };
+export type BusinessFields = {
+  name: string; category: CategoryId; area: string; place: string; capacity: number; about: string;
+  country: string; currency: string; reach: Reach; shipsAbroad: boolean; languages: string[];
+};
 
 export const photoUrl = (path: string) => supabase.storage.from('vendor-photos').getPublicUrl(path).data.publicUrl;
 /** The storage path behind a public photo URL. */
@@ -47,7 +51,7 @@ export async function loadBusiness(userId: string) {
   const vendor = check(
     await supabase
       .from('vendors')
-      .select('id, name, category, area, place, capacity, about, verified_in, published, ' +
+      .select('id, name, category, area, place, capacity, about, verified_in, published, country, currency, reach, ships_abroad, languages, ' +
         'vendor_packages(id, name, price, unit, includes, popular, sort), vendor_prices(id, label, amount, unit, note, sort), ' +
         'vendor_photos(storage_path, sort), vendor_availability(date_bs, status), vendor_verifications(*)')
       .eq('owner_id', userId)
@@ -61,12 +65,15 @@ export async function loadBusiness(userId: string) {
 type VendorWorld = {
   id: string; name: string; category: CategoryId; area: string; place: string | null; capacity: number | null; about: string | null;
   verified_in: string | null; published: boolean;
+  country: string | null; currency: string | null; reach: string | null; ships_abroad: boolean | null; languages: string[] | null;
   vendor_packages: { id: string; name: string; price: number; unit: string; includes: string[]; popular: boolean; sort: number }[];
   vendor_prices: { id: string; label: string; amount: number; unit: string | null; note: string | null; sort: number }[];
   vendor_photos: { storage_path: string; sort: number }[];
   vendor_availability: { date_bs: string; status: 'free' | 'booked' | 'pending' }[];
   vendor_verifications: Parameters<typeof toVerification>[0] | Parameters<typeof toVerification>[0][];
 };
+
+const toUnit = (unit: string | null): PriceUnit => (unit === 'plate' || unit === 'piece' ? unit : 'event');
 
 /** The business as the store holds it. */
 export function toBusiness(v: VendorWorld, requests: CoupleRequest[]) {
@@ -76,9 +83,14 @@ export function toBusiness(v: VendorWorld, requests: CoupleRequest[]) {
   return {
     vendorId: v.id,
     name: v.name, category: v.category, area: v.area, place: v.place ?? '', capacity: v.capacity ?? 0, about: v.about ?? '',
+    country: v.country ?? 'NP',
+    currency: v.currency ?? currencyFor(v.country),
+    reach: (v.reach === 'country' || v.reach === 'abroad' ? v.reach : 'local') as Reach,
+    shipsAbroad: Boolean(v.ships_abroad),
+    languages: v.languages?.length ? v.languages : ['ne'],
     photos,
-    packages: [...v.vendor_packages].sort(bySort).map<VendorPackage>((p) => ({ id: p.id, name: p.name, price: p.price, unit: p.unit === 'plate' ? 'plate' : 'event', includes: p.includes, popular: p.popular || undefined })),
-    prices: [...v.vendor_prices].sort(bySort).map<PriceItem>((p) => ({ id: p.id, label: p.label, amount: p.amount, unit: p.unit === 'plate' ? 'plate' : 'event', note: p.note ?? undefined })),
+    packages: [...v.vendor_packages].sort(bySort).map<VendorPackage>((p) => ({ id: p.id, name: p.name, price: p.price, unit: toUnit(p.unit), includes: p.includes, popular: p.popular || undefined })),
+    prices: [...v.vendor_prices].sort(bySort).map<PriceItem>((p) => ({ id: p.id, label: p.label, amount: p.amount, unit: toUnit(p.unit), note: p.note ?? undefined })),
     calendar: toCalendar(v.vendor_availability, requests),
     verification: toVerification(ver, photos.length, v.verified_in),
   };
@@ -86,7 +98,10 @@ export function toBusiness(v: VendorWorld, requests: CoupleRequest[]) {
 
 /** Creates the business (unpublished until review) or saves changes to it. Returns its id. */
 export async function saveBusiness(fields: BusinessFields, vendorId?: string): Promise<string> {
-  const row = { name: fields.name.trim(), category: fields.category, area: fields.area, place: fields.place.trim() || null, capacity: fields.capacity || null, about: fields.about.trim() || null };
+  const row = {
+    name: fields.name.trim(), category: fields.category, area: fields.area, place: fields.place.trim() || null, capacity: fields.capacity || null, about: fields.about.trim() || null,
+    country: fields.country, currency: fields.currency, reach: fields.reach, ships_abroad: fields.shipsAbroad, languages: fields.languages,
+  };
   if (vendorId) {
     check(await supabase.from('vendors').update(row).eq('id', vendorId));
     return vendorId;

@@ -1,5 +1,7 @@
-// Mala, the AI planner. The couple sends a sentence; this returns a wedding team that is really
-// free on their lagan date, with every rupee worked out here.
+// Mala, the AI planner. The couple sends a sentence; this returns a team for one of their
+// celebrations (the wedding at home, or an engagement abroad) that is really free on its date,
+// with every amount worked out here, in the vendors' own currencies and added up in the
+// celebration's.
 //
 // The model never touches the database. It is handed a short list of candidates, and everything
 // it picks is checked back against that list before a single price is added up. If it is slow,
@@ -17,7 +19,8 @@ import { fallbackReply } from './fallback.ts';
 import { callModel, parseJson, type ModelConfig } from './model.ts';
 import { priceFor } from './pricing.ts';
 import { buildMessages } from './prompt.ts';
-import type { Candidate, LaganDate, Mala, ModelReply, Turn, Wedding } from './types.ts';
+import { currencyFor } from './money.ts';
+import type { Candidate, LaganDate, Mala, ModelReply, Place, Turn, Wedding } from './types.ts';
 import { buildMala } from './validate.ts';
 
 const env = (name: string, fallback = '') => Deno.env.get(name) ?? fallback;
@@ -61,7 +64,7 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return json({ error: 'Sign in first' }, 401);
 
-  let body: { prompt?: string; wedding_id?: string; date_bs?: string; history?: Turn[]; save?: boolean };
+  let body: { prompt?: string; wedding_id?: string; celebration_id?: string; date_bs?: string; history?: Turn[]; save?: boolean };
   try {
     body = await req.json();
   } catch {
@@ -78,22 +81,48 @@ Deno.serve(async (req) => {
   if (weddingError) return json({ error: weddingError.message }, 400);
   if (!weddingRow) return json({ error: 'Add your wedding details first' }, 400);
 
+  // ---------- Which celebration: the one asked for, else the wedding at home ----------
+  const { data: celebrationRows } = await db
+    .from('celebrations')
+    .select('id, kind, country, city, date_bs, guests')
+    .eq('wedding_id', weddingRow.id)
+    .order('sort');
+  type CelebrationRow = { id: string; kind: string; country: string; city: string; date_bs: string | null; guests: number | null };
+  const celebrations = (celebrationRows ?? []) as CelebrationRow[];
+  const celebration =
+    celebrations.find((c) => c.id === body.celebration_id) ??
+    celebrations.find((c) => c.date_bs === null) ??
+    celebrations[0];
+
   const { data: laganRows } = await db
     .from('lagan_dates')
     .select('date_bs')
     .eq('wedding_id', weddingRow.id)
     .order('date_bs');
-  const lagan: LaganDate[] = (laganRows ?? []).map((d: { date_bs: string }) => ({ date_bs: d.date_bs, label: label(d.date_bs) }));
+  // A celebration with a date of its own (an engagement in Dallas) uses that; the wedding at
+  // home uses the pandit's lagan dates.
+  const lagan: LaganDate[] = celebration?.date_bs
+    ? [{ date_bs: celebration.date_bs, label: label(celebration.date_bs) }]
+    : (laganRows ?? []).map((d: { date_bs: string }) => ({ date_bs: d.date_bs, label: label(d.date_bs) }));
   if (!lagan.length) return json({ error: 'Add the lagan dates your pandit gave you first' }, 400);
 
+  const place: Place | undefined = celebration
+    ? { kind: celebration.kind, country: celebration.country, city: celebration.city, currency: currencyFor(celebration.country) }
+    : undefined;
   const wedding: Wedding = {
     id: weddingRow.id,
     city: weddingRow.city,
-    guests: weddingRow.guests,
+    place,
+    guests: celebration?.guests ?? weddingRow.guests,
     budget: weddingRow.budget,
     needs: weddingRow.needs ?? [],
     lagan,
   };
+
+  // Rupees per unit of each currency, to add a mixed team up in one money.
+  const { data: rateRows } = await db.from('fx_rates').select('currency, npr');
+  const rates: Record<string, number> = { NPR: 1 };
+  for (const r of (rateRows ?? []) as { currency: string; npr: number }[]) rates[r.currency] = Number(r.npr);
 
   // The date is settled here, not by the model: the candidate list is per date, so the model is
   // only ever shown vendors who are free on the one date it is allowed to use.
@@ -108,13 +137,14 @@ Deno.serve(async (req) => {
     p_wedding: wedding.id,
     p_date_bs: dateBs,
     p_per_category: 6,
+    p_celebration: celebration?.id ?? null,
   });
   if (candidateError) return json({ error: candidateError.message }, 400);
   // The database orders them roughly, to take six per category. What the model is shown as
   // "from Rs …" is the real price for this wedding, worked out by the same code that will
   // charge it — otherwise it would pick an add-on by mistake and call it the cheapest.
   const candidates = ((candidateRows ?? []) as Candidate[])
-    .map((v) => ({ ...v, from_amount: priceFor(v, wedding.guests).amount }))
+    .map((v) => ({ ...v, from_amount: priceFor(v, wedding.guests, null, wedding.place?.kind).amount }))
     .sort((a, b) => a.category.localeCompare(b.category) || a.from_amount - b.from_amount);
 
   // ---------- Ask Mala ----------
@@ -150,11 +180,11 @@ Deno.serve(async (req) => {
   }
 
   // ---------- Check every pick, then add it up ----------
-  let mala = buildMala(reply, candidates, wedding, dateBs, source);
+  let mala = buildMala(reply, candidates, wedding, dateBs, source, rates);
   // A model that picked nothing real is no better than no model at all.
   if (source === 'model' && !mala.items.length && candidates.length) {
     error = error ?? 'the model picked no vendor we offered';
-    mala = buildMala(fallbackReply(wedding, candidates, prompt, dateBs), candidates, wedding, dateBs, 'fallback');
+    mala = buildMala(fallbackReply(wedding, candidates, prompt, dateBs), candidates, wedding, dateBs, 'fallback', rates);
   }
   if (overLimit) {
     mala.notes.push('You have strung a lot of malas today. Mala will be back to full strength tomorrow.');
@@ -175,6 +205,8 @@ Deno.serve(async (req) => {
         status: 'draft',
         reply: mala.reply,
         total: mala.total,
+        currency: mala.currency,
+        celebration_id: celebration?.id ?? null,
         items: mala.items,
       })
       .select('id')
@@ -196,5 +228,5 @@ Deno.serve(async (req) => {
     latency_ms: Date.now() - started,
   });
 
-  return json({ mala, mala_id: malaId, runs_today: usedToday + 1, daily_limit: DAILY_LIMIT });
+  return json({ mala, mala_id: malaId, celebration_id: celebration?.id ?? null, runs_today: usedToday + 1, daily_limit: DAILY_LIMIT });
 });

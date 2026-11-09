@@ -7,30 +7,70 @@ import { create } from 'zustand';
 import type { IconName } from '@/components/Icon';
 import type { DateKey } from '@/lib/bs-calendar';
 import { DEMO } from '@/lib/mode';
+import { money, type Reach } from '@/data/world';
 
 export type CategoryId =
-  | 'venue'
-  | 'photo'
-  | 'makeup'
-  | 'mehendi'
-  | 'catering'
-  | 'decor'
-  | 'pandit'
-  | 'band';
+  | 'venue' | 'photo' | 'makeup' | 'mehendi' | 'catering' | 'decor' | 'pandit' | 'band'
+  | 'planner' | 'astrologer' | 'mandap' | 'flowers' | 'bridal_wear' | 'groom_wear' | 'jewellery'
+  | 'cards' | 'video_invites' | 'gifts' | 'dj' | 'singers' | 'choreography' | 'emcee' | 'sweets'
+  | 'photo_booth' | 'transport' | 'stays' | 'reels';
 
-export type Category = { id: CategoryId; label: string; short: string; icon: IconName; /** Nepali name, for the red line over titles. */ ne: string };
+export type CategoryGroup = 'essentials' | 'rituals' | 'wear' | 'cards' | 'party' | 'more';
+export type Category = {
+  id: CategoryId;
+  label: string;
+  short: string;
+  icon: IconName;
+  /** Nepali name, for the red line over titles. */
+  ne: string;
+  group: CategoryGroup;
+};
 
-/** Order here is the order of the category grid on Home and the tiles in onboarding. */
-export const CATEGORIES: Category[] = [
-  { id: 'venue', label: 'Venues', short: 'Venue', icon: 'china-temple', ne: 'विवाह स्थल' },
-  { id: 'photo', label: 'Photo & video', short: 'Photo & video', icon: 'camera-01', ne: 'फोटो र भिडियो' },
-  { id: 'makeup', label: 'Makeup', short: 'Makeup', icon: 'makeup', ne: 'मेकअप' },
-  { id: 'mehendi', label: 'Mehendi', short: 'Mehendi', icon: 'henna-leaf', ne: 'मेहन्दी' },
-  { id: 'catering', label: 'Catering', short: 'Catering', icon: 'dish-01', ne: 'खानपान' },
-  { id: 'decor', label: 'Decor', short: 'Decor', icon: 'flower', ne: 'सजावट' },
-  { id: 'pandit', label: 'Pandit', short: 'Pandit', icon: 'diyo', ne: 'पण्डित' },
-  { id: 'band', label: 'Panche baja', short: 'Panche baja', icon: 'drum', ne: 'पञ्चे बाजा' },
+/** The groups on "Everyone your wedding needs", in order, with their Nepali names. */
+export const CATEGORY_GROUPS: { id: CategoryGroup; label: string; ne: string }[] = [
+  { id: 'essentials', label: 'The essentials', ne: 'मुख्य' },
+  { id: 'rituals', label: 'Rituals', ne: 'संस्कार' },
+  { id: 'wear', label: 'What you wear', ne: 'पहिरन' },
+  { id: 'cards', label: 'Cards and gifts', ne: 'निम्तो र कोसेली' },
+  { id: 'party', label: 'The party', ne: 'रमाइलो' },
+  { id: 'more', label: 'And the rest', ne: 'अरू' },
 ];
+
+/** Every kind of vendor. Order here is the order everywhere: grids, search groups, a mala. */
+export const CATEGORIES: Category[] = [
+  { id: 'venue', label: 'Venues', short: 'Venue', icon: 'china-temple', ne: 'विवाह स्थल', group: 'essentials' },
+  { id: 'photo', label: 'Photo & video', short: 'Photo & video', icon: 'camera-01', ne: 'फोटो र भिडियो', group: 'essentials' },
+  { id: 'makeup', label: 'Makeup', short: 'Makeup', icon: 'makeup', ne: 'मेकअप', group: 'essentials' },
+  { id: 'mehendi', label: 'Mehendi', short: 'Mehendi', icon: 'henna-leaf', ne: 'मेहन्दी', group: 'rituals' },
+  { id: 'catering', label: 'Catering', short: 'Catering', icon: 'dish-01', ne: 'खानपान', group: 'essentials' },
+  { id: 'decor', label: 'Decor', short: 'Decor', icon: 'flower', ne: 'सजावट', group: 'essentials' },
+  { id: 'pandit', label: 'Pandit', short: 'Pandit', icon: 'diyo', ne: 'पण्डित', group: 'rituals' },
+  { id: 'band', label: 'Panche baja', short: 'Panche baja', icon: 'drum', ne: 'पञ्चे बाजा', group: 'rituals' },
+  { id: 'planner', label: 'Planners', short: 'Planner', icon: 'cat-planner', ne: 'योजनाकार', group: 'essentials' },
+  { id: 'astrologer', label: 'Astrologer', short: 'Astrologer', icon: 'cat-astrologer', ne: 'ज्योतिष', group: 'rituals' },
+  { id: 'mandap', label: 'Mandap & tent', short: 'Mandap', icon: 'cat-mandap', ne: 'मण्डप', group: 'rituals' },
+  { id: 'flowers', label: 'Flowers & garlands', short: 'Flowers', icon: 'cat-flowers', ne: 'फूलमाला', group: 'rituals' },
+  { id: 'bridal_wear', label: 'Bridal wear', short: 'Bridal wear', icon: 'cat-bridal', ne: 'दुलहीको पहिरन', group: 'wear' },
+  { id: 'groom_wear', label: 'Daura & suits', short: 'Groom wear', icon: 'cat-groom', ne: 'दुलाहाको पहिरन', group: 'wear' },
+  { id: 'jewellery', label: 'Jewellery', short: 'Jewellery', icon: 'cat-jewellery', ne: 'गहना', group: 'wear' },
+  { id: 'cards', label: 'Wedding cards', short: 'Cards', icon: 'cat-cards', ne: 'निम्तो कार्ड', group: 'cards' },
+  { id: 'video_invites', label: 'Video invites', short: 'Video invite', icon: 'cat-video', ne: 'डिजिटल निम्तो', group: 'cards' },
+  { id: 'gifts', label: 'Return gifts', short: 'Return gifts', icon: 'cat-gifts', ne: 'कोसेली', group: 'cards' },
+  { id: 'dj', label: 'DJ & sound', short: 'DJ', icon: 'cat-dj', ne: 'डीजे', group: 'party' },
+  { id: 'singers', label: 'Live singers', short: 'Singers', icon: 'cat-singers', ne: 'गायक', group: 'party' },
+  { id: 'choreography', label: 'Sangeet dance', short: 'Choreographer', icon: 'cat-dance', ne: 'कोरियोग्राफी', group: 'party' },
+  { id: 'emcee', label: 'Emcee', short: 'Emcee', icon: 'cat-emcee', ne: 'उद्घोषक', group: 'party' },
+  { id: 'sweets', label: 'Cake & mithai', short: 'Mithai', icon: 'cat-sweets', ne: 'मिठाई', group: 'party' },
+  { id: 'photo_booth', label: 'Photo booth', short: 'Photo booth', icon: 'cat-booth', ne: 'फोटो बुथ', group: 'party' },
+  { id: 'transport', label: 'Wedding car & doli', short: 'Car & doli', icon: 'cat-car', ne: 'गाडी र डोली', group: 'more' },
+  { id: 'stays', label: 'Guest stays', short: 'Guest stays', icon: 'cat-stay', ne: 'पाहुना बसाइ', group: 'more' },
+  { id: 'reels', label: 'Reels creator', short: 'Reels', icon: 'cat-reels', ne: 'रिल्स', group: 'more' },
+];
+
+/** The eight Mala plans when a couple hasn't said, and the first tiles on Home. */
+export const ESSENTIALS: CategoryId[] = ['venue', 'photo', 'makeup', 'mehendi', 'catering', 'decor', 'pandit', 'band'];
+/** Kinds that were added with the abroad work, marked "New" for a while. */
+export const NEW_CATEGORIES = new Set<CategoryId>(CATEGORIES.slice(8).map((c) => c.id));
 
 export const getCategory = (id: CategoryId) => CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0];
 
@@ -41,16 +81,17 @@ export const categoryRank = (id: CategoryId) => CATEGORIES.findIndex((c) => c.id
 /** free = can take the booking, booked = already taken, pending = hasn't confirmed yet. */
 export type Availability = 'free' | 'booked' | 'pending';
 
+/** In the vendor's own currency (`Vendor.currency`). */
 export type Price = { label: string; amount: number; unit?: string };
 
 /** A tier a vendor offers: a name, a price, what's in it. Mirrors `public.vendor_packages`. */
 export type Package = {
   id: string;
   name: string;
-  /** Rupees, per `unit`. */
+  /** In the vendor's currency, per `unit`. */
   price: number;
-  /** "plate" prices multiply by guests; "event" is the whole wedding. */
-  unit: 'plate' | 'event';
+  /** "plate" multiplies by guests, "piece" by families (guests ÷ 3); "event" is the whole celebration. */
+  unit: 'plate' | 'event' | 'piece';
   includes: string[];
   /** Shown as "Most booked". */
   popular?: boolean;
@@ -87,7 +128,18 @@ export type Vendor = {
   weddings?: number;
   /** Tiers to choose from. When there are packages, prices hold the extras. */
   packages?: Package[];
+  /** Where they're based (ISO code) and how far they go. Nepal and "local" when not given. */
+  country?: string;
+  reach?: Reach;
+  /** What they price in: rupees unless they're abroad. */
+  currency?: string;
+  /** Cards, clothes, jewellery or gifts they'll post abroad. */
+  shipsAbroad?: boolean;
+  /** Languages they work in, e.g. ['ne', 'en']. */
+  languages?: string[];
 };
+
+export const vendorCurrency = (v: Pick<Vendor, 'currency'>) => v.currency ?? 'NPR';
 
 export const VENUE_KINDS = ['Party palace', 'Garden', 'Hotel', 'Heritage', 'Resort'] as const;
 export type VenueKind = (typeof VENUE_KINDS)[number];
@@ -98,6 +150,8 @@ export const AREAS = ['Kathmandu', 'Lalitpur', 'Bhaktapur', 'Pokhara'] as const;
 const FALGUN_11 = '2083-11-11';
 const FALGUN_16 = '2083-11-16';
 const FALGUN_20 = '2083-11-20';
+/** The demo couple's engagement in Dallas: Saturday 9 January 2027. */
+const POUSH_25 = '2083-09-25';
 
 const TINT = {
   rose: { bg: '#F3DDD6', fg: '#8A2A22' },
@@ -368,6 +422,136 @@ export const SAMPLE_VENDORS: Vendor[] = [
     photo: 'hall',
     availability: { [FALGUN_11]: 'booked', [FALGUN_16]: 'free', [FALGUN_20]: 'booked' },
   },
+  // ---------- Nepali vendors abroad (demo: around Dallas, plus one in London) ----------
+  {
+    id: 'himal-lens',
+    name: 'Himal Lens Studio',
+    category: 'photo',
+    area: 'Dallas–Fort Worth',
+    place: 'Irving, Texas',
+    country: 'US',
+    reach: 'abroad',
+    currency: 'USD',
+    languages: ['ne', 'en'],
+    prices: [{ label: 'Per day', amount: 1400, unit: 'day' }],
+    packages: [
+      { id: 'hl-engagement', name: 'Engagement, 4 hours', price: 1200, unit: 'event', includes: ['Photos, edited in 3 weeks', 'A 3-minute film'] },
+      { id: 'hl-wedding', name: 'Wedding day', price: 2800, unit: 'event', popular: true, includes: ['Photo + film, two shooters', '10 hours', 'An album of 40 pages'] },
+      { id: 'hl-both', name: 'Both, with Nepal travel', price: 4900, unit: 'event', includes: ['Dallas engagement and Kathmandu wedding', 'Flights are extra'] },
+    ],
+    verifiedIn: 'Kartik 2083',
+    photo: 'bokeh',
+    about: 'Nepali-speaking photographers in Irving. Engagements around Dallas, and weddings back home in Nepal.',
+    availability: { [POUSH_25]: 'free', [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'booked' },
+  },
+  {
+    id: 'sabina-bridal',
+    name: 'Sabina Bridal Studio',
+    category: 'makeup',
+    area: 'Dallas–Fort Worth',
+    place: 'Plano, Texas',
+    country: 'US',
+    reach: 'local',
+    currency: 'USD',
+    languages: ['ne', 'en', 'hi'],
+    prices: [
+      { label: 'Bridal look', amount: 350 },
+      { label: 'Family, per person', amount: 60, unit: 'person' },
+    ],
+    verifiedIn: 'Kartik 2083',
+    photo: TINT.rose,
+    about: 'Nepali bridal makeup in Plano: tilahari, pote and the red sari look, done the way your mother remembers.',
+    availability: { [POUSH_25]: 'free' },
+  },
+  {
+    id: 'pandit-hari',
+    name: 'Pandit Hari Prasad',
+    category: 'pandit',
+    area: 'Houston',
+    place: 'Houston, Texas',
+    country: 'US',
+    reach: 'country',
+    currency: 'USD',
+    languages: ['ne', 'en'],
+    prices: [{ label: 'Engagement puja, dakshina from', amount: 251 }],
+    verifiedIn: 'Kartik 2083',
+    photo: TINT.marigold,
+    about: 'Engagement puja, swayambar and the full wedding ceremony, anywhere in the US.',
+    availability: { [POUSH_25]: 'free' },
+  },
+  {
+    id: 'london-mehendi',
+    name: 'Mehendi by Anjana',
+    category: 'mehendi',
+    area: 'Aldershot & Farnborough',
+    place: 'Aldershot, Hampshire',
+    country: 'GB',
+    reach: 'country',
+    currency: 'GBP',
+    languages: ['ne', 'en'],
+    prices: [{ label: 'Bride, both hands and feet', amount: 180 }],
+    verifiedIn: 'Kartik 2083',
+    photo: TINT.sage,
+    availability: {},
+  },
+  // ---------- New kinds of vendor in Nepal ----------
+  {
+    id: 'lokta-press',
+    name: 'Lokta Press',
+    category: 'cards',
+    area: 'Kathmandu',
+    place: 'Thamel, Kathmandu',
+    shipsAbroad: true,
+    prices: [{ label: 'Per card, handmade lokta', amount: 180, unit: 'piece' }],
+    verifiedIn: 'Kartik 2083',
+    photo: TINT.sand,
+    about: 'Handmade lokta-paper nimto with dhaka borders, in Devanagari and English. Ships to the US, UK and Australia; samples first.',
+    availability: {},
+  },
+  {
+    id: 'dhaka-ink',
+    name: 'Dhaka & Ink',
+    category: 'cards',
+    area: 'Lalitpur',
+    place: 'Mangal Bazaar, Lalitpur',
+    shipsAbroad: true,
+    prices: [{ label: 'Per card', amount: 95, unit: 'piece' }],
+    verifiedIn: 'Kartik 2083',
+    photo: TINT.rose,
+    availability: {},
+  },
+  {
+    id: 'nimto-motion',
+    name: 'Nimto Motion',
+    category: 'video_invites',
+    area: 'Kathmandu',
+    prices: [{ label: 'Video invite, English + नेपाली', amount: 4500 }],
+    verifiedIn: 'Kartik 2083',
+    photo: TINT.sky,
+    about: 'Video invites for WhatsApp, Viber and Instagram, made online and delivered in a week.',
+    availability: {},
+  },
+  {
+    id: 'koseli-house',
+    name: 'Koseli House',
+    category: 'gifts',
+    area: 'Kathmandu',
+    shipsAbroad: true,
+    prices: [{ label: 'Per family, dhaka pouch + sel roti box', amount: 650, unit: 'piece' }],
+    verifiedIn: 'Kartik 2083',
+    photo: TINT.marigold,
+    availability: {},
+  },
+  {
+    id: 'sangeet-steps',
+    name: 'Sangeet Steps',
+    category: 'choreography',
+    area: 'Kathmandu',
+    prices: [{ label: 'Family sangeet, 6 sessions', amount: 35000 }],
+    verifiedIn: 'Kartik 2083',
+    photo: TINT.sky,
+    availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
+  },
 ];
 
 // ---------- The vendors this app knows about ----------
@@ -413,13 +597,20 @@ export const vendorsIn = (category: CategoryId) => allVendors().filter((v) => v.
 export const weddingsFor = (v: Vendor): number | undefined =>
   v.weddings ?? (DEMO ? 6 + ([...v.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 30) : undefined);
 
-/** The package a vendor shows first: the most booked one, or the first. */
-export const defaultPackage = (v: Vendor) => v.packages?.find((p) => p.popular) ?? v.packages?.[0];
-export const getPackage = (v: Vendor, id?: string) => (id && v.packages?.find((p) => p.id === id)) || defaultPackage(v);
+/**
+ * The package a vendor shows first: one named for the celebration (an "Engagement" package for an
+ * engagement), else the most booked one, else the first.
+ */
+export const defaultPackage = (v: Vendor, kind?: string) =>
+  (kind && kind !== 'wedding' ? v.packages?.find((p) => p.name.toLowerCase().includes(kind)) : undefined) ??
+  v.packages?.find((p) => p.popular) ??
+  v.packages?.[0];
+export const getPackage = (v: Vendor, id?: string, kind?: string) => (id && v.packages?.find((p) => p.id === id)) || defaultPackage(v, kind);
 
 /** The headline "From …" price: the cheapest package, or the first price. */
 export function fromLabel(v: Vendor): string {
   const cheapest = v.packages?.length ? [...v.packages].sort((a, b) => a.price - b.price)[0] : undefined;
-  const price = cheapest ? { amount: cheapest.price, unit: cheapest.unit === 'plate' ? 'plate' : undefined } : v.prices[0];
-  return `From Rs ${price.amount.toLocaleString('en-IN')}${price.unit ? ` / ${price.unit}` : ''}`;
+  const unitWord = (u?: string) => (u === 'plate' ? 'plate' : u === 'piece' ? (v.category === 'cards' ? 'card' : 'piece') : undefined);
+  const price = cheapest ? { amount: cheapest.price, unit: unitWord(cheapest.unit) } : { amount: v.prices[0]?.amount ?? 0, unit: unitWord(v.prices[0]?.unit) ?? v.prices[0]?.unit };
+  return `From ${money(price.amount, vendorCurrency(v))}${price.unit ? ` / ${price.unit}` : ''}`;
 }

@@ -8,7 +8,7 @@ import { IconButton, PrimaryButton } from '@/components/buttons';
 import { Mark } from '@/components/Mark';
 import { colors, layout } from '@/theme/tokens';
 
-export const ONBOARDING_STEPS = 3;
+export const ONBOARDING_STEPS = 4;
 
 /** Progress: one sayapatri for each step reached, centred. No counter, no empty spots. */
 function FlowerProgress({ step, total }: { step: number; total: number }) {

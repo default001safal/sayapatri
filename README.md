@@ -41,6 +41,10 @@ What the schema covers:
 - **Weddings** with lagan dates (Bikram Sambat keys plus the AD date) and family members.
 - **Vendors** with packages (up to four, one "Most booked"), extras, photos (the `vendor-photos` bucket) and availability per date.
 - **Verification** done online: photos, social pages, past weddings and private documents (the `vendor-docs` bucket). Approval publishes the vendor with the month's badge.
+- **Celebrations**: a wedding can be in Nepal, where the couple lives abroad, or both (an engagement in Dallas, the big wedding in Kathmandu). Each celebration has its own place, date and guest count; requests and malas say which one they're for.
+- **Vendors abroad**: each vendor has a country, a currency (USD in the US, GBP in the UK…), how far they go (`local`, `country`, or `abroad`, which for a vendor abroad includes Nepal), whether they ship abroad (cards, outfits, jewellery, gifts), and languages. Places abroad are named metros ("Dallas–Fort Worth"), not coordinates.
+- **27 categories**, from the eight essentials to cards, video invites, return gifts, sangeet dance, mithai, the doli and reels. Cards and gifts can be priced per piece, counted one per family (guests ÷ 3).
+- **Exchange rates** in `fx_rates` (rupees per unit), approximate and editable by admins in the SQL editor; budgets and Mala's ordering compare everything in rupees.
 - **Shortlist** and **malas**.
 - **Requests** with the package asked about, holds, visits and quotes.
 - **Messages** and **bookings**. Confirming a booking marks the vendor's date as booked.
@@ -54,6 +58,8 @@ Roles: at sign-up each app asks for `couple` or `vendor`, and nothing else is ac
 ## Mala, the AI planner
 
 Mala runs as a Supabase edge function in [`supabase/functions/mala`](supabase/functions/mala), not in the app: the model key stays on the server, and the model never touches the database.
+
+Mala plans one celebration at a time (the app sends which), only from vendors who serve its place, priced in that place's currency.
 
 Each turn goes: the function reads the couple's wedding **as the couple** (their own JWT, so row level security still decides what they can see) → asks Postgres for the vendors who are genuinely free on that lagan date, big enough for the guest count, cheapest first, six per category → hands the model only that list → then checks every id it sends back against the list and works out every rupee in TypeScript. A vendor that wasn't offered is dropped. A package belonging to someone else is ignored. A date that isn't theirs is replaced. Any rupee figure the model writes into its reply is taken out, because the app prints the real one underneath.
 
@@ -134,7 +140,7 @@ The other two jobs — releasing lapsed holds every five minutes and reminding c
 
 ## Search, account deletion, admin
 
-- `search_vendors(query, category, dates, guests, area)` — "photographer" picks the category; style words like "lawn", "cinematic" or "bridal" pick it and narrow it; anything else matches name, area and description. Each result says which of the given lagan dates the vendor is free on, and they come back free-on-the-most-dates first, then cheapest.
+- `search_vendors(query, category, dates, guests, area, country, city, ships)` — `country`/`city` keep vendors who serve that place; `ships` adds vendors anywhere who ship there. "photographer" picks the category; style words like "lawn", "cinematic" or "bridal" pick it and narrow it; anything else matches name, area and description. Each result says which of the given lagan dates the vendor is free on, and they come back free-on-the-most-dates first, then cheapest.
 - `delete_my_account()` — everything of yours goes; a vendor's listing goes dark rather than staying up with nobody to answer it; the other side keeps their half of every conversation.
 - `review_queue()` and `review_vendor(vendor, 'approved' | 'needs_more' | 'rejected', note, badge)` — admins only. Approving publishes the vendor and tells them; asking for more has to say what.
 
@@ -157,4 +163,4 @@ npx eas build --profile preview --platform android
 
 ## Database tests
 
-`supabase/tests` runs every migration on a fresh Postgres and tests who can see and change what — 62 tests, on every push. See its [README](supabase/tests/README.md).
+`supabase/tests` runs every migration on a fresh Postgres and tests who can see and change what — 93 tests, on every push — then runs the pasted migrations a second time and loads `seed.sql`, so both stay working. See its [README](supabase/tests/README.md).

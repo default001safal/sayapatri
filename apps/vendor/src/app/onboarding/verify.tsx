@@ -13,7 +13,7 @@ export default function VerifyStep() {
   const ready = useBusiness((s) => readyToSubmit(s.verification));
   return (
     <OnboardingScreen
-      step={2}
+      step={3}
       eyebrow="प्रमाणीकरण"
       title="Show us your work"
       lead="Our team checks every vendor online before couples can find them. Most reviews take two working days."

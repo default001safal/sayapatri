@@ -6,7 +6,7 @@ import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
 import { LoktaWell } from '@/components/ui';
 import { getCategory } from '@/data/categories';
-import { formatNpr } from '@/lib/format';
+import { money } from '@/data/world';
 import { useBusiness, type VendorPackage } from '@/store/business';
 import { colors, radius } from '@/theme/tokens';
 
@@ -31,10 +31,11 @@ export function Cover({ height, children, style }: { height: number; children?: 
   );
 }
 
-export const unitLabel = (unit: VendorPackage['unit']) => (unit === 'plate' ? 'per plate' : 'per wedding');
+export const unitLabel = (unit: VendorPackage['unit']) => (unit === 'plate' ? 'per plate' : unit === 'piece' ? 'per piece' : 'per wedding');
 
 /** One package as couples see it: name, price, what's in it. Tap to edit when `onPress` is given. */
 export function PackageCard({ pkg, onPress, estimate }: { pkg: VendorPackage; onPress?: () => void; estimate?: string }) {
+  const currency = useBusiness((s) => s.currency);
   const body = (
     <>
       <View style={styles.pkgTop}>
@@ -52,7 +53,7 @@ export function PackageCard({ pkg, onPress, estimate }: { pkg: VendorPackage; on
         </View>
         <View style={styles.price}>
           <AppText size={17} weight="bold">
-            {formatNpr(pkg.price)}
+            {money(pkg.price, currency)}
           </AppText>
           <AppText size={12} color={colors.muted}>
             {unitLabel(pkg.unit)}
@@ -78,7 +79,7 @@ export function PackageCard({ pkg, onPress, estimate }: { pkg: VendorPackage; on
     </>
   );
   return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${pkg.name} package, ${formatNpr(pkg.price)} ${unitLabel(pkg.unit)}. Edit`} onPress={onPress} style={({ pressed }) => [styles.pkg, pkg.popular && styles.pkgPopular, pressed && { opacity: 0.85 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${pkg.name} package, ${money(pkg.price, currency)} ${unitLabel(pkg.unit)}. Edit`} onPress={onPress} style={({ pressed }) => [styles.pkg, pkg.popular && styles.pkgPopular, pressed && { opacity: 0.85 }]}>
       {body}
     </Pressable>
   ) : (

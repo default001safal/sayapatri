@@ -1,0 +1,31 @@
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppText } from '@/components/AppText';
+import { CelebrationList } from '@/components/celebrations';
+import { BackHeader } from '@/components/ui';
+import { colors, layout } from '@/theme/tokens';
+
+/** Every celebration, editable: kind, place, date, guests. Reached from Home and Profile. */
+export default function CelebrationsScreen() {
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={styles.head}>
+        <BackHeader ne="उत्सवहरू" title="Your celebrations" sub="Each one has its own place, date and money." />
+      </View>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <CelebrationList />
+        <AppText size={13} lineHeight={18} color={colors.muted} style={styles.note}>
+          Vendors are matched to where each celebration happens. Requests you’ve already sent keep their date.
+        </AppText>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.lokta },
+  head: { paddingHorizontal: layout.gutter },
+  content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },
+  note: { marginTop: 16 },
+});

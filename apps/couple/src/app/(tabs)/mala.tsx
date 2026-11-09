@@ -12,9 +12,12 @@ import { CitySheet, DetailsSheet } from '@/components/planSheets';
 import { HeartIcon, openVendor } from '@/components/vendors';
 import { askMala, setMalaStatus } from '@/data/api';
 import { CATEGORIES, getCategory, getVendor, isVendor } from '@/data/vendors';
-import { datesSummary, dateLabel } from '@/lib/bs-calendar';
-import { formatNpr, numberWord } from '@/lib/format';
-import { buildPackage, followUps, freeOn, readPrompt, swapVendor, type MalaPackage, type MalaRequest, type MalaTurn } from '@/lib/mala';
+import { convert } from '@/data/world';
+import { adChipLabel, datesSummary, dateLabel } from '@/lib/bs-calendar';
+import { formatMoney, numberWord } from '@/lib/format';
+import { usePlace } from '@/lib/place';
+import { useRates } from '@/lib/rates';
+import { buildPackage, followUps, freeOn, readPrompt, swapVendor, totalOf, type MalaPackage, type MalaRequest, type MalaTurn } from '@/lib/mala';
 import { DEMO } from '@/lib/mode';
 import { goToTab } from '@/lib/navigation';
 import { firstReply } from '@/lib/replies';
@@ -34,7 +37,13 @@ const SUGGESTIONS = [
 /** Mala AI: describe the wedding, get a package of vendors free on your date. */
 export default function MalaScreen() {
   const planner = usePlanner();
-  const { laganDates, needs, guests, city, budget, malaTurns: turns, setMalaTurns: setTurns, malaDraft: draft, setMalaDraft: setDraft } = planner;
+  const { needs, budget, malaTurns: turns, setMalaTurns: setTurns, malaDraft: draft, setMalaDraft: setDraft } = planner;
+  // Mala plans the celebration Home is showing: its place, its dates, its guests and money.
+  const place = usePlace();
+  const laganDates = place.dates;
+  const city = place.city;
+  const guests = place.celebration?.guests ?? planner.guests;
+  const at = { celebrationId: place.celebration?.id, place: { country: place.country, city: place.city }, kind: place.celebration?.kind };
   const [hint, setHint] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'details' | 'city' | 'listen' | { turnId: string; vendorId: string }>(null);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -75,15 +84,16 @@ export default function MalaScreen() {
     ]).slice(-6);
     // Keep the beads stringing for at least as long as on the device: it reads better.
     const stringing = new Promise((resolve) => setTimeout(resolve, atLeast));
-    Promise.all([askMala({ weddingId: planner.weddingId, prompt, dateKey: request.dateKey, history }), stringing])
+    Promise.all([askMala({ weddingId: planner.weddingId, celebrationId: request.celebrationId, prompt, dateKey: request.dateKey, history }), stringing])
       .then(([{ mala, mala_id }]) => {
         const items = mala.items
           .map((it) => {
             const vendor = getVendor(it.vendor_id);
-            return vendor ? { vendor, amount: it.amount, detail: it.detail, packageName: it.package_name ?? undefined } : undefined;
+            return vendor ? { vendor, amount: it.amount, currency: it.currency ?? 'NPR', detail: it.detail, packageName: it.package_name ?? undefined } : undefined;
           })
           .filter((it): it is NonNullable<typeof it> => isVendor(it?.vendor));
-        const pkg: MalaPackage = { title: mala.title, dateKey: mala.date_bs, items, total: items.reduce((n, it) => n + it.amount, 0) };
+        const currency = mala.currency ?? 'NPR';
+        const pkg: MalaPackage = { title: mala.title, dateKey: mala.date_bs, items, total: mala.total ?? totalOf(items, currency), currency, place: request.place };
         const asked: MalaRequest = { ...request, dateKey: mala.date_bs, title: mala.title, categories: mala.items.map((it) => it.category) };
         land(id, pkg, asked, { reply: mala.reply, notes: mala.notes, malaId: mala_id ?? undefined });
       })
@@ -99,7 +109,7 @@ export default function MalaScreen() {
     if (!prompt) return;
     setDraft('');
     setHint(null);
-    run(prompt, readPrompt(prompt, laganDates, needs));
+    run(prompt, readPrompt(prompt, laganDates, needs, at));
   };
 
   const update = (id: string, fn: (t: MalaTurn) => MalaTurn) => setTurns((t) => t.map((x) => (x.id === id ? fn(x) : x)));
@@ -147,8 +157,12 @@ export default function MalaScreen() {
                 </Pressable>
               </View>
               <View style={styles.chips}>
-                <ContextChip icon="calendar-heart" text={laganDates.length ? datesSummary(laganDates).replace(/, /g, ' · ') : 'No dates yet'} onPress={() => router.push('/lagan')} />
-                <ContextChip icon="location-01" text={city} onPress={() => setSheet('city')} />
+                <ContextChip
+                  icon="calendar-heart"
+                  text={!laganDates.length ? 'No dates yet' : place.usesLagan ? datesSummary(laganDates).replace(/, /g, ' · ') : adChipLabel(laganDates[0])}
+                  onPress={() => router.push(place.usesLagan ? '/lagan' : '/celebrations')}
+                />
+                <ContextChip icon="location-01" text={place.abroad ? place.title : city} onPress={() => (place.abroad ? router.push('/celebrations') : setSheet('city'))} />
                 <ContextChip icon="user-group" text={`${guests} guests`} onPress={() => setSheet('details')} />
                 <ContextChip icon="wallet-01" text={budget === 'unsure' ? 'Budget open' : `Rs ${getBudget(budget).label}`} onPress={() => setSheet('details')} />
               </View>
@@ -192,18 +206,20 @@ export default function MalaScreen() {
                         <>
                           {'Your mala for '}
                           <AppText size={15} weight="bold">
-                            {dateLabel(turn.pkg.dateKey)}
+                            {turn.pkg.place && turn.pkg.place.country !== 'NP' ? adChipLabel(turn.pkg.dateKey) : dateLabel(turn.pkg.dateKey)}
                           </AppText>
-                          {turn.pkg.items.length === 1 ? '. It’s free that day.' : `. All ${numberWord(turn.pkg.items.length)} are free.`}
+                          {turn.pkg.items.length === 1 ? '. It’s free that day.' : turn.pkg.items.length === 2 ? '. Both are free.' : `. All ${numberWord(turn.pkg.items.length)} are free.`}
                         </>
                       ) : (
-                        `No one is free on ${dateLabel(turn.pkg.dateKey)} yet. Try another of your dates.`
+                        turn.pkg.place && turn.pkg.place.country !== 'NP'
+                          ? `No one near ${turn.pkg.place.city} is free on ${adChipLabel(turn.pkg.dateKey)} yet. We’re adding vendors abroad city by city.`
+                          : `No one is free on ${dateLabel(turn.pkg.dateKey)} yet. Try another of your dates.`
                       )}
                     </MalaLine>
                     {turn.pkg.items.length ? (
                       <PackageCard
                         pkg={turn.pkg}
-                        withinBudget={turn.pkg.total <= getBudget(budget).max}
+                        withinBudget={convert(turn.pkg.total, turn.pkg.currency, 'NPR', useRates.getState().rates) <= getBudget(budget).max}
                         sent={turn.sent}
                         saved={turn.saved}
                         onSwap={(vendorId) => setSheet({ turnId: turn.id, vendorId })}
@@ -403,9 +419,9 @@ function PackageCard({
         {pkg.title}
       </AppText>
       <View style={styles.list}>
-        {pkg.items.map(({ vendor, amount, packageName }, i) => (
+        {pkg.items.map(({ vendor, amount, currency, packageName }, i) => (
           <View key={vendor.id} style={[styles.item, i > 0 && styles.itemRule]}>
-            <Pressable accessibilityRole="link" accessibilityLabel={`${vendor.name}, ${formatNpr(amount)}. Open profile`} onPress={() => onOpen(vendor.id)} style={styles.itemMain}>
+            <Pressable accessibilityRole="link" accessibilityLabel={`${vendor.name}, ${formatMoney(amount, currency)}. Open profile`} onPress={() => onOpen(vendor.id)} style={styles.itemMain}>
               <View style={styles.itemIcon}>
                 <Icon name={getCategory(vendor.category).icon} size={20} color={colors.sindoor} strokeWidth={1.6} />
               </View>
@@ -414,7 +430,7 @@ function PackageCard({
                   {vendor.name}
                 </AppText>
                 <AppText size={13.5} lineHeight={18} weight="semibold" color={colors.muted}>
-                  {packageName ? `${packageName} · ${formatNpr(amount)}` : formatNpr(amount)}
+                  {packageName ? `${packageName} · ${formatMoney(amount, currency)}` : formatMoney(amount, currency)}
                 </AppText>
               </View>
             </Pressable>
@@ -432,7 +448,7 @@ function PackageCard({
           </AppText>
         </View>
         <AppText font="display" size={22} lineHeight={26}>
-          {formatNpr(pkg.total)}
+          {formatMoney(pkg.total, pkg.currency)}
         </AppText>
       </View>
       <View style={styles.actions}>

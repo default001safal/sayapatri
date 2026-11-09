@@ -11,7 +11,7 @@ import { MalaMark } from '@/components/MalaMark';
 import { CitySheet, DetailsSheet } from '@/components/planSheets';
 import { TeamBeads } from '@/components/team';
 import { ListCard, ListRow, TabTitle } from '@/components/ui';
-import { CATEGORIES, getCategory, getVendor, type Vendor } from '@/data/vendors';
+import { getCategory, getVendor, type Vendor } from '@/data/vendors';
 import { dateLabel } from '@/lib/bs-calendar';
 import { formatNpr } from '@/lib/format';
 import { getBudget, malaPackage, usePlanner } from '@/store/planner';
@@ -81,10 +81,17 @@ export default function ProfileScreen() {
           Your wedding
         </AppText>
         <ListCard style={styles.card}>
-          <ListRow first icon="location-01" label="Wedding city" value={p.city} onPress={() => setSheet('city')} />
+          <ListRow
+            first
+            icon="calendar-heart"
+            label="Your celebrations"
+            value={p.celebrations.length === 1 ? `${p.celebrations[0].city}` : `${p.celebrations.length} · ${[...new Set(p.celebrations.map((c) => c.city))].join(' + ')}`}
+            onPress={() => router.push('/celebrations')}
+          />
+          {p.plan !== 'abroad' ? <ListRow icon="location-01" label="Wedding at home" value={p.city} onPress={() => setSheet('city')} /> : null}
           <ListRow icon="user-group" label="Guests" value={String(p.guests)} onPress={() => setSheet('details')} />
           <ListRow icon="wallet-01" label="Budget" value={budget.id === 'unsure' ? 'Not set' : `Rs ${budget.label}`} onPress={() => setSheet('details')} />
-          <ListRow icon="task-done-01" label="Still to book" value={`${p.needs.length} of ${CATEGORIES.length}`} onPress={() => setSheet('details')} />
+          <ListRow icon="task-done-01" label="Still to book" value={p.needs.length ? `${p.needs.length} ${p.needs.length === 1 ? 'kind' : 'kinds'}` : 'Not set'} onPress={() => setSheet('details')} />
         </ListCard>
 
         {team.length ? (

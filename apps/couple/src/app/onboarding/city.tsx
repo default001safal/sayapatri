@@ -3,146 +3,107 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { Tika } from '@/components/decor';
-import { SearchBox } from '@/components/fields';
-import { Icon } from '@/components/Icon';
+import { CitySheetFor, CountrySheet, HomeCityGrid, PickRow } from '@/components/celebrations';
+import { Icon, type IconName } from '@/components/Icon';
 import { OnboardingScreen } from '@/components/onboarding';
-import { CITIES, COUNTRIES } from '@/data/places';
-import { usePlanner } from '@/store/planner';
+import { countryByCode } from '@/data/world';
+import { usePlanner, type Plan } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
 
-/** The wedding city sets which vendors and what weather we show. */
-export default function CityScreen() {
-  const { city, abroad, livesIn, update } = usePlanner();
-  const [query, setQuery] = useState('');
-  const q = query.trim().toLowerCase();
-  const shown = q ? CITIES.filter(([en, ne]) => en.toLowerCase().includes(q) || ne.includes(query.trim())) : CITIES.slice(0, 8);
+const OPTIONS: { plan: Plan; title: string; sub: string; icon: IconName }[] = [
+  { plan: 'nepal', title: 'In Nepal', sub: 'Venues, pandits and the whole team at home', icon: 'ph-house-simple' },
+  { plan: 'abroad', title: 'Where we live', sub: 'Nepali vendors near you: photographers, pandits, makeup, cards', icon: 'globe-02' },
+  { plan: 'both', title: 'Both', sub: 'A ceremony where you live, the big one at home', icon: 'airplane-01' },
+];
+
+/** Where the wedding is: at home, where they live, or both. Sets up their celebrations. */
+export default function WhereScreen() {
+  const { plan, city, livesCountry, livesCity, setPlan, setLivesIn, update } = usePlanner();
+  const [picker, setPicker] = useState<'country' | 'city' | null>(null);
+  const livesAbroad = livesCountry !== 'NP';
+  const needsHome = plan !== 'abroad';
 
   return (
     <OnboardingScreen
       step={2}
       eyebrow="बिहे कहाँ?"
       title="Where’s the wedding?"
-      lead="We’ll show you vendors who work there, and the local weather."
+      lead="At home in Nepal, where you live now, or both. Many couples do a ceremony abroad and the big celebration at home."
       cta="Continue"
-      onNext={() => router.push('/onboarding/dates')}>
-      <SearchBox
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Search a city or town"
-        accessibilityLabel="Search a city or town"
-        style={styles.search}
-      />
-      <View accessibilityRole="radiogroup" accessibilityLabel="Cities" style={styles.grid}>
-        {shown.map(([en, ne]) => {
-          const on = city === en;
+      ctaNote={
+        <AppText size={13} align="center" color={colors.muted}>
+          Next: your celebrations and their dates
+        </AppText>
+      }
+      onNext={() => router.push('/onboarding/events')}>
+      <View style={styles.card}>
+        <PickRow first label="Where you live" value={countryByCode(livesCountry).name} code={livesCountry} onPress={() => setPicker('country')} />
+        {livesAbroad ? <PickRow label="City" value={livesCity || 'Pick one'} onPress={() => setPicker('city')} /> : null}
+      </View>
+
+      <View accessibilityRole="radiogroup" accessibilityLabel="Where the wedding is" style={styles.options}>
+        {OPTIONS.filter((o) => livesAbroad || o.plan === 'nepal').map((o) => {
+          const on = plan === o.plan;
           return (
             <Pressable
-              key={en}
+              key={o.plan}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={en}
-              onPress={() => update({ city: en })}
-              style={[styles.tile, on ? styles.tileOn : styles.tileOff]}>
-              <View>
-                <AppText size={15} weight="bold" lineHeight={18}>
-                  {en}
+              accessibilityLabel={`${o.title}. ${o.sub}`}
+              onPress={() => setPlan(o.plan)}
+              style={[styles.option, on ? styles.optionOn : styles.optionOff]}>
+              <View style={styles.well}>
+                <Icon name={o.icon} size={21} color={colors.sindoor} strokeWidth={1.6} />
+              </View>
+              <View style={styles.flex}>
+                <AppText size={16} weight="bold">
+                  {o.title}
                 </AppText>
-                <AppText font="neBody" size={13} lineHeight={17} color={colors.muted}>
-                  {ne}
+                <AppText size={13.5} lineHeight={18} color={colors.muted}>
+                  {o.sub}
                 </AppText>
               </View>
-              {on ? <Tika size={9} /> : null}
+              <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.dot} /> : null}</View>
             </Pressable>
           );
         })}
-        {shown.length === 0 ? (
-          <AppText size={14} color={colors.muted}>
-            {`No match for “${query.trim()}”. Try a nearby city.`}
-          </AppText>
-        ) : null}
       </View>
+      {!livesAbroad ? (
+        <AppText size={13} lineHeight={18} color={colors.muted} style={styles.hint}>
+          Living abroad? Change where you live, above, to plan a wedding there too.
+        </AppText>
+      ) : null}
 
-      <View style={styles.abroad}>
-        <View style={styles.abroadRow}>
-          <Icon name="airplane-01" size={22} strokeWidth={1.6} />
-          <View style={styles.abroadText}>
-            <AppText size={15} weight="bold">
-              We’re planning from abroad
-            </AppText>
-            <AppText size={13} lineHeight={18} color={colors.muted}>
-              Prices in USD too, and Nepal time next to yours
-            </AppText>
-          </View>
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityLabel="We’re planning from abroad"
-            accessibilityState={{ checked: abroad }}
-            onPress={() => update({ abroad: !abroad })}
-            style={styles.switchHit}>
-            <View style={[styles.switch, { backgroundColor: abroad ? colors.ink : colors.lineStrong }]}>
-              <View style={[styles.knob, { left: abroad ? 23 : 3 }]} />
-            </View>
-          </Pressable>
-        </View>
-        {abroad ? (
-          <View style={styles.livesIn}>
-            <AppText size={14} color={colors.muted}>
-              Where you live
-            </AppText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Where you live: ${livesIn}. Change`}
-              onPress={() => update({ livesIn: COUNTRIES[(COUNTRIES.indexOf(livesIn) + 1) % COUNTRIES.length] })}
-              style={styles.country}>
-              <AppText size={15} weight="bold">
-                {livesIn}
-              </AppText>
-              <Icon name="arrow-down-01" size={16} strokeWidth={2} />
-            </Pressable>
-          </View>
-        ) : null}
-      </View>
+      {needsHome ? (
+        <>
+          <AppText size={14} weight="bold" style={styles.label}>
+            The wedding at home
+          </AppText>
+          <HomeCityGrid value={city} onPick={(c) => update({ city: c })} />
+        </>
+      ) : null}
+
+      {picker === 'country' ? (
+        <CountrySheet value={livesCountry} onPick={(code) => setLivesIn(code)} onClose={() => setPicker(null)} />
+      ) : null}
+      {picker === 'city' ? (
+        <CitySheetFor country={livesCountry} value={livesCity} onPick={(c) => setLivesIn(livesCountry, c)} onClose={() => setPicker(null)} />
+      ) : null}
     </OnboardingScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  search: { marginTop: 20 },
-  grid: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile: {
-    width: '47%',
-    flexGrow: 1,
-    height: 56,
-    paddingHorizontal: 14,
-    borderRadius: radius.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  tileOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
-  tileOff: { borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg },
-  abroad: {
-    marginTop: 18,
-    borderRadius: radius.lg,
-    backgroundColor: colors.white,
-    paddingTop: 8,
-    paddingBottom: 6,
-    paddingLeft: 16,
-    paddingRight: 14,
-  },
-  abroadRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  abroadText: { flex: 1, paddingVertical: 6 },
-  switchHit: { width: 52, height: 44, alignItems: 'center', justifyContent: 'center' },
-  switch: { width: 48, height: 28, borderRadius: 14 },
-  knob: { position: 'absolute', top: 3, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white },
-  livesIn: {
-    marginTop: 6,
-    borderTopWidth: 1,
-    borderTopColor: colors.lineWarm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  country: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  flex: { flex: 1 },
+  card: { marginTop: 18, borderRadius: radius.lg, backgroundColor: colors.white, paddingLeft: 16, paddingRight: 14 },
+  options: { marginTop: 12, gap: 8 },
+  option: { padding: 14, borderRadius: radius.lg, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  optionOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  optionOff: { borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg },
+  well: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#CFC3B3', alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: colors.sindoor },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.sindoor },
+  hint: { marginTop: 10 },
+  label: { marginTop: 22 },
 });

@@ -38,7 +38,7 @@ export default function PhoneScreen() {
 
   return (
     <OnboardingScreen
-      step={6}
+      step={7}
       eyebrow="योजना सुरक्षित राखौं"
       title="Save your plan"
       lead="We’ll text you a code to sign in. Vendors only see your number after you send them a request."

@@ -10,11 +10,11 @@ import { Mark } from '@/components/Mark';
 import { RequestRow } from '@/components/requests';
 import { DEMO } from '@/lib/mode';
 import { LoktaGroup, NeEyebrow } from '@/components/ui';
-import { addMonths, fromKey, toKey, todayBs, toNepaliDigits, weekdayShort, dateLabel, type DateKey } from '@/lib/bs-calendar';
+import { addMonths, fromKey, toAD, toKey, todayBs, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
 import { numberWord, plural } from '@/lib/format';
 import { goToTab } from '@/lib/navigation';
 import { saaitDays } from '@/lib/saait';
-import { coupleName, isClosed, packageFor, useBusiness, type DayState } from '@/store/business';
+import { coupleName, isClosed, packageFor, sayDay, useBusiness, type DayState } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
 /** The saait days worth showing: every saait day in the months where something is happening, in order. */
@@ -124,15 +124,15 @@ export default function TodayScreen() {
               <Pressable
                 key={key}
                 accessibilityRole="button"
-                accessibilityLabel={`${dateLabel(key)}, ${state}`}
+                accessibilityLabel={`${sayDay(key, b.country !== 'NP')}, ${state}`}
                 onPress={() => router.push({ pathname: '/calendar', params: { day: key } })}
                 style={[styles.day, state === 'booked' && styles.dayBooked, state === 'held' && styles.dayHeld, state === 'closed' && styles.dayClosed]}>
                 <View style={styles.dayTop}>
-                  <AppText font="ne" weight="semibold" size={26} lineHeight={30} color={dark ? colors.white : colors.ink}>
-                    {toNepaliDigits(fromKey(key).day)}
+                  <AppText font={b.country !== 'NP' ? 'display' : 'ne'} weight="semibold" size={26} lineHeight={30} color={dark ? colors.white : colors.ink}>
+                    {b.country !== 'NP' ? String(toAD(fromKey(key)).getDate()) : toNepaliDigits(fromKey(key).day)}
                   </AppText>
                   <AppText size={11.5} color={dark ? 'rgba(255,255,255,0.8)' : colors.muted}>
-                    {weekdayShort(key)}
+                    {b.country !== 'NP' ? `${weekdayShort(key)}, ${sayDay(key, true).split(' ')[0]}` : weekdayShort(key)}
                   </AppText>
                 </View>
                 <AppText size={12.5} weight="bold" color={dark ? colors.white : colors.ink}>

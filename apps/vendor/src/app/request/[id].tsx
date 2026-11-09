@@ -13,11 +13,11 @@ import { LoktaPaper } from '@/components/paper';
 import { CoupleAvatar, DayPill, StatusPill } from '@/components/requests';
 import { Dialog, Sheet, SheetLabel } from '@/components/sheet';
 import { TikaChip } from '@/components/ui';
-import { addDaysBs, adShort, dateLabel, fromKey, toAD, toKey, todayBs, toNepaliDigits, weekdayLong, weekdayShort } from '@/lib/bs-calendar';
-import { formatNpr } from '@/lib/format';
+import { addDaysBs, adLongLabel, adShort, dateLabel, fromKey, toAD, toKey, todayBs, toNepaliDigits, weekdayLong, weekdayShort } from '@/lib/bs-calendar';
+import { convert, countryByCode, currencySymbol, kindLabel, money, type CelebrationKind } from '@/data/world';
 import { goToTab } from '@/lib/navigation';
 import { coupleReplies } from '@/lib/replies';
-import { budgetCeiling, coupleName, packageFor, packageTotal, useBusiness, type CoupleRequest, type Quote, type QuoteLine } from '@/store/business';
+import { budgetCeiling, budgetIn, coupleName, packageFor, packageTotal, perUnit, sayDay, timesNote, unitCount, useBusiness, usesAD, type CoupleRequest, type Quote, type QuoteLine } from '@/store/business';
 import { colors, fonts, radius } from '@/theme/tokens';
 
 export default function RequestScreen() {
@@ -34,8 +34,10 @@ function Request({ r }: { r: CoupleRequest }) {
   const [draft, setDraft] = useState('');
   const [sheet, setSheet] = useState<null | 'quote' | 'visit' | 'decline' | 'booked'>(null);
   const scroll = useRef<ScrollViewInstance>(null);
-  const label = dateLabel(r.dateKey);
+  const ad = usesAD(b.country, r);
+  const label = sayDay(r.dateKey, ad);
   const day = b.calendar[r.dateKey] ?? 'free';
+  const where = r.celebration && r.celebration.country !== b.country ? `${r.city}, ${countryByCode(r.celebration.country).name}` : r.city;
   const takenByOther = day === 'booked' && r.status !== 'booked';
   const asked = r.packageId ? b.packages.find((p) => p.id === r.packageId) : undefined;
   const { markRead } = b;
@@ -101,21 +103,28 @@ function Request({ r }: { r: CoupleRequest }) {
           <LoktaPaper size="card" style={styles.strip}>
             <View style={styles.stripRow}>
               <View>
-                <AppText font="ne" weight="semibold" size={26} lineHeight={30} color={colors.paperInk}>
-                  {toNepaliDigits(fromKey(r.dateKey).day)}
-                </AppText>
+                {ad ? (
+                  <AppText font="display" size={26} lineHeight={30} color={colors.paperInk}>
+                    {String(toAD(fromKey(r.dateKey)).getDate())}
+                  </AppText>
+                ) : (
+                  <AppText font="ne" weight="semibold" size={26} lineHeight={30} color={colors.paperInk}>
+                    {toNepaliDigits(fromKey(r.dateKey).day)}
+                  </AppText>
+                )}
                 <Tika size={6} style={styles.numTika} />
               </View>
               <View style={styles.flex}>
-                <AppText size={14.5} weight="bold" color={colors.paperInk}>{`${label} · ${weekdayShort(r.dateKey)}, ${adShort(r.dateKey)}`}</AppText>
+                <AppText size={14.5} weight="bold" color={colors.paperInk}>{ad ? `${adLongLabel(r.dateKey)} · ${dateLabel(r.dateKey)}` : `${label} · ${weekdayShort(r.dateKey)}, ${adShort(r.dateKey)}`}</AppText>
                 <AppText size={12.5} color={colors.paperMuted}>{`Your calendar: ${takenByOther ? 'booked for another couple' : day}`}</AppText>
               </View>
               {r.status === 'new' || r.status === 'replied' ? <DayPill state={day} /> : <StatusPill status={r.status} />}
             </View>
             <View style={styles.facts}>
               <Fact icon="user-group" text={`${r.guests} guests`} />
-              <Fact icon="wallet-01" text={r.budget} />
-              <Fact icon="location-01" text={r.city} />
+              {r.celebration && r.celebration.kind !== 'wedding' ? <Fact icon="calendar-heart" text={`Their ${kindLabel(r.celebration.kind as CelebrationKind).toLowerCase()}`} /> : null}
+              <Fact icon="wallet-01" text={budgetIn(r.budget, b.currency, true)} />
+              <Fact icon="location-01" text={where} />
               <Fact icon="sparkles" text={r.source ? `Via ${r.source}` : 'Found you directly'} />
             </View>
             {asked ? (
@@ -125,7 +134,7 @@ function Request({ r }: { r: CoupleRequest }) {
                   <AppText size={13.5} weight="bold" color={colors.paperInk}>
                     {`${asked.name} package`}
                   </AppText>
-                  {` · ${formatNpr(asked.price)}${asked.unit === 'plate' ? ' / plate' : ''} · ≈ ${formatNpr(packageTotal(asked, r.guests))}`}
+                  {` · ${money(asked.price, b.currency)}${perUnit(asked.unit)} · ≈ ${money(packageTotal(asked, r.guests), b.currency)}`}
                 </AppText>
               </View>
             ) : null}
@@ -176,7 +185,7 @@ function Request({ r }: { r: CoupleRequest }) {
                 {`${label} is booked for ${coupleName(r.couple)}`}
               </AppText>
               <AppText size={13} lineHeight={18} color={colors.paperMuted}>
-                {r.quote ? `${formatNpr(r.quote.total)} · advance ${formatNpr(Math.round((r.quote.total * r.quote.advancePct) / 100))}` : 'It shows as taken to every couple.'}
+                {r.quote ? `${money(r.quote.total, b.currency)} · advance ${money(Math.round((r.quote.total * r.quote.advancePct) / 100), b.currency)}` : 'It shows as taken to every couple.'}
               </AppText>
             </LoktaPaper>
           ) : null}
@@ -294,26 +303,29 @@ function QuoteSheet({ r, onClose }: { r: CoupleRequest; onClose: () => void }) {
   const [advance, setAdvance] = useState(r.quote?.advancePct ?? 10);
   const [holdFor, setHoldFor] = useState(1);
   const pkg = b.packages.find((p) => p.id === pkgId);
-  const until = dateLabel(toKey(addDaysBs(todayBs(), HOLD_FOR[holdFor].days)));
+  const ad = usesAD(b.country, r);
+  const day = sayDay(r.dateKey, ad);
+  const until = sayDay(toKey(addDaysBs(todayBs(), HOLD_FOR[holdFor].days)), ad);
 
   const lines: QuoteLine[] = [];
-  if (pkg) lines.push({ label: `${pkg.name} package`, amount: packageTotal(pkg, r.guests), note: pkg.unit === 'plate' ? `${formatNpr(pkg.price)} × ${r.guests} guests` : 'Whole wedding' });
+  if (pkg) lines.push({ label: `${pkg.name} package`, amount: packageTotal(pkg, r.guests), note: timesNote(pkg.unit, pkg.price, r.guests, b.currency) ?? 'Whole wedding' });
   // With no packages, the prices themselves are the quote; with packages they're optional extras.
   const priceLines = b.prices.filter((p) => !b.packages.length || extras.includes(p.id));
-  priceLines.forEach((p) => lines.push({ label: p.label, amount: p.unit === 'plate' ? p.amount * r.guests : p.amount, note: p.unit === 'plate' ? `${formatNpr(p.amount)} × ${r.guests} guests` : p.note }));
+  priceLines.forEach((p) => lines.push({ label: p.label, amount: p.amount * unitCount(p.unit, r.guests), note: timesNote(p.unit, p.amount, r.guests, b.currency) ?? p.note }));
   custom.forEach((c) => {
     const amount = parseInt(c.amount.replace(/\D/g, ''), 10);
     if (c.label.trim() && amount) lines.push({ label: c.label.trim(), amount });
   });
   const total = lines.reduce((sum, l) => sum + l.amount, 0);
   const ceiling = budgetCeiling(r.budget);
-  const within = ceiling === undefined || total <= ceiling;
+  // The budget band is in rupees; a vendor abroad quotes in their own money.
+  const within = ceiling === undefined || convert(total, b.currency, 'NPR') <= ceiling;
 
   const submit = () => {
     const quote: Quote = { lines, advancePct: advance, holdUntil: until, total, packageId: pkg?.id };
     b.sendQuote(r.id, quote);
     onClose();
-    b.showToast({ text: `Quote sent. ${dateLabel(r.dateKey)} is held until ${until}.`, icon: 'invoice-01' });
+    b.showToast({ text: `Quote sent. ${day} is held until ${until}.`, icon: 'invoice-01' });
     coupleReplies(r.id, 'Thank you! We’ll talk it over with family and confirm this week.', 3200);
   };
 
@@ -323,8 +335,8 @@ function QuoteSheet({ r, onClose }: { r: CoupleRequest; onClose: () => void }) {
       onClose={onClose}
       ne="मूल्य पठाउनुहोस्"
       title="Send a quote"
-      sub={`${dateLabel(r.dateKey)} · ${r.guests} guests · ${r.budget}`}
-      footer={<PrimaryButton label={`Send quote and hold ${dateLabel(r.dateKey)}`} disabled={!total} onPress={submit} style={styles.flex} />}>
+      sub={`${day} · ${r.guests} guests · ${budgetIn(r.budget, b.currency)}`}
+      footer={<PrimaryButton label={`Send quote and hold ${day}`} disabled={!total} onPress={submit} style={styles.flex} />}>
       {b.packages.length ? (
         <>
           <SheetLabel>Package</SheetLabel>
@@ -350,7 +362,7 @@ function QuoteSheet({ r, onClose }: { r: CoupleRequest; onClose: () => void }) {
               ) : null}
             </View>
             <AppText size={15} weight="bold">
-              {formatNpr(l.amount)}
+              {money(l.amount, b.currency)}
             </AppText>
           </View>
         ))}
@@ -371,7 +383,7 @@ function QuoteSheet({ r, onClose }: { r: CoupleRequest; onClose: () => void }) {
                   <AppText size={14.5} weight="semibold">
                     {p.label}
                   </AppText>
-                  <AppText size={12.5} color={colors.muted}>{`${formatNpr(p.amount)}${p.unit === 'plate' ? ' / plate' : ''}${p.note ? ` · ${p.note}` : ''}`}</AppText>
+                  <AppText size={12.5} color={colors.muted}>{`${money(p.amount, b.currency)}${perUnit(p.unit)}${p.note ? ` · ${p.note}` : ''}`}</AppText>
                 </View>
                 <Toggle label={`Add ${p.label}`} value={extras.includes(p.id)} onChange={() => setExtras((e) => (e.includes(p.id) ? e.filter((x) => x !== p.id) : [...e, p.id]))} />
               </View>
@@ -383,7 +395,7 @@ function QuoteSheet({ r, onClose }: { r: CoupleRequest; onClose: () => void }) {
       {custom.map((c, i) => (
         <View key={i} style={styles.customRow}>
           <TextInput value={c.label} onChangeText={(t) => setCustom((l) => l.map((x, j) => (j === i ? { ...x, label: t } : x)))} placeholder="What, e.g. Extra hour" placeholderTextColor={colors.placeholder} accessibilityLabel="Line description" style={[styles.smallInput, styles.flex]} />
-          <TextInput value={c.amount} onChangeText={(t) => setCustom((l) => l.map((x, j) => (j === i ? { ...x, amount: t } : x)))} placeholder="Rs" keyboardType="number-pad" placeholderTextColor={colors.placeholder} accessibilityLabel="Line amount in rupees" style={[styles.smallInput, styles.amountInput]} />
+          <TextInput value={c.amount} onChangeText={(t) => setCustom((l) => l.map((x, j) => (j === i ? { ...x, amount: t } : x)))} placeholder={currencySymbol(b.currency)} keyboardType="number-pad" placeholderTextColor={colors.placeholder} accessibilityLabel={`Line amount in ${b.currency}`} style={[styles.smallInput, styles.amountInput]} />
         </View>
       ))}
       <Pressable accessibilityRole="button" onPress={() => setCustom((l) => [...l, { label: '', amount: '' }])} style={styles.addLine}>
@@ -424,13 +436,13 @@ function QuoteSheet({ r, onClose }: { r: CoupleRequest; onClose: () => void }) {
             </AppText>
           </View>
           <AppText font="display" size={24} lineHeight={29}>
-            {formatNpr(total)}
+            {money(total, b.currency)}
           </AppText>
         </View>
       </View>
       <View style={styles.advanceNote}>
         <Icon name="clock-01" size={15} color={colors.muted} strokeWidth={1.7} />
-        <AppText size={13} color={colors.muted}>{`Advance ${formatNpr(Math.round((total * advance) / 100))} · held until ${until}`}</AppText>
+        <AppText size={13} color={colors.muted}>{`Advance ${money(Math.round((total * advance) / 100), b.currency)} · held until ${until}`}</AppText>
       </View>
     </Sheet>
   );
@@ -446,7 +458,7 @@ function VisitSheet({ r, onClose }: { r: CoupleRequest; onClose: () => void }) {
   const [time, setTime] = useState('11:00');
   const d = days[day];
   const key = toKey(d);
-  const when = `${weekdayLong(key)}, ${dateLabel(key)} at ${time}`;
+  const when = `${weekdayLong(key)}, ${sayDay(key, b.country !== 'NP')} at ${time}`;
   return (
     <Sheet
       visible

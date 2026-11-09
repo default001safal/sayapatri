@@ -234,3 +234,22 @@ export function addDaysBs(date: BsDate, n: number): BsDate {
   const d = new NepaliDate(ad);
   return { year: d.getYear(), month: d.getMonth() + 1, day: d.getDate() };
 }
+
+/** The BS date of a Gregorian one. */
+export function fromAD(d: Date): BsDate {
+  const n = new NepaliDate(d);
+  return { year: n.getYear(), month: n.getMonth() + 1, day: n.getDate() };
+}
+
+const AD_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const AD_MONTHS_LONG = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "Sat, Jan 9, 2027": how a date abroad is said. */
+export function adLongLabel(key: DateKey): string {
+  const d = toAD(fromKey(key));
+  return `${AD_WEEKDAYS[d.getDay()]}, ${AD_MONTHS_LONG[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+/** "Jan 9": short form for chips. */
+export function adChipLabel(key: DateKey): string {
+  const d = toAD(fromKey(key));
+  return `${AD_MONTHS_LONG[d.getMonth()]} ${d.getDate()}`;
+}

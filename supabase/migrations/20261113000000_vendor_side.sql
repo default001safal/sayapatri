@@ -3,6 +3,7 @@
 -- their budget band and guest count. Never their phone number, and only for requests sent to a
 -- vendor the caller owns.
 
+drop function if exists public.my_requests();
 create or replace function public.my_requests()
 returns table (
   id uuid, vendor_id uuid, date_bs text, guests int, status public.request_status, source text,

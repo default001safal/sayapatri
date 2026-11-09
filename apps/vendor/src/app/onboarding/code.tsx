@@ -67,7 +67,7 @@ export default function CodeStep() {
 
   return (
     <OnboardingScreen
-      step={returning ? 1 : 3}
+      step={returning ? 1 : 4}
       eyebrow="कोड हाल्नुहोस्"
       title="Enter the code"
       lead={`We sent ${LENGTH} digits to ${to ?? 'your phone'}.`}

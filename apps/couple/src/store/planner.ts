@@ -3,6 +3,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { IconName } from '@/components/Icon';
 import type { CategoryId } from '@/data/vendors';
+import { celebrationsFor, newCelebrationId, type Celebration, type Plan } from '@/data/celebrations';
+import { countryByCode, type CelebrationKind } from '@/data/world';
 import { dateLabel, type DateKey } from '@/lib/bs-calendar';
 import { packageFrom, type MalaRequest, type MalaTurn } from '@/lib/mala';
 import { DEMO } from '@/lib/mode';
@@ -53,6 +55,8 @@ export type SavedMala = {
 
 export type Toast = { id: number; text: string; icon?: IconName; action?: { label: string; onPress: () => void } };
 
+export { celebrationsFor, newCelebrationId, type Celebration, type Plan } from '@/data/celebrations';
+
 export type Lang = 'en' | 'ne';
 export type NotifyKey = 'replies' | 'mala' | 'saait';
 
@@ -70,9 +74,19 @@ type PlannerState = {
   role: Role;
   brideName: string;
   groomName: string;
+  /** The home city in Nepal, for the wedding there. */
   city: string;
+  /** True when they live outside Nepal (prices in their money too, both clocks in chat). */
   abroad: boolean;
+  /** The country they live in, by name ("United States"), and its code and metro. */
   livesIn: string;
+  livesCountry: string;
+  livesCity: string;
+  plan: Plan;
+  /** Their celebrations, in the order they happen. Home switches between their places. */
+  celebrations: Celebration[];
+  /** The celebration Home, browsing and Mala are showing. Defaults to the first. */
+  activeCelebration?: string;
   /** The pandit's lagan dates, sorted. Every vendor's availability is shown against these. */
   laganDates: DateKey[];
   guests: number;
@@ -99,6 +113,14 @@ type PlannerState = {
   toast: Toast | null;
 
   update: (patch: Partial<Pick<PlannerState, 'role' | 'brideName' | 'groomName' | 'city' | 'abroad' | 'livesIn' | 'guests' | 'budget' | 'phone' | 'needs'>>) => void;
+  /** Nepal, abroad or both; rebuilds the celebrations, keeping what still fits. */
+  setPlan: (plan: Plan) => void;
+  /** Where they live: a country code (NP for Nepal) and a metro abroad. */
+  setLivesIn: (country: string, city?: string) => void;
+  updateCelebration: (id: string, patch: Partial<Omit<Celebration, 'id'>>) => void;
+  addCelebration: (kind: CelebrationKind) => void;
+  removeCelebration: (id: string) => void;
+  setActiveCelebration: (id: string) => void;
   toggleLaganDate: (key: DateKey) => void;
   toggleNeed: (id: CategoryId) => void;
   toggleShortlist: (vendorId: string) => void;
@@ -189,6 +211,14 @@ const DEMO_START: StartingPoint = {
   city: 'Kathmandu',
   abroad: true,
   livesIn: 'United States',
+  livesCountry: 'US',
+  livesCity: 'Dallas–Fort Worth',
+  plan: 'both',
+  celebrations: [
+    { id: 'demo-engagement', kind: 'engagement', country: 'US', city: 'Dallas–Fort Worth', dateKey: '2083-09-25', guests: 80 },
+    { id: 'demo-wedding', kind: 'wedding', country: 'NP', city: 'Kathmandu' },
+  ],
+  activeCelebration: 'demo-wedding',
   laganDates: ['2083-11-11', '2083-11-16', '2083-11-20'],
   guests: 300,
   budget: '20-35',
@@ -214,6 +244,11 @@ const BLANK_START: StartingPoint = {
   groomName: '',
   abroad: false,
   livesIn: '',
+  livesCountry: 'NP',
+  livesCity: '',
+  plan: 'nepal',
+  celebrations: [{ id: 'home-wedding', kind: 'wedding', country: 'NP', city: 'Kathmandu' }],
+  activeCelebration: undefined,
   laganDates: [],
   budget: 'unsure',
   needs: [],
@@ -248,7 +283,11 @@ export const usePlanner = create<PlannerState>()(
       /** The wedding as the database wants it. */
       const weddingFields = (): api.WeddingFields => {
         const w = get();
-        return { role: w.role, brideName: w.brideName, groomName: w.groomName, city: w.city, abroad: w.abroad, livesIn: w.livesIn, guests: w.guests, budget: w.budget, needs: w.needs, laganDates: w.laganDates };
+        return {
+          role: w.role, brideName: w.brideName, groomName: w.groomName, city: w.city, abroad: w.abroad, livesIn: w.livesIn,
+          livesCountry: w.livesCountry, livesCity: w.livesCity, plan: w.plan, celebrations: w.celebrations,
+          guests: w.guests, budget: w.budget, needs: w.needs, laganDates: w.laganDates,
+        };
       };
       /** Edits to a saved wedding are saved a moment later, so typing a name isn't a write per letter. */
       let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -256,7 +295,18 @@ export const usePlanner = create<PlannerState>()(
         const id = get().weddingId;
         if (DEMO || !id) return;
         clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => remote(() => api.saveWedding(weddingFields(), id)), 800);
+        saveTimer = setTimeout(
+          () =>
+            remote(() =>
+              api.saveWedding(weddingFields(), id, (ids) =>
+                set((s) => ({
+                  celebrations: s.celebrations.map((c) => (ids[c.id] ? { ...c, id: ids[c.id] } : c)),
+                  activeCelebration: s.activeCelebration && ids[s.activeCelebration] ? ids[s.activeCelebration] : s.activeCelebration,
+                })),
+              ),
+            ),
+          800,
+        );
       };
 
       return {
@@ -265,8 +315,49 @@ export const usePlanner = create<PlannerState>()(
 
   update: (patch) => {
     set(patch);
+    // The wedding at home follows the home city.
+    if (patch.city) set((s) => ({ celebrations: s.celebrations.map((c) => (c.country === 'NP' && !c.dateKey ? { ...c, city: patch.city! } : c)) }));
     saveWeddingSoon();
   },
+  setPlan: (plan) => {
+    const s = get();
+    const celebrations = celebrationsFor(plan, s.city, s.livesCountry, s.livesCity, s.celebrations);
+    const active = celebrations.find((c) => c.id === s.activeCelebration) ?? celebrations.find((c) => c.country === 'NP') ?? celebrations[0];
+    set({ plan, celebrations, activeCelebration: active?.id });
+    saveWeddingSoon();
+  },
+  setLivesIn: (country, city) => {
+    const c = countryByCode(country);
+    const livesCity = country === 'NP' ? '' : city ?? (c.metros.includes(get().livesCity) ? get().livesCity : c.metros[0] ?? '');
+    const s = get();
+    // Living in Nepal means there's nowhere "where we live" to have a wedding abroad.
+    const plan: Plan = country === 'NP' ? 'nepal' : s.plan;
+    const celebrations = celebrationsFor(plan, s.city, country, livesCity, s.celebrations.map((x) => (x.country !== 'NP' ? { ...x, country, city: livesCity } : x)));
+    set({ livesCountry: country, livesCity, livesIn: country === 'NP' ? '' : c.name, abroad: country !== 'NP', plan, celebrations });
+    saveWeddingSoon();
+  },
+  updateCelebration: (id, patch) => {
+    set((s) => ({ celebrations: s.celebrations.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
+    saveWeddingSoon();
+  },
+  addCelebration: (kind) => {
+    const s = get();
+    // Pre-wedding events go where the wedding is; a party goes where they live.
+    const home = s.celebrations.find((c) => c.kind === 'wedding') ?? s.celebrations[0];
+    const abroadPlace = kind === 'party' && s.livesCountry !== 'NP' ? { country: s.livesCountry, city: s.livesCity } : undefined;
+    const place = abroadPlace ?? { country: home?.country ?? 'NP', city: home?.city ?? s.city };
+    const c: Celebration = { id: newCelebrationId(), kind, ...place, guests: kind === 'reception' ? s.guests : Math.min(s.guests, 120) };
+    set({ celebrations: [...s.celebrations, c] });
+    saveWeddingSoon();
+  },
+  removeCelebration: (id) => {
+    const s = get();
+    if (s.celebrations.length <= 1) return;
+    const celebrations = s.celebrations.filter((c) => c.id !== id);
+    set({ celebrations, activeCelebration: s.activeCelebration === id ? celebrations[0]?.id : s.activeCelebration });
+    saveWeddingSoon();
+  },
+  setActiveCelebration: (id) => set({ activeCelebration: id }),
   toggleLaganDate: (key) => {
     set((s) => ({
       laganDates: s.laganDates.includes(key)
@@ -394,7 +485,22 @@ export const usePlanner = create<PlannerState>()(
     },
     {
       name: 'sayapatri-planner',
-      version: 1,
+      version: 2,
+      // Version 1 had one wedding in one city; give it a plan and a celebration.
+      migrate: (persisted, version) => {
+        const p = persisted as Partial<PlannerData>;
+        if (version < 2) {
+          const country = p.abroad ? 'US' : 'NP';
+          return {
+            ...p,
+            plan: 'nepal',
+            livesCountry: country,
+            livesCity: '',
+            celebrations: [{ id: newCelebrationId(), kind: 'wedding', country: 'NP', city: p.city ?? 'Kathmandu' }],
+          } as PlannerState;
+        }
+        return p as PlannerState;
+      },
       storage: createJSONStorage(() => localStorage),
       // Toasts and the open Mala conversation are for this session only.
       partialize: ({ toast, malaTurns, ...rest }) => rest,

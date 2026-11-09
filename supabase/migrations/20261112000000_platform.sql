@@ -404,4 +404,8 @@ revoke execute on function public.claim_notifications(int) from public, anon, au
 -- Only the Mala function needs this, with the service role; nobody should count someone else's runs.
 revoke execute on function public.mala_runs_today(uuid) from public, anon, authenticated;
 -- Revoking from PUBLIC isn't enough on Supabase, which grants anon execute directly.
-revoke execute on function public.mala_candidates(uuid, text, int) from anon;
+-- (A later migration replaces this function with a four-argument one; re-running is then a no-op.)
+do $$ begin
+  revoke execute on function public.mala_candidates(uuid, text, int) from anon;
+exception when undefined_function then null;
+end $$;

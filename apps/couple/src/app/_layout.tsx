@@ -69,6 +69,8 @@ export default function RootLayout() {
           <Stack.Protected guard={inApp}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="browse" />
+            <Stack.Screen name="categories" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
+            <Stack.Screen name="celebrations" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="search" options={{ animation: 'fade' }} />
             <Stack.Screen name="vendor/[id]" />
             <Stack.Screen name="gallery/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#14100D' } }} />

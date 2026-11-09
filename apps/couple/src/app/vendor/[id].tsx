@@ -12,10 +12,12 @@ import { Mark } from '@/components/Mark';
 import { RequestSheet } from '@/components/RequestSheet';
 import { NeEyebrow } from '@/components/ui';
 import { FilmBadge, galleryFor, HeartButton, VendorPhoto } from '@/components/vendors';
-import { AREA_NE, defaultPackage, getCategory, getPackage, getVendor, weddingsFor, type Availability, type Vendor } from '@/data/vendors';
+import { AREA_NE, defaultPackage, getCategory, getPackage, getVendor, vendorCurrency, weddingsFor, type Availability, type Vendor } from '@/data/vendors';
+import { countryByCode, money } from '@/data/world';
 import { availabilityFor } from '@/lib/availability';
-import { adShort, dateLabel, fromKey, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
-import { formatNpr, priceValue } from '@/lib/format';
+import { adChipLabel, adLongLabel, adShort, dateLabel, fromKey, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
+import { priceValue } from '@/lib/format';
+import { placeLine, priceForCouple, usePlace } from '@/lib/place';
 import { priceFor } from '@/lib/mala';
 import { goBack, goToTab } from '@/lib/navigation';
 import { usePlanner } from '@/store/planner';
@@ -35,9 +37,15 @@ const openChat = (id: string) => router.push({ pathname: '/chat/[id]', params: {
 /** Photo, then a rounded sheet: who they are, prices upfront, your lagan dates on lokta, and the request. */
 function VendorProfile({ vendor }: { vendor: Vendor }) {
   const insets = useSafeAreaInsets();
-  const { laganDates, guests, threads, booked, showToast } = usePlanner();
+  const { threads, booked, showToast } = usePlanner();
+  const place = usePlace();
+  const laganDates = place.dates;
+  const guests = place.celebration?.guests ?? usePlanner.getState().guests;
+  const cur = vendorCurrency(vendor);
+  const day = (k: DateKey) => (place.usesLagan ? dateLabel(k) : adChipLabel(k));
+  const abroadVendor = (vendor.country ?? 'NP') !== 'NP';
   const [requesting, setRequesting] = useState(false);
-  const [pkgId, setPkgId] = useState(defaultPackage(vendor)?.id);
+  const [pkgId, setPkgId] = useState(defaultPackage(vendor, place.celebration?.kind)?.id);
   const cat = getCategory(vendor.category);
   const firstFree = laganDates.find((k) => availabilityFor(vendor, k) === 'free');
   const thread = threads[vendor.id];
@@ -49,7 +57,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
 
   const share = async () => {
     try {
-      await Share.share({ message: `${vendor.name} on Sayapatri: verified ${cat.short.toLowerCase()} in ${vendor.area}, ${priceValue(vendor.prices[0])}.` });
+      await Share.share({ message: `${vendor.name} on Sayapatri: verified ${cat.short.toLowerCase()} in ${vendor.area}, ${vendor.prices[0] ? priceValue(vendor.prices[0], cur) : ''}.` });
     } catch {
       showToast({ text: 'Sharing isn’t available here. Try from your phone.', icon: 'information-circle' });
     }
@@ -72,12 +80,12 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
         </Pressable>
 
         <View style={styles.sheet}>
-          <NeEyebrow size={15}>{`${cat.ne} · ${AREA_NE[vendor.area] ?? vendor.area}`}</NeEyebrow>
+          <NeEyebrow size={15}>{abroadVendor ? `${cat.ne} · ${countryByCode(vendor.country).name}` : `${cat.ne} · ${AREA_NE[vendor.area] ?? vendor.area}`}</NeEyebrow>
           <AppText font="display" size={28} lineHeight={33} accessibilityRole="header" style={styles.name}>
             {vendor.name}
           </AppText>
           <AppText size={14} color={colors.muted}>
-            {[vendor.place ?? vendor.area, vendor.capacity ? `up to ${vendor.capacity} guests` : cat.label].join(' · ')}
+            {[vendor.place ?? placeLine(vendor.country ?? 'NP', vendor.area), vendor.capacity ? `up to ${vendor.capacity} guests` : cat.label].join(' · ')}
           </AppText>
 
           <View style={styles.badges}>
@@ -95,6 +103,10 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
                 </AppText>
               </View>
             ) : null}
+            {abroadVendor && vendor.languages?.includes('ne') ? <Badge text="Nepali-speaking" /> : null}
+            {vendor.reach === 'abroad' ? <Badge text={abroadVendor ? 'Travels to Nepal' : 'Travels abroad'} icon="airplane-01" gold /> : null}
+            {vendor.reach === 'country' ? <Badge text={`Anywhere in ${abroadVendor ? countryByCode(vendor.country).name : 'Nepal'}`} /> : null}
+            {vendor.shipsAbroad ? <Badge text="Ships abroad" icon="ship" gold /> : null}
           </View>
 
           {vendor.packages?.length ? (
@@ -122,7 +134,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
                             ) : null}
                           </View>
                           <AppText size={14} weight="semibold" color={colors.muted}>
-                            {`Rs ${x.price.toLocaleString('en-IN')}${x.unit === 'plate' ? ' / plate' : ''}`}
+                            {`${money(x.price, cur)}${x.unit === 'plate' ? ' / plate' : x.unit === 'piece' ? ' each' : ''}`}
                           </AppText>
                         </View>
                         <View style={[styles.radio, on && styles.radioOn]}>{on ? <Icon name="tick-02" size={13} color={colors.white} strokeWidth={2.8} /> : null}</View>
@@ -143,8 +155,8 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
                 <AppText size={14} color={colors.muted} style={styles.flex}>
                   {x0(vendor, guests)}
                 </AppText>
-                <AppText size={15} weight="bold">
-                  {`≈ ${formatNpr(estimate.amount)}`}
+                <AppText size={15} weight="bold" style={styles.estimateValue}>
+                  {`≈ ${priceForCouple(estimate.amount, vendor, place.homeCurrency)}`}
                 </AppText>
               </View>
             </>
@@ -156,7 +168,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
                   {price.label}
                 </AppText>
                 <AppText size={15} weight="bold">
-                  {priceValue(price)}
+                  {priceValue(price, cur)}
                 </AppText>
               </View>
             ))}
@@ -164,26 +176,32 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
               <AppText size={14} color={colors.muted} style={styles.flex}>
                 {vendor.category === 'venue' || vendor.category === 'catering' ? `For your ${guests} guests` : `For you · ${estimate.detail}`}
               </AppText>
-              <AppText size={15} weight="bold">
-                {`≈ ${formatNpr(estimate.amount)}`}
+              <AppText size={15} weight="bold" style={styles.estimateValue}>
+                {`≈ ${priceForCouple(estimate.amount, vendor, place.homeCurrency)}`}
               </AppText>
             </View>
           </View>
           )}
 
           <AppText font="display" size={19} lineHeight={24} accessibilityRole="header" style={styles.section}>
-            On your <NeWord>लगन</NeWord> dates
+            {place.usesLagan ? (
+              <>
+                On your <NeWord>लगन</NeWord> dates
+              </>
+            ) : (
+              `Your ${place.celebration ? place.title.split(' in ')[0].toLowerCase() : 'date'} in ${place.city}`
+            )}
           </AppText>
           {laganDates.length ? (
             <LoktaPaper style={styles.paper}>
               {laganDates.map((key, i) => (
-                <DateRow key={key} dateKey={key} status={availabilityFor(vendor, key)} first={i === 0} booked={bookedOn === key} />
+                <DateRow key={key} dateKey={key} status={availabilityFor(vendor, key)} first={i === 0} booked={bookedOn === key} ad={!place.usesLagan} />
               ))}
             </LoktaPaper>
           ) : (
-            <Pressable accessibilityRole="button" onPress={() => router.push('/lagan')} style={styles.addDates}>
+            <Pressable accessibilityRole="button" onPress={() => router.push(place.usesLagan ? '/lagan' : '/celebrations')} style={styles.addDates}>
               <AppText size={14} color={colors.muted} style={styles.flex}>
-                Add your lagan dates to see if they’re free.
+                {place.usesLagan ? 'Add your lagan dates to see if they’re free.' : 'Add the date to see if they’re free.'}
               </AppText>
               <Icon name="arrow-right-01" size={16} color={colors.muted} strokeWidth={2} />
             </Pressable>
@@ -209,11 +227,11 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
       <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
         <IconButton icon="bubble-chat" label={thread ? 'Open chat' : 'Message'} size={52} bordered strokeWidth={1.6} onPress={() => (thread ? openChat(vendor.id) : setRequesting(true))} />
         {bookedOn ? (
-          <PrimaryButton label={`Booked for ${dateLabel(bookedOn)}`} onPress={() => openChat(vendor.id)} style={[styles.flex, styles.green]} />
+          <PrimaryButton label={`Booked for ${day(bookedOn)}`} onPress={() => openChat(vendor.id)} style={[styles.flex, styles.green]} />
         ) : thread ? (
-          <PrimaryButton label={`Requested ${dateLabel(thread.dateKey)} · open chat`} onPress={() => openChat(vendor.id)} style={styles.flex} />
+          <PrimaryButton label={`Requested ${day(thread.dateKey)} · open chat`} onPress={() => openChat(vendor.id)} style={styles.flex} />
         ) : firstFree ? (
-          <PrimaryButton label={`Request ${getPackage(vendor, pkgId) ? `${getPackage(vendor, pkgId)!.name} · ` : ''}${dateLabel(firstFree)}`} onPress={() => setRequesting(true)} style={styles.flex} />
+          <PrimaryButton label={`Request ${getPackage(vendor, pkgId) ? `${getPackage(vendor, pkgId)!.name} · ` : ''}${day(firstFree)}`} onPress={() => setRequesting(true)} style={styles.flex} />
         ) : (
           <PrimaryButton label="Ask Mala for someone free" onPress={() => goToTab('/mala')} style={styles.flex} />
         )}
@@ -224,10 +242,44 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
   );
 }
 
+function Badge({ text, icon, gold }: { text: string; icon?: 'airplane-01' | 'ship'; gold?: boolean }) {
+  return (
+    <View style={[styles.badge, gold ? styles.badgeGold : styles.badgeLokta]}>
+      {icon ? <Icon name={icon} size={13} color={gold ? '#8A4B0F' : colors.ink} strokeWidth={1.8} /> : null}
+      <AppText size={12.5} lineHeight={16} weight="semibold" color={gold ? '#8A4B0F' : colors.ink}>
+        {text}
+      </AppText>
+    </View>
+  );
+}
+
 /** One lagan date on the paper: patro numeral with a tika, the English date, and whether they're free. */
-function DateRow({ dateKey, status, first, booked }: { dateKey: DateKey; status: Availability; first: boolean; booked: boolean }) {
+function DateRow({ dateKey, status, first, booked, ad }: { dateKey: DateKey; status: Availability; first: boolean; booked: boolean; ad?: boolean }) {
   const free = status === 'free';
   const label = booked ? 'Yours' : STATUS[status];
+  if (ad) {
+    // A date abroad is said the way it's written there; the BS date sits quietly beside it.
+    return (
+      <View accessible accessibilityLabel={`${adLongLabel(dateKey)}: ${label}`} style={[styles.dateRow, !first && styles.dateRule]}>
+        <View style={styles.flex}>
+          <AppText size={14.5} weight="semibold" color={colors.paperInk}>
+            {adLongLabel(dateKey)}
+          </AppText>
+          <AppText size={12.5} color={colors.paperMuted}>
+            {dateLabel(dateKey)}
+          </AppText>
+        </View>
+        <View style={[styles.status, (free || booked) && { backgroundColor: booked ? colors.green : colors.greenBg }]}>
+          {status !== 'pending' ? (
+            <Icon name={free || booked ? 'tick-02' : 'cancel-01'} size={12} color={booked ? colors.white : free ? colors.green : colors.paperMuted} strokeWidth={2.6} />
+          ) : null}
+          <AppText size={12.5} weight="bold" color={booked ? colors.white : free ? colors.green : colors.paperMuted}>
+            {label}
+          </AppText>
+        </View>
+      </View>
+    );
+  }
   return (
     <View accessible accessibilityLabel={`${dateLabel(dateKey)}, ${weekdayShort(dateKey)}: ${label}`} style={[styles.dateRow, !first && styles.dateRule]}>
       <View style={styles.numeral}>
@@ -294,6 +346,8 @@ const styles = StyleSheet.create({
   badge: { height: 28, paddingHorizontal: 10, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 5 },
   badgeGreen: { backgroundColor: colors.greenBg },
   badgeLokta: { backgroundColor: colors.lokta },
+  badgeGold: { backgroundColor: colors.tint },
+  estimateValue: { flexShrink: 1, textAlign: 'right' },
   pkgList: { gap: 10 },
   pkg: { padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, backgroundColor: colors.white, gap: 6 },
   pkgOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.lokta },

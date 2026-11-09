@@ -29,7 +29,7 @@ export default function SizeScreen() {
 
   return (
     <OnboardingScreen
-      step={4}
+      step={5}
       eyebrow="कति जना?"
       title="How big is the wedding?"
       lead="Rough numbers are fine. You can change them anytime."

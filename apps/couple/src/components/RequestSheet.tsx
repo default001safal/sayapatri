@@ -9,10 +9,11 @@ import { Tika } from '@/components/decor';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/sheet';
 import { VendorPhoto } from '@/components/vendors';
-import { fromLabel, getPackage, type Vendor } from '@/data/vendors';
+import { fromLabel, getPackage, type Vendor, vendorCurrency } from '@/data/vendors';
 import { availabilityFor } from '@/lib/availability';
-import { dateLabel, fromKey, toNepaliDigits, type DateKey } from '@/lib/bs-calendar';
-import { formatNpr } from '@/lib/format';
+import { dateLabel, fromKey, toNepaliDigits, type DateKey, adChipLabel, adLongLabel } from '@/lib/bs-calendar';
+import { formatMoney } from '@/lib/format';
+import { usePlace } from '@/lib/place';
 import { priceFor } from '@/lib/mala';
 import { firstReply } from '@/lib/replies';
 import { requestMessage, usePlanner } from '@/store/planner';
@@ -23,13 +24,17 @@ const STATUS = { free: 'Free', booked: 'Booked', pending: 'Ask' } as const;
 /** Ask one vendor about one of your lagan dates, with your guest count and a message they'll see first. */
 export function RequestSheet({ vendor, onClose, initialDate, initialPackage }: { vendor: Vendor; onClose: () => void; initialDate?: DateKey; initialPackage?: string }) {
   const p = usePlanner();
-  const first = initialDate ?? p.laganDates.find((k) => availabilityFor(vendor, k) === 'free') ?? p.laganDates[0];
+  const place = usePlace();
+  const dates = place.dates;
+  const say = (k: DateKey) => (place.usesLagan ? dateLabel(k) : adLongLabel(k));
+  const first = initialDate ?? dates.find((k) => availabilityFor(vendor, k) === 'free') ?? dates[0];
   const [date, setDate] = useState<DateKey | undefined>(first);
-  const [guests, setGuests] = useState(p.guests);
+  const [guests, setGuests] = useState(place.celebration?.guests ?? p.guests);
   const [pkgId, setPkgId] = useState<string | undefined>(getPackage(vendor, initialPackage)?.id);
   const pkg = getPackage(vendor, pkgId);
   const [message, setMessage] = useState<string | null>(null);
-  const text = message ?? (date ? `${requestMessage(dateLabel(date), guests)}${pkg ? ` We’re interested in your ${pkg.name} package.` : ''}` : '');
+  const where = place.abroad || place.celebration?.kind !== 'wedding' ? ` It’s our ${place.title.toLowerCase()}.` : '';
+  const text = message ?? (date ? `${requestMessage(say(date), guests)}${where}${pkg ? ` We’re interested in your ${pkg.name} package.` : ''}` : '');
 
   const send = () => {
     if (!date) return;
@@ -66,10 +71,16 @@ export function RequestSheet({ vendor, onClose, initialDate, initialPackage }: {
       </View>
 
       <AppText size={14} weight="semibold" style={styles.label}>
-        Which <NeWord>लगन</NeWord>?
+        {place.usesLagan ? (
+          <>
+            Which <NeWord>लगन</NeWord>?
+          </>
+        ) : (
+          'Your date'
+        )}
       </AppText>
       <View accessibilityRole="radiogroup" style={styles.dates}>
-        {p.laganDates.map((k) => {
+        {dates.map((k) => {
           const status = availabilityFor(vendor, k);
           const on = date === k;
           const booked = status === 'booked';
@@ -78,18 +89,18 @@ export function RequestSheet({ vendor, onClose, initialDate, initialPackage }: {
               key={k}
               accessibilityRole="radio"
               accessibilityState={{ checked: on, disabled: booked }}
-              accessibilityLabel={`${dateLabel(k)}, ${STATUS[status]}`}
+              accessibilityLabel={`${say(k)}, ${STATUS[status]}`}
               disabled={booked}
               onPress={() => setDate(k)}
               style={[styles.date, on && styles.dateOn, booked && styles.dateBooked]}>
               <View>
-                <AppText font="ne" weight="semibold" size={20} lineHeight={24} color={booked ? colors.muted : colors.ink}>
-                  {toNepaliDigits(fromKey(k).day)}
+                <AppText font={place.usesLagan ? 'ne' : undefined} weight="semibold" size={20} lineHeight={24} color={booked ? colors.muted : colors.ink}>
+                  {place.usesLagan ? toNepaliDigits(fromKey(k).day) : adChipLabel(k)}
                 </AppText>
                 {on ? <Tika size={5} style={styles.tika} /> : null}
               </View>
               <AppText size={11.5} lineHeight={14} weight={on ? 'bold' : 'medium'} color={booked ? colors.muted : colors.ink}>
-                {`${dateLabel(k)} · ${STATUS[status]}`}
+                {place.usesLagan ? `${dateLabel(k)} · ${STATUS[status]}` : STATUS[status]}
               </AppText>
             </Pressable>
           );
@@ -105,7 +116,7 @@ export function RequestSheet({ vendor, onClose, initialDate, initialPackage }: {
             {vendor.packages.map((x) => {
               const on = x.id === pkg?.id;
               return (
-                <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${x.name}, ${formatNpr(priceFor(vendor, guests, x.id).amount)}`} onPress={() => setPkgId(x.id)} style={[styles.pkg, on && styles.pkgOn]}>
+                <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${x.name}, ${formatMoney(priceFor(vendor, guests, x.id).amount, vendorCurrency(vendor))}`} onPress={() => setPkgId(x.id)} style={[styles.pkg, on && styles.pkgOn]}>
                   <View style={styles.pkgTop}>
                     <AppText size={14} weight="bold" numberOfLines={1} style={styles.flex}>
                       {x.name}
@@ -113,7 +124,7 @@ export function RequestSheet({ vendor, onClose, initialDate, initialPackage }: {
                     {on ? <Tika size={6} /> : null}
                   </View>
                   <AppText size={12.5} color={colors.muted}>
-                    {formatNpr(priceFor(vendor, guests, x.id).amount)}
+                    {formatMoney(priceFor(vendor, guests, x.id).amount, vendorCurrency(vendor))}
                   </AppText>
                 </Pressable>
               );

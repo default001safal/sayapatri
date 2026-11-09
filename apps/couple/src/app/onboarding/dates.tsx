@@ -19,7 +19,7 @@ export default function DatesScreen() {
 
   return (
     <OnboardingScreen
-      step={3}
+      step={4}
       eyebrow="लगन कहिले?"
       title="When is the lagan?"
       lead={

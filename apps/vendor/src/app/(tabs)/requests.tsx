@@ -8,7 +8,7 @@ import { SearchBox } from '@/components/fields';
 import { Mark } from '@/components/Mark';
 import { RequestRow } from '@/components/requests';
 import { LoktaGroup, TabTitle, TikaChip } from '@/components/ui';
-import { adShort, dateLabel, fromKey, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
+import { adChipLabel, adShort, dateLabel, fromKey, toAD, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
 import { coupleName, packageFor, useBusiness, type CoupleRequest, type RequestStatus } from '@/store/business';
 import { colors, layout } from '@/theme/tokens';
@@ -23,7 +23,8 @@ const FILTERS: { id: Filter; label: string; statuses: RequestStatus[] }[] = [
 
 /** Every couple's request, filtered by where it stands and grouped by the date they asked for. */
 export default function RequestsScreen() {
-  const { requests, calendar, packages } = useBusiness();
+  const { requests, calendar, packages, country } = useBusiness();
+  const ad = country !== 'NP';
   const [filter, setFilter] = useState<Filter>('open');
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
@@ -31,7 +32,7 @@ export default function RequestsScreen() {
 
   const groups = useMemo(() => {
     const statuses = FILTERS.find((f) => f.id === filter)!.statuses;
-    const list = requests.filter((r) => (q ? coupleName(r.couple).toLowerCase().includes(q) || dateLabel(r.dateKey).toLowerCase().includes(q) : statuses.includes(r.status)));
+    const list = requests.filter((r) => (q ? coupleName(r.couple).toLowerCase().includes(q) || dateLabel(r.dateKey).toLowerCase().includes(q) || adChipLabel(r.dateKey).toLowerCase().includes(q) : statuses.includes(r.status)));
     const by = new Map<DateKey, CoupleRequest[]>();
     [...list].sort((a, b) => a.dateKey.localeCompare(b.dateKey)).forEach((r) => by.set(r.dateKey, [...(by.get(r.dateKey) ?? []), r]));
     return [...by.entries()];
@@ -64,9 +65,9 @@ export default function RequestsScreen() {
             return (
               <LoktaGroup
                 key={key}
-                numeral={toNepaliDigits(d.day)}
-                title={dateLabel(key)}
-                sub={`${weekdayShort(key)} · ${adShort(key)} · ${state}${list.length > 1 ? ` · ${list.length} couples` : ''}`}
+                numeral={ad ? String(toAD(d).getDate()) : toNepaliDigits(d.day)}
+                title={ad ? adChipLabel(key) : dateLabel(key)}
+                sub={`${weekdayShort(key)} · ${ad ? dateLabel(key) : adShort(key)} · ${state}${list.length > 1 ? ` · ${list.length} couples` : ''}`}
                 style={styles.group}>
                 {list.map((r, i) => (
                   <RequestRow key={r.id} r={r} first={i === 0} showDate={false} packageName={r.packageId ? packageFor(packages, r.packageId)?.name : undefined} />

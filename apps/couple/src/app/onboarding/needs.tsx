@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
 import { OnboardingScreen } from '@/components/onboarding';
-import { CATEGORIES } from '@/data/vendors';
+import { Chip } from '@/components/buttons';
+import { CATEGORIES, ESSENTIALS } from '@/data/vendors';
 import { usePlanner } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
 
@@ -14,7 +15,7 @@ export default function NeedsScreen() {
   const toggleNeed = usePlanner((s) => s.toggleNeed);
   return (
     <OnboardingScreen
-      step={5}
+      step={6}
       eyebrow="के-के चाहिन्छ?"
       title="What do you still need?"
       lead={
@@ -29,7 +30,7 @@ export default function NeedsScreen() {
       cta={needs.length ? `Continue with ${needs.length}` : 'Continue'}
       onNext={() => router.push('/onboarding/phone')}>
       <View accessibilityLabel="Categories you need" style={styles.grid}>
-        {CATEGORIES.map((c) => {
+        {CATEGORIES.filter((c) => ESSENTIALS.includes(c.id)).map((c) => {
           const on = needs.includes(c.id);
           return (
             <Pressable
@@ -55,6 +56,14 @@ export default function NeedsScreen() {
             </Pressable>
           );
         })}
+      </View>
+      <AppText size={14} weight="bold" style={styles.moreLabel}>
+        And the rest
+      </AppText>
+      <View accessibilityLabel="More you might need" style={styles.more}>
+        {CATEGORIES.filter((c) => !ESSENTIALS.includes(c.id)).map((c) => (
+          <Chip key={c.id} label={c.label} selected={needs.includes(c.id)} height={38} size={14} onPress={() => toggleNeed(c.id)} />
+        ))}
       </View>
       <View style={styles.note}>
         <Icon name="information-circle" size={17} color={colors.muted} strokeWidth={1.6} style={styles.noteIcon} />
@@ -86,5 +95,7 @@ const styles = StyleSheet.create({
   check: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.sindoor, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.lineStrong },
   note: { marginTop: 14, flexDirection: 'row', gap: 8 },
+  moreLabel: { marginTop: 22 },
+  more: { marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   noteIcon: { marginTop: 1 },
 });

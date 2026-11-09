@@ -11,14 +11,14 @@ import { BackHeader, TikaChip } from '@/components/ui';
 import { VendorRow } from '@/components/vendors';
 import { AREAS, CATEGORIES, getCategory, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
 import { availabilityFor, freeCount } from '@/lib/availability';
-import { dateLabel, datesSentence, type DateKey } from '@/lib/bs-calendar';
+import { adChipLabel, dateLabel, datesSentence, type DateKey } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
 import { bestDate } from '@/lib/mala';
 import { goToTab } from '@/lib/navigation';
-import { usePlanner } from '@/store/planner';
+import { servingPlace, shippingTo, usePlace } from '@/lib/place';
 import { colors, layout } from '@/theme/tokens';
 
-type Params = { category?: string; list?: 'free' };
+type Params = { category?: string; list?: 'free' | 'ships' };
 
 type Guests = 'u300' | '300' | '600';
 type Plate = 'u1500' | '1500' | '2500';
@@ -62,10 +62,15 @@ const toggleIn = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter(
 
 /** A category, or everyone free on your dates, as list rows with quick filters and a full filter sheet. */
 export default function BrowseScreen() {
-  const VENDORS = useVendors();
+  const ALL = useVendors();
   const { category, list } = useLocalSearchParams<Params>();
-  const laganDates = usePlanner((s) => s.laganDates);
-  const city = usePlanner((s) => s.city);
+  const place = usePlace();
+  const laganDates = place.dates;
+  const city = place.city;
+  // Vendors who work this celebration's place; abroad, also those who post their work there.
+  const shipped = place.abroad ? shippingTo(ALL, place) : [];
+  const VENDORS = list === 'ships' ? shipped : [...servingPlace(ALL, place), ...shipped];
+  const label = (k: DateKey) => (place.usesLagan ? dateLabel(k) : adChipLabel(k));
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [sheet, setSheet] = useState(false);
 
@@ -82,9 +87,13 @@ export default function BrowseScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.head}>
         <BackHeader
-          ne={cat ? cat.ne : 'तपाईंको लगनमा खाली'}
-          title={cat ? cat.label : 'Free on your dates'}
-          sub={`${base.length} verified${laganDates.length ? ` · checked for ${datesSentence(laganDates)}` : ''}`}
+          ne={cat ? cat.ne : list === 'ships' ? 'घरबाट' : 'तपाईंको लगनमा खाली'}
+          title={cat ? cat.label : list === 'ships' ? 'From home, sent to you' : 'Free on your dates'}
+          sub={
+            list === 'ships'
+              ? `${base.length} verified · made in Nepal, posted to ${city}`
+              : `${base.length} verified${place.abroad ? ` · around ${city}` : ''}${laganDates.length ? ` · checked for ${place.usesLagan ? datesSentence(laganDates) : label(laganDates[0])}` : ''}`
+          }
           right={
             <IconButton icon="sliders-horizontal" label={`Filters${activeCount(filters) ? `, ${activeCount(filters)} on` : ''}`} strokeWidth={1.6} onPress={() => setSheet(true)} style={styles.filterBtn} />
           }
@@ -95,13 +104,15 @@ export default function BrowseScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
         {list === 'free'
           ? laganDates.map((k) => (
-              <TikaChip key={k} label={dateLabel(k)} on={filters.date === k} onPress={() => setFilters((f) => ({ ...f, date: f.date === k ? null : k }))} />
+              <TikaChip key={k} label={label(k)} on={filters.date === k} onPress={() => setFilters((f) => ({ ...f, date: f.date === k ? null : k }))} />
             ))
           : best ? (
-              <TikaChip label={`Free on ${dateLabel(best)}`} on={filters.date === best} onPress={() => setFilters((f) => ({ ...f, date: f.date === best ? null : best }))} />
+              <TikaChip label={`Free on ${label(best)}`} on={filters.date === best} onPress={() => setFilters((f) => ({ ...f, date: f.date === best ? null : best }))} />
             ) : null}
         {sized ? <TikaChip label="300+ guests" on={filters.guests === '300'} onPress={() => setFilters((f) => ({ ...f, guests: f.guests === '300' ? null : '300' }))} /> : null}
-        <TikaChip label={area} on={filters.areas.includes(area)} onPress={() => setFilters((f) => ({ ...f, areas: toggleIn(f.areas, area) }))} />
+        {place.abroad ? null : (
+          <TikaChip label={area} on={filters.areas.includes(area)} onPress={() => setFilters((f) => ({ ...f, areas: toggleIn(f.areas, area) }))} />
+        )}
       </ScrollView>
 
       <FlatList
@@ -166,7 +177,8 @@ function FiltersSheet({
   onClose: () => void;
   onApply: (f: Filters) => void;
 }) {
-  const laganDates = usePlanner((s) => s.laganDates);
+  const place = usePlace();
+  const laganDates = place.dates;
   const [f, setF] = useState(initial);
   const n = base.filter((v) => matches(v, f, laganDates)).length;
   const chip = (label: string, on: boolean, onPress: () => void) => <Chip key={label} label={label} selected={on} height={38} size={14} onPress={onPress} />;
@@ -185,7 +197,7 @@ function FiltersSheet({
       }>
       <SheetLabel>Free on</SheetLabel>
       <View style={styles.wrap}>
-        {laganDates.map((k) => chip(dateLabel(k), f.date === k, () => setF({ ...f, date: f.date === k ? null : k })))}
+        {laganDates.map((k) => chip(place.usesLagan ? dateLabel(k) : adChipLabel(k), f.date === k, () => setF({ ...f, date: f.date === k ? null : k })))}
         {chip('Any of my dates', f.date === 'any', () => setF({ ...f, date: f.date === 'any' ? null : 'any' }))}
       </View>
       {sized ? (

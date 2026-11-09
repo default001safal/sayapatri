@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Icon, type IconName } from '@/components/Icon';
-import { dateLabel } from '@/lib/bs-calendar';
-import { coupleName, type CoupleRequest, type DayState, type RequestStatus } from '@/store/business';
+import { kindLabel, type CelebrationKind } from '@/data/world';
+import { coupleName, sayDay, useBusiness, usesAD, type CoupleRequest, type DayState, type RequestStatus } from '@/store/business';
 import { colors } from '@/theme/tokens';
 
 /** The couple’s initials in one marigold-tint circle: "P B", one in marigold, one in sindoor. */
@@ -62,7 +62,10 @@ function Pill({ label, bg, fg, icon }: { label: string; bg: string; fg: string; 
 /** One couple's request in a list: who, the date and guests, the last message. */
 export function RequestRow({ r, first, showDate = true, packageName }: { r: CoupleRequest; first?: boolean; showDate?: boolean; packageName?: string }) {
   const last = r.messages[r.messages.length - 1];
-  const meta = [showDate ? dateLabel(r.dateKey) : null, `${r.guests} guests`, packageName ? `${packageName} package` : null, r.source ? `via ${r.source}` : r.livesIn ? `planning from ${r.livesIn}` : r.budget]
+  const country = useBusiness((s) => s.country);
+  const c = r.celebration;
+  const what = c && c.kind !== 'wedding' ? `${kindLabel(c.kind as CelebrationKind)} in ${c.city}` : null;
+  const meta = [showDate ? sayDay(r.dateKey, usesAD(country, r)) : null, what, `${r.guests} guests`, packageName ? `${packageName} package` : null, r.source ? `via ${r.source}` : r.livesIn ? `planning from ${r.livesIn}` : r.budget]
     .filter(Boolean)
     .join(' · ');
   return (

@@ -34,7 +34,7 @@ export default function PhoneStep() {
 
   return (
     <OnboardingScreen
-      step={returning ? 1 : 3}
+      step={returning ? 1 : 4}
       eyebrow={returning ? 'फेरि स्वागत छ' : 'तपाईंको नम्बर'}
       title={returning ? 'Welcome back' : 'Where should requests go?'}
       lead={returning ? 'Enter the number you signed up with. We’ll text you a code.' : 'We’ll text you a code to sign in, and tell you here when a couple asks for your date.'}

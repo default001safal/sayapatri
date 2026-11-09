@@ -8,9 +8,9 @@ import { Icon } from '@/components/Icon';
 import { MalaMark } from '@/components/MalaMark';
 import { Sheet } from '@/components/sheet';
 import { VendorPhoto } from '@/components/vendors';
-import { getCategory } from '@/data/vendors';
+import { getCategory, vendorCurrency } from '@/data/vendors';
 import { dateLabel } from '@/lib/bs-calendar';
-import { formatNpr, groupLakh } from '@/lib/format';
+import { formatMoney } from '@/lib/format';
 import { priceFor, swapOptions, type MalaPackage } from '@/lib/mala';
 import { colors, radius } from '@/theme/tokens';
 
@@ -61,7 +61,7 @@ export function SwapSheet({ pkg, vendorId, guests, city, onClose, onPick }: { pk
               key={v.id}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={`${v.name}, ${formatNpr(amount)}`}
+              accessibilityLabel={`${v.name}, ${formatMoney(amount, vendorCurrency(v))}`}
               onPress={() => setPick(v.id)}
               style={[styles.option, on && styles.optionOn]}>
               <VendorPhoto vendor={v} height={56} rounded={12} style={styles.thumb} />
@@ -73,10 +73,10 @@ export function SwapSheet({ pkg, vendorId, guests, city, onClose, onPick }: { pk
                   {v.id === vendorId ? `${v.area} · in your mala now` : `${v.area}${v.capacity ? ` · up to ${v.capacity} guests` : ` · ${getCategory(v.category).short}`}`}
                 </AppText>
                 <AppText size={13.5} weight="bold">
-                  {formatNpr(amount)}
-                  {delta ? (
+                  {formatMoney(amount, vendorCurrency(v))}
+                  {delta && vendorCurrency(v) === vendorCurrency(current) ? (
                     <AppText size={13.5} weight="bold" color={delta < 0 ? colors.green : colors.sindoor}>
-                      {`  ${delta < 0 ? '−' : '+'} Rs ${groupLakh(Math.abs(delta))}`}
+                      {`  ${delta < 0 ? '−' : '+'} ${formatMoney(Math.abs(delta), vendorCurrency(v))}`}
                     </AppText>
                   ) : null}
                 </AppText>

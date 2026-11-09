@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { CATEGORIES, getCategory, useVendors, type CategoryId, type Vendor } fro
 import { availabilityFor, freeCount } from '@/lib/availability';
 import { dateLabel, fromKey, toNepaliDigits, type DateKey } from '@/lib/bs-calendar';
 import { goBack, goToTab } from '@/lib/navigation';
+import { servingPlace, shippingTo, usePlace } from '@/lib/place';
 import { usePlanner } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
 
@@ -26,7 +27,26 @@ const ALSO: Record<CategoryId, string> = {
   catering: 'catering caterer food bhoj feast',
   decor: 'decor decoration flowers mandap',
   pandit: 'pandit priest puja',
-  band: 'band panche baja music',
+  band: 'band panche baja naumati dhime',
+  planner: 'planner coordinator organiser organizer',
+  astrologer: 'astrologer jyotish kundali chinna saait lagan',
+  mandap: 'mandap tent pandal canopy',
+  flowers: 'flowers florist garland mala phool',
+  bridal_wear: 'bridal wear lehenga saree sari gown choli',
+  groom_wear: 'groom daura suruwal suit sherwani topi dhaka',
+  jewellery: 'jewellery jewelry gold tilahari pote ring necklace',
+  cards: 'cards card invitation nimto printing print',
+  video_invites: 'video invite invites e-card digital',
+  gifts: 'gifts gift koseli favours favors hamper',
+  dj: 'dj sound speakers lights lighting',
+  singers: 'singer singers live music dohori ghazal band',
+  choreography: 'choreographer choreography sangeet dance dancers',
+  emcee: 'emcee mc host anchor presenter',
+  sweets: 'cake cakes mithai sweets dessert sel roti',
+  photo_booth: 'photo booth photobooth',
+  transport: 'car cars doli horse transport limo',
+  stays: 'stay stays rooms homestay accommodation guests hotel',
+  reels: 'reels reel tiktok creator content',
 };
 
 function search(vendors: Vendor[], query: string): Vendor[] {
@@ -34,7 +54,7 @@ function search(vendors: Vendor[], query: string): Vendor[] {
   if (!words.length) return [];
   return vendors.filter((v) => {
     const c = getCategory(v.category);
-    const hay = `${v.name} ${c.label} ${c.ne} ${v.area} ${v.kind ?? ''} ${ALSO[v.category]}`.toLowerCase();
+    const hay = `${v.name} ${c.label} ${c.ne} ${v.area} ${v.place ?? ''} ${v.kind ?? ''} ${ALSO[v.category]}`.toLowerCase();
     // "photographers" should find "photographer": match on the first five letters of each word.
     return words.every((w) => hay.includes(w.slice(0, 5)));
   });
@@ -42,9 +62,12 @@ function search(vendors: Vendor[], query: string): Vendor[] {
 
 /** Search across every vendor, grouped by category, with your lagan dates one tap away. */
 export default function SearchScreen() {
-  const vendors = useVendors();
+  const all = useVendors();
+  const place = usePlace();
+  // Who works this celebration's place, plus anyone who posts their work there.
+  const vendors = useMemo(() => [...servingPlace(all, place), ...(place.abroad ? shippingTo(all, place) : [])], [all, place]);
   const params = useLocalSearchParams<{ q?: string }>();
-  const laganDates = usePlanner((s) => s.laganDates);
+  const laganDates = place.dates;
   const setMalaDraft = usePlanner((s) => s.setMalaDraft);
   const [query, setQuery] = useState(params.q ?? '');
   const [date, setDate] = useState<DateKey | null>(null);

@@ -16,6 +16,7 @@ import { freeCount } from '@/lib/availability';
 import { dateLabel } from '@/lib/bs-calendar';
 import { formatNpr } from '@/lib/format';
 import { buildPackage, readPrompt } from '@/lib/mala';
+import { servingPlace, usePlace } from '@/lib/place';
 import { completeOnboarding } from '@/data/sync';
 import { greetName, usePlanner } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
@@ -27,7 +28,10 @@ export default function ReadyScreen() {
   const insets = useSafeAreaInsets();
   const width = useColumnWidth();
   const planner = usePlanner();
-  const { laganDates, needs, guests, setMalaTurns, rememberMala } = planner;
+  const { needs, setMalaTurns, rememberMala } = planner;
+  const place = usePlace();
+  const laganDates = place.dates;
+  const guests = place.celebration?.guests ?? planner.guests;
   const [saving, setSaving] = useState(false);
   /** Saves the wedding (outside demo mode), then opens the app at `to`. */
   const finish = async (to: '/mala' | '/') => {
@@ -38,8 +42,8 @@ export default function ReadyScreen() {
     if (ok) router.replace(to);
   };
   const VENDORS = useVendors();
-  const free = VENDORS.filter((v) => freeCount(v, laganDates) > 0).length;
-  const request = { ...readPrompt('', laganDates, needs), title: 'Your first mala' };
+  const free = servingPlace(VENDORS, place).filter((v) => freeCount(v, laganDates) > 0).length;
+  const request = { ...readPrompt('', laganDates, needs, { celebrationId: place.celebration?.id, place: { country: place.country, city: place.city } }), title: 'Your first mala' };
   const pkg = buildPackage(request, guests);
   const shown = pkg.items.slice(0, 3);
   const more = pkg.items.length - shown.length;

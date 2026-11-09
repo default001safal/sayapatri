@@ -6,7 +6,7 @@ import { IconButton } from '@/components/buttons';
 import { Icon } from '@/components/Icon';
 import { Cover, PackageCard, unitLabel } from '@/components/listing';
 import { getCategory } from '@/data/categories';
-import { formatNpr } from '@/lib/format';
+import { money } from '@/data/world';
 import { goBack } from '@/lib/navigation';
 import { fromLabel, packageTotal, useBusiness } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
@@ -52,7 +52,7 @@ export default function PreviewScreen() {
             )}
             <View style={[styles.badge, { backgroundColor: colors.lokta }]}>
               <AppText size={12.5} weight="bold">
-                {fromLabel(b.packages, b.prices)}
+                {fromLabel(b.packages, b.prices, b.currency)}
               </AppText>
             </View>
           </View>
@@ -70,7 +70,7 @@ export default function PreviewScreen() {
               </AppText>
               <View style={styles.list}>
                 {b.packages.map((p) => (
-                  <PackageCard key={p.id} pkg={p} estimate={p.unit === 'plate' ? `About ${formatNpr(packageTotal(p, guests))} for ${guests} guests` : undefined} />
+                  <PackageCard key={p.id} pkg={p} estimate={p.unit !== 'event' ? `About ${money(packageTotal(p, guests), b.currency)} for ${guests} guests` : undefined} />
                 ))}
               </View>
             </>
@@ -94,7 +94,7 @@ export default function PreviewScreen() {
                         </AppText>
                       ) : null}
                     </View>
-                    <AppText size={15} weight="bold">{`${formatNpr(p.amount)}`}</AppText>
+                    <AppText size={15} weight="bold">{money(p.amount, b.currency)}</AppText>
                     <AppText size={12} color={colors.muted}>
                       {unitLabel(p.unit)}
                     </AppText>

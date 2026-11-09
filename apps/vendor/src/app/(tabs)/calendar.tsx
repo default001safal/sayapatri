@@ -8,10 +8,10 @@ import { Segmented } from '@/components/controls';
 import { RequestRow } from '@/components/requests';
 import { DateNumeral, TabTitle } from '@/components/ui';
 import { CalendarKey, VendorCalendar } from '@/components/VendorCalendar';
-import { adShort, dateLabel, fromKey, todayBs, toKey, toNepaliDigits, weekdayLong, type DateKey } from '@/lib/bs-calendar';
+import { adLongLabel, adShort, dateLabel, fromKey, toAD, todayBs, toKey, toNepaliDigits, weekdayLong, type DateKey } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
 import { saaitDays } from '@/lib/saait';
-import { isClosed, packageFor, useBusiness, type DayState } from '@/store/business';
+import { isClosed, packageFor, sayDay, useBusiness, type DayState } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
 const STATES: { value: DayState; label: string }[] = [
@@ -31,7 +31,9 @@ const SAID: Record<DayState, string> = {
 /** Your patro: tap a day to see who asked for it and set it free, held, booked or closed. */
 export default function CalendarScreen() {
   const { day } = useLocalSearchParams<{ day?: string }>();
-  const { calendar, requests, packages, setDay, showToast } = useBusiness();
+  const { calendar, requests, packages, setDay, showToast, country } = useBusiness();
+  // A vendor abroad works in Gregorian months; the days underneath are the same.
+  const ad = country !== 'NP';
 
   const asked = useMemo(() => {
     const m: Record<DateKey, number> = {};
@@ -48,17 +50,21 @@ export default function CalendarScreen() {
     return Object.keys(asked).filter((k) => k >= today).sort()[0] ?? today;
   }, [day, asked]);
   const [selected, setSelected] = useState<DateKey>(start);
-  const [view, setView] = useState(() => {
-    const d = fromKey(start);
+  const monthOf = (key: DateKey) => {
+    if (ad) {
+      const g = toAD(fromKey(key));
+      return { year: g.getFullYear(), month: g.getMonth() + 1 };
+    }
+    const d = fromKey(key);
     return { year: d.year, month: d.month };
-  });
+  };
+  const [view, setView] = useState(() => monthOf(start));
   // A new day passed in (from Today's season strip) moves the calendar to it.
   const [shown, setShown] = useState(day);
   if (day && day !== shown) {
     setShown(day);
     setSelected(day);
-    const d = fromKey(day);
-    setView({ year: d.year, month: d.month });
+    setView(monthOf(day));
   }
 
   const sel = fromKey(selected);
@@ -71,15 +77,15 @@ export default function CalendarScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <TabTitle title="Calendar" ne="पात्रो" />
         <View style={styles.box}>
-          <VendorCalendar view={view} onView={setView} states={calendar} requests={asked} selected={selected} onSelect={setSelected} />
+          <VendorCalendar ad={ad} view={view} onView={setView} states={calendar} requests={asked} selected={selected} onSelect={setSelected} />
           <CalendarKey />
         </View>
 
-        <View style={styles.dayCard} accessibilityLabel={dateLabel(selected)}>
+        <View style={styles.dayCard} accessibilityLabel={sayDay(selected, ad)}>
           <View style={styles.dayHead}>
-            <DateNumeral size={26}>{toNepaliDigits(sel.day)}</DateNumeral>
+            <DateNumeral size={26}>{ad ? String(toAD(sel).getDate()) : toNepaliDigits(sel.day)}</DateNumeral>
             <View style={styles.flex}>
-              <AppText size={15} weight="bold">{`${dateLabel(selected)} · ${weekdayLong(selected).slice(0, 3)}, ${adShort(selected)}`}</AppText>
+              <AppText size={15} weight="bold">{ad ? `${adLongLabel(selected)} · ${dateLabel(selected)}` : `${dateLabel(selected)} · ${weekdayLong(selected).slice(0, 3)}, ${adShort(selected)}`}</AppText>
               <AppText size={12.5} color={colors.muted}>
                 {[saait ? 'Saait' : 'Not a saait day', forDay.length ? `${forDay.length} ${plural(forDay.length, 'couple')} asked` : 'No requests'].join(' · ')}
               </AppText>
@@ -91,7 +97,7 @@ export default function CalendarScreen() {
             onChange={(next) => {
               if (next === state) return;
               setDay(selected, next);
-              showToast({ text: `${dateLabel(selected)} ${SAID[next]}`, icon: next === 'closed' ? 'calendar-remove-01' : 'calendar-03' });
+              showToast({ text: `${sayDay(selected, ad)} ${SAID[next]}`, icon: next === 'closed' ? 'calendar-remove-01' : 'calendar-03' });
             }}
             style={styles.segmented}
           />

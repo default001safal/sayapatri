@@ -6,8 +6,9 @@ import Svg, { Path, SvgXml } from 'react-native-svg';
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
 import { fromLabel, getCategory, type Availability, type PhotoKey, type Vendor } from '@/data/vendors';
+import { usePlace } from '@/lib/place';
 import { availabilityFor, availabilitySentence } from '@/lib/availability';
-import { fromKey, type DateKey } from '@/lib/bs-calendar';
+import { fromKey, type DateKey, adChipLabel } from '@/lib/bs-calendar';
 import { DEMO } from '@/lib/mode';
 import { usePlanner } from '@/store/planner';
 import { PHOTO_BOKEH, PHOTO_COURTYARD, PHOTO_HALL, PHOTO_LAKE, PHOTO_LAWN, PHOTO_PALACE, PHOTO_STUDIO } from '@/theme/art';
@@ -121,8 +122,8 @@ export function HeartIcon({ on, size = 18, color = colors.ink }: { on: boolean; 
 }
 
 /** One lagan date against a vendor: green with a tick when free, struck through when booked. */
-export function DatePill({ dateKey, status }: { dateKey: DateKey; status: Availability }) {
-  const day = fromKey(dateKey).day;
+export function DatePill({ dateKey, status, ad }: { dateKey: DateKey; status: Availability; ad?: boolean }) {
+  const day = ad ? adChipLabel(dateKey) : fromKey(dateKey).day;
   const free = status === 'free';
   return (
     <View style={[styles.pill, { backgroundColor: free ? colors.greenBg : colors.bookedBg }]}>
@@ -146,16 +147,18 @@ export function DatePill({ dateKey, status }: { dateKey: DateKey; status: Availa
 }
 
 export function DatePills({ vendor, dates }: { vendor: Vendor; dates: DateKey[] }) {
+  // A celebration abroad has one date of its own, said the way it's written there ("Jan 9").
+  const ad = !usePlace().usesLagan;
   return (
     <View style={styles.pills} accessible accessibilityLabel={availabilitySentence(vendor, dates)}>
       {dates.map((k) => (
-        <DatePill key={k} dateKey={k} status={availabilityFor(vendor, k)} />
+        <DatePill key={k} dateKey={k} status={availabilityFor(vendor, k)} ad={ad} />
       ))}
     </View>
   );
 }
 
-const meta = (v: Vendor) => `${getCategory(v.category).short} · ${v.area}`;
+const meta = (v: Vendor) => `${getCategory(v.category).short} · ${v.area}${v.shipsAbroad ? ' · ships abroad' : v.reach === 'abroad' && v.country ? ' · travels to Nepal' : ''}`;
 
 /** Home carousel card: photo, verified, name, price upfront, and each lagan date. */
 export function VendorCard({ vendor, dates, width = 236 }: { vendor: Vendor; dates: DateKey[]; width?: number }) {

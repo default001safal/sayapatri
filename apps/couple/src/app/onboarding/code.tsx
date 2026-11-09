@@ -44,7 +44,7 @@ export default function CodeScreen() {
 
   return (
     <OnboardingScreen
-      step={6}
+      step={7}
       eyebrow="कोड हाल्नुहोस्"
       title="Enter the code"
       lead={`We sent ${LENGTH} digits to ${to ?? 'your phone'}.`}

@@ -13,7 +13,7 @@ import { registerForPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { useBusiness } from '@/store/business';
 
-type SessionState = { status: 'loading' | 'signedOut' | 'signedIn'; userId?: string };
+type SessionState = { status: 'loading' | 'signedOut' | 'signedIn'; userId?: string; role?: string };
 
 /** Whether anyone is signed in. Demo mode is always "signed in". */
 export const useSession = create<SessionState>(() => ({ status: DEMO ? 'signedIn' : 'loading' }));
@@ -132,13 +132,22 @@ function onSession(session: Session | null) {
   if (!session) {
     channel?.unsubscribe();
     channel = undefined;
-    useSession.setState({ status: 'signedOut', userId: undefined });
+    useSession.setState({ status: 'signedOut', userId: undefined, role: undefined });
     // A session that ended (signed out elsewhere, or expired) takes this business with it.
     if (useBusiness.getState().vendorId) useBusiness.getState().signOut();
     return;
   }
-  useSession.setState({ status: 'signedIn', userId: session.user.id });
-  if (before.userId !== session.user.id) loadEverything();
+  if (before.userId === session.user.id) {
+    useSession.setState({ status: 'signedIn' });
+    return;
+  }
+  // The role decides whether the review screen is offered; wait for it before showing the app.
+  api.myRole(session.user.id)
+    .catch(() => undefined)
+    .then((role) => {
+      useSession.setState({ status: 'signedIn', userId: session.user.id, role: role ?? undefined });
+      loadEverything();
+    });
 }
 
 /** Start watching the session. Call once, from the root layout; returns the way to stop. */

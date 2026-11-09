@@ -37,6 +37,12 @@ export default function RootLayout() {
   const session = useSession((s) => s.status);
   // Outside demo mode the app is only for a signed-in vendor whose business is saved.
   const inApp = onboarded && (DEMO || session === 'signedIn');
+  // The review team signs in here too. An admin with no business of their own sees only the queue.
+  const admin = useSession((s) => s.status === 'signedIn' && s.role === 'admin');
+  const adminOnly = admin && !inApp;
+  useEffect(() => {
+    if (adminOnly) router.replace('/admin');
+  }, [adminOnly]);
 
   useEffect(() => startSession(), []);
   // A tapped notification about a request opens it.
@@ -59,7 +65,7 @@ export default function RootLayout() {
       <View style={styles.app}>
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white } }}>
-          <Stack.Protected guard={!inApp}>
+          <Stack.Protected guard={!inApp && !adminOnly}>
             <Stack.Screen name="onboarding" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
           </Stack.Protected>
           <Stack.Protected guard={inApp}>
@@ -70,6 +76,9 @@ export default function RootLayout() {
             <Stack.Screen name="verification" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="preview" />
             <Stack.Screen name="settings" />
+          </Stack.Protected>
+          <Stack.Protected guard={admin}>
+            <Stack.Screen name="admin" />
           </Stack.Protected>
         </Stack>
         <ToastHost />

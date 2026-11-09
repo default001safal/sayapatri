@@ -5,7 +5,7 @@
  */
 import { quoteToJson, slugFor, toCalendar, toRequest, toVerification, type MessageRow, type MyRequestRow } from '@/data/mappers';
 import { fromKey, toAD, type DateKey } from '@/lib/bs-calendar';
-import type { Json, TablesInsert } from '@/lib/database.types';
+import type { Database, Json, TablesInsert } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 import type { CategoryId } from '@/data/categories';
 import type { CoupleRequest, DayState, PriceItem, Quote, Verification, VendorPackage } from '@/store/business';
@@ -244,3 +244,32 @@ export async function deleteAccount() {
   await supabase.auth.signOut().catch(() => undefined);
 }
 export const signOut = () => supabase.auth.signOut();
+
+// ============================================================================================
+// Review (admins only; the database refuses anyone else)
+// ============================================================================================
+
+export type ReviewItem = Database['public']['Functions']['review_queue']['Returns'][number] & { photoUrls: string[]; packageNames: string[] };
+
+export const myRole = async (userId: string) =>
+  check(await supabase.from('profiles').select('role').eq('id', userId).maybeSingle())?.role;
+
+/** Vendors waiting for review, oldest first, with a look at their photos and packages. */
+export async function loadReviewQueue(): Promise<ReviewItem[]> {
+  const rows = must(await supabase.rpc('review_queue'));
+  const ids = rows.map((r) => r.vendor_id!).filter(Boolean);
+  if (!ids.length) return [];
+  const [photos, packages] = await Promise.all([
+    supabase.from('vendor_photos').select('vendor_id, storage_path, sort').in('vendor_id', ids).order('sort'),
+    supabase.from('vendor_packages').select('vendor_id, name, sort').in('vendor_id', ids).order('sort'),
+  ]);
+  const ph = must(photos), pk = must(packages);
+  return rows.map((r) => ({
+    ...r,
+    photoUrls: ph.filter((p) => p.vendor_id === r.vendor_id).map((p) => photoUrl(p.storage_path)),
+    packageNames: pk.filter((p) => p.vendor_id === r.vendor_id).map((p) => p.name),
+  }));
+}
+
+export const reviewVendor = async (vendorId: string, decision: 'approved' | 'needs_more' | 'rejected', note?: string, badge?: string) =>
+  check(await supabase.rpc('review_vendor', { p_vendor: vendorId, p_decision: decision, p_note: note || undefined, p_badge: badge }));

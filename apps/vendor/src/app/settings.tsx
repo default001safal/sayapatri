@@ -9,6 +9,7 @@ import { Toggle } from '@/components/controls';
 import { Dialog, Sheet } from '@/components/sheet';
 import { BackHeader, ListCard, ListRow } from '@/components/ui';
 import { deleteAccount } from '@/data/api';
+import { useSession } from '@/data/sync';
 import { DEMO } from '@/lib/mode';
 import { useBusiness } from '@/store/business';
 import { colors, layout } from '@/theme/tokens';
@@ -27,6 +28,7 @@ export default function SettingsScreen() {
   const [open, setOpen] = useState<number | null>(0);
   const [signOut, setSignOut] = useState(false);
   const [remove, setRemove] = useState(false);
+  const admin = useSession((s) => s.role === 'admin');
   const [deleting, setDeleting] = useState(false);
 
   return (
@@ -50,6 +52,7 @@ export default function SettingsScreen() {
           <ListRow first icon="user-group" label="Owner" value={b.owner} />
           <ListRow icon="call-02" label="Phone" value={b.phone} />
           <ListRow icon="help-circle" label="Help" onPress={() => setHelp(true)} />
+          {admin ? <ListRow icon="checkmark-badge-01" label="Review vendors" sub="Approve new listings" onPress={() => router.push('/admin')} /> : null}
           <ListRow icon="logout-03" label="Sign out" onPress={() => setSignOut(true)} />
           <ListRow icon="delete-02" label="Delete my account" onPress={() => setRemove(true)} />
         </ListCard>

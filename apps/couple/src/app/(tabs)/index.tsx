@@ -11,7 +11,7 @@ import { Mark } from '@/components/Mark';
 import { CitySheet } from '@/components/planSheets';
 import { HeartIcon, VendorCard } from '@/components/vendors';
 import { WEATHER } from '@/data/places';
-import { CATEGORIES, VENDORS } from '@/data/vendors';
+import { CATEGORIES, useVendors } from '@/data/vendors';
 import { freeCount } from '@/lib/availability';
 import { datesSentence } from '@/lib/bs-calendar';
 import { greetName, usePlanner } from '@/store/planner';
@@ -25,6 +25,7 @@ export default function HomeScreen() {
   const temp = WEATHER[city] ?? 22;
 
   // Verified vendors free on at least one lagan date, the most-free first.
+  const VENDORS = useVendors();
   const free = VENDORS.map((v) => ({ v, n: freeCount(v, laganDates) }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n)

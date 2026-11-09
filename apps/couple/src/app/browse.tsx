@@ -9,7 +9,7 @@ import { Mark } from '@/components/Mark';
 import { Sheet, SheetLabel } from '@/components/sheet';
 import { BackHeader, TikaChip } from '@/components/ui';
 import { VendorRow } from '@/components/vendors';
-import { AREAS, CATEGORIES, getCategory, VENDORS, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
+import { AREAS, CATEGORIES, getCategory, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
 import { availabilityFor, freeCount } from '@/lib/availability';
 import { dateLabel, datesSentence, type DateKey } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
@@ -62,6 +62,7 @@ const toggleIn = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter(
 
 /** A category, or everyone free on your dates, as list rows with quick filters and a full filter sheet. */
 export default function BrowseScreen() {
+  const VENDORS = useVendors();
   const { category, list } = useLocalSearchParams<Params>();
   const laganDates = usePlanner((s) => s.laganDates);
   const city = usePlanner((s) => s.city);

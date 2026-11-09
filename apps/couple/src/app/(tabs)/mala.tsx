@@ -10,10 +10,12 @@ import { ListenSheet, SwapSheet } from '@/components/malaSheets';
 import { MalaMark } from '@/components/MalaMark';
 import { CitySheet, DetailsSheet } from '@/components/planSheets';
 import { HeartIcon, openVendor } from '@/components/vendors';
-import { CATEGORIES, getCategory } from '@/data/vendors';
+import { askMala, setMalaStatus } from '@/data/api';
+import { CATEGORIES, getCategory, getVendor, isVendor } from '@/data/vendors';
 import { datesSummary, dateLabel } from '@/lib/bs-calendar';
 import { formatNpr, numberWord } from '@/lib/format';
 import { buildPackage, followUps, freeOn, readPrompt, swapVendor, type MalaPackage, type MalaRequest, type MalaTurn } from '@/lib/mala';
+import { DEMO } from '@/lib/mode';
 import { goToTab } from '@/lib/navigation';
 import { firstReply } from '@/lib/replies';
 import { getBudget, greetName, usePlanner, type SavedMala } from '@/store/planner';
@@ -41,22 +43,55 @@ export default function MalaScreen() {
 
   const remember = (turn: MalaTurn, status: SavedMala['status']) =>
     turn.pkg &&
-    planner.rememberMala({ id: turn.id, title: turn.pkg.title, dateKey: turn.pkg.dateKey, vendorIds: turn.pkg.items.map((i) => i.vendor.id), request: turn.request, status, when: 'Today' });
+    planner.rememberMala({ id: turn.malaId ?? turn.id, title: turn.pkg.title, dateKey: turn.pkg.dateKey, vendorIds: turn.pkg.items.map((i) => i.vendor.id), request: turn.request, status, when: 'Today' });
+
+  /** Shows a finished mala in its turn and keeps it in the history. */
+  const land = (id: string, pkg: MalaPackage, request: MalaRequest, extra: Partial<MalaTurn> = {}) => {
+    setTurns((t) => t.map((x) => (x.id === id ? { ...x, pkg, ...extra } : x)));
+    if (pkg.items.length) {
+      planner.rememberMala({ id: extra.malaId ?? id, title: pkg.title, dateKey: pkg.dateKey, vendorIds: pkg.items.map((i) => i.vendor.id), request, status: 'draft', when: 'Today' });
+    }
+    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
+  };
 
   const run = (prompt: string, request: MalaRequest) => {
     nextId.current += 1;
     const id = `turn-${nextId.current}-${turns.length}`;
     setTurns((t) => [...t, { id, prompt, request, pkg: null, sent: false, saved: false }]);
     setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
-    // Mala strings the beads one by one, then shows the package.
-    setTimeout(() => {
-      const pkg = buildPackage(request, guests);
-      setTurns((t) => t.map((x) => (x.id === id ? { ...x, pkg } : x)));
-      if (pkg.items.length) {
-        planner.rememberMala({ id, title: pkg.title, dateKey: pkg.dateKey, vendorIds: pkg.items.map((i) => i.vendor.id), request, status: 'draft', when: 'Today' });
-      }
-      setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
-    }, STRING_MS * (request.categories.length + 1));
+    const atLeast = STRING_MS * (request.categories.length + 1);
+
+    if (DEMO || !planner.weddingId) {
+      // Mala strings the beads one by one, then shows the package.
+      setTimeout(() => land(id, buildPackage(request, guests), request), atLeast);
+      return;
+    }
+
+    // The Mala service: grounded in who is really free, priced on the server. The conversation so
+    // far goes with it, so "try Falgun 20 instead" means something.
+    const history = turns.flatMap((t) => [
+      ...(t.prompt ? [{ role: 'user' as const, content: t.prompt }] : []),
+      ...(t.reply ? [{ role: 'assistant' as const, content: t.reply }] : []),
+    ]).slice(-6);
+    // Keep the beads stringing for at least as long as on the device: it reads better.
+    const stringing = new Promise((resolve) => setTimeout(resolve, atLeast));
+    Promise.all([askMala({ weddingId: planner.weddingId, prompt, dateKey: request.dateKey, history }), stringing])
+      .then(([{ mala, mala_id }]) => {
+        const items = mala.items
+          .map((it) => {
+            const vendor = getVendor(it.vendor_id);
+            return vendor ? { vendor, amount: it.amount, detail: it.detail, packageName: it.package_name ?? undefined } : undefined;
+          })
+          .filter((it): it is NonNullable<typeof it> => isVendor(it?.vendor));
+        const pkg: MalaPackage = { title: mala.title, dateKey: mala.date_bs, items, total: items.reduce((n, it) => n + it.amount, 0) };
+        const asked: MalaRequest = { ...request, dateKey: mala.date_bs, title: mala.title, categories: mala.items.map((it) => it.category) };
+        land(id, pkg, asked, { reply: mala.reply, notes: mala.notes, malaId: mala_id ?? undefined });
+      })
+      .catch((err: Error) => {
+        // No connection, or the service is down: the rules on the device still find a team.
+        planner.showToast({ text: `${err.message} Here’s a mala from what’s on your phone.`, icon: 'information-circle' });
+        land(id, buildPackage(request, guests), request);
+      });
   };
 
   const send = (text = draft) => {
@@ -151,7 +186,9 @@ export default function MalaScreen() {
                 {turn.pkg ? (
                   <>
                     <MalaLine>
-                      {turn.pkg.items.length ? (
+                      {turn.reply ? (
+                        turn.reply
+                      ) : turn.pkg.items.length ? (
                         <>
                           {'Your mala for '}
                           <AppText size={15} weight="bold">
@@ -178,6 +215,7 @@ export default function MalaScreen() {
                           firstReply(pkg.items[0].vendor.id, pkg.dateKey, guests);
                           update(turn.id, (t) => ({ ...t, sent: true }));
                           remember(turn, 'sent');
+                          if (turn.malaId) setMalaStatus(turn.malaId, 'sent').catch(() => undefined);
                           router.push({ pathname: '/sent', params: { title: pkg.title, date: pkg.dateKey, n: String(pkg.items.length) } });
                         }}
                         onSave={() => {
@@ -185,10 +223,16 @@ export default function MalaScreen() {
                           planner.addToShortlist(turn.pkg!.items.map((x) => x.vendor.id));
                           update(turn.id, (t) => ({ ...t, saved: true }));
                           if (!turn.sent) remember(turn, 'saved');
+                          if (turn.malaId && !turn.sent) setMalaStatus(turn.malaId, 'saved').catch(() => undefined);
                           planner.showToast({ text: 'Saved to your shortlist', icon: 'favourite', action: { label: 'Open', onPress: () => router.push('/shortlist') } });
                         }}
                       />
                     ) : null}
+                    {turn.notes?.map((note) => (
+                      <MalaLine key={note} muted>
+                        {note}
+                      </MalaLine>
+                    ))}
                     {i === turns.length - 1 ? (
                       <View style={styles.followUps}>
                         {followUps(turn.request, laganDates).map((f) => (

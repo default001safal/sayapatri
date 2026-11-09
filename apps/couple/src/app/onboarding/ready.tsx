@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,11 +11,12 @@ import { useColumnWidth } from '@/components/decor';
 import { LaganCard } from '@/components/LaganCard';
 import { MalaMark } from '@/components/MalaMark';
 import { Mark } from '@/components/Mark';
-import { getCategory, VENDORS } from '@/data/vendors';
+import { getCategory, useVendors } from '@/data/vendors';
 import { freeCount } from '@/lib/availability';
 import { dateLabel } from '@/lib/bs-calendar';
 import { formatNpr } from '@/lib/format';
 import { buildPackage, readPrompt } from '@/lib/mala';
+import { completeOnboarding } from '@/data/sync';
 import { greetName, usePlanner } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
 
@@ -25,7 +27,17 @@ export default function ReadyScreen() {
   const insets = useSafeAreaInsets();
   const width = useColumnWidth();
   const planner = usePlanner();
-  const { laganDates, needs, guests, finishOnboarding, setMalaTurns, rememberMala } = planner;
+  const { laganDates, needs, guests, setMalaTurns, rememberMala } = planner;
+  const [saving, setSaving] = useState(false);
+  /** Saves the wedding (outside demo mode), then opens the app at `to`. */
+  const finish = async (to: '/mala' | '/') => {
+    if (saving) return;
+    setSaving(true);
+    const ok = await completeOnboarding();
+    setSaving(false);
+    if (ok) router.replace(to);
+  };
+  const VENDORS = useVendors();
   const free = VENDORS.filter((v) => freeCount(v, laganDates) > 0).length;
   const request = { ...readPrompt('', laganDates, needs), title: 'Your first mala' };
   const pkg = buildPackage(request, guests);
@@ -35,8 +47,7 @@ export default function ReadyScreen() {
   const openMala = () => {
     setMalaTurns(() => [{ id: 'first-mala', prompt: '', request, pkg, sent: false, saved: false }]);
     rememberMala({ id: 'first-mala', title: pkg.title, dateKey: pkg.dateKey, vendorIds: pkg.items.map((i) => i.vendor.id), request, status: 'draft', when: 'Today' });
-    finishOnboarding();
-    router.replace('/mala');
+    finish('/mala');
   };
 
   return (
@@ -109,13 +120,7 @@ export default function ReadyScreen() {
         ) : null}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 32 }]}>
-        <PrimaryButton
-          label="See my wedding team"
-          onPress={() => {
-            finishOnboarding();
-            router.replace('/');
-          }}
-        />
+        <PrimaryButton label={saving ? 'Saving your plan…' : 'See my wedding team'} disabled={saving} onPress={() => finish('/')} />
       </View>
     </SafeAreaView>
   );

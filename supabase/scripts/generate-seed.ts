@@ -1,6 +1,6 @@
 // Writes supabase/seed.sql from the couple app's SAMPLE vendors, so the database and the app show the same data.
 // Run from apps/couple (for its tsconfig paths): npx tsx ../../supabase/scripts/generate-seed.ts > ../../supabase/seed.sql
-import { VENDORS } from '../../apps/couple/src/data/vendors';
+import { SAMPLE_VENDORS as VENDORS } from '../../apps/couple/src/data/vendors';
 import { fromKey, toAD } from '../../apps/couple/src/lib/bs-calendar';
 
 const q = (v: unknown) => (v === undefined || v === null ? 'null' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);

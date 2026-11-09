@@ -10,7 +10,7 @@ import { SearchBox } from '@/components/fields';
 import { Icon } from '@/components/Icon';
 import { NeEyebrow } from '@/components/ui';
 import { VendorRow } from '@/components/vendors';
-import { CATEGORIES, getCategory, VENDORS, type CategoryId, type Vendor } from '@/data/vendors';
+import { CATEGORIES, getCategory, useVendors, type CategoryId, type Vendor } from '@/data/vendors';
 import { availabilityFor, freeCount } from '@/lib/availability';
 import { dateLabel, fromKey, toNepaliDigits, type DateKey } from '@/lib/bs-calendar';
 import { goBack, goToTab } from '@/lib/navigation';
@@ -29,10 +29,10 @@ const ALSO: Record<CategoryId, string> = {
   band: 'band panche baja music',
 };
 
-function search(query: string): Vendor[] {
+function search(vendors: Vendor[], query: string): Vendor[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  return VENDORS.filter((v) => {
+  return vendors.filter((v) => {
     const c = getCategory(v.category);
     const hay = `${v.name} ${c.label} ${c.ne} ${v.area} ${v.kind ?? ''} ${ALSO[v.category]}`.toLowerCase();
     // "photographers" should find "photographer": match on the first five letters of each word.
@@ -42,13 +42,14 @@ function search(query: string): Vendor[] {
 
 /** Search across every vendor, grouped by category, with your lagan dates one tap away. */
 export default function SearchScreen() {
+  const vendors = useVendors();
   const params = useLocalSearchParams<{ q?: string }>();
   const laganDates = usePlanner((s) => s.laganDates);
   const setMalaDraft = usePlanner((s) => s.setMalaDraft);
   const [query, setQuery] = useState(params.q ?? '');
   const [date, setDate] = useState<DateKey | null>(null);
   const q = query.trim();
-  const found = search(q).sort((a, b) => freeCount(b, laganDates) - freeCount(a, laganDates));
+  const found = search(vendors, q).sort((a, b) => freeCount(b, laganDates) - freeCount(a, laganDates));
   const shown = date ? found.filter((v) => availabilityFor(v, date) === 'free') : found;
   const groups = CATEGORIES.map((c) => ({ c, all: found.filter((v) => v.category === c.id), list: shown.filter((v) => v.category === c.id) })).filter((g) => g.list.length);
   const focus = date ?? laganDates[0];

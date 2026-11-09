@@ -2,13 +2,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlatList, Pressable, Share, StyleSheet, View, type FlatListInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
 import { SvgXml } from 'react-native-svg';
 
 import { AppText } from '@/components/AppText';
 import { IconButton } from '@/components/buttons';
 import { useColumnWidth } from '@/components/decor';
-import { galleryFor, photoXml } from '@/components/vendors';
-import { getVendor, VENDORS } from '@/data/vendors';
+import { galleryFor, photoXml, type GalleryPhoto } from '@/components/vendors';
+import { DEMO } from '@/lib/mode';
+import { useVendor, useVendors } from '@/data/vendors';
 import { goBack } from '@/lib/navigation';
 import { usePlanner } from '@/store/planner';
 import { colors } from '@/theme/tokens';
@@ -16,13 +18,39 @@ import { colors } from '@/theme/tokens';
 /** Full-screen photos for a vendor: swipe or tap a thumbnail; caption and who took it beneath. */
 export default function GalleryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const vendor = getVendor(id) ?? VENDORS[0];
+  const VENDORS = useVendors();
+  const vendor = useVendor(id) ?? VENDORS[0];
   const photos = galleryFor(vendor);
   const width = useColumnWidth();
   const [index, setIndex] = useState(0);
   const list = useRef<FlatListInstance>(null);
   const showToast = usePlanner((s) => s.showToast);
+  // SAMPLE ONLY: demo photos get a made-up wedding and photographer. Real ones get no such claim.
   const photographer = VENDORS.find((v) => v.category === 'photo' && v.id !== vendor.id)?.name ?? 'Sayapatri';
+  const show = (p: GalleryPhoto, size: 'full' | 'thumb') =>
+    p.uri ? (
+      <Image source={{ uri: p.uri }} style={{ width: '100%', height: '100%' }} contentFit={size === 'full' ? 'contain' : 'cover'} accessible={false} />
+    ) : p.art ? (
+      <SvgXml xml={photoXml(p.art)} width="100%" height="100%" />
+    ) : null;
+
+  if (!photos.length) {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <View style={styles.top}>
+          <IconButton icon="cancel-01" label="Close photos" color={colors.white} background="rgba(255,255,255,0.12)" onPress={() => (router.canGoBack() ? router.back() : goBack())} />
+        </View>
+        <View style={styles.empty}>
+          <AppText size={16} weight="bold" color={colors.white} align="center">
+            {`${vendor.name} hasn’t added photos yet`}
+          </AppText>
+          <AppText size={14} lineHeight={20} color="rgba(255,255,255,0.7)" align="center">
+            Ask them for pictures from past weddings in the chat.
+          </AppText>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   const go = (i: number) => {
     setIndex(i);
@@ -62,7 +90,7 @@ export default function GalleryScreen() {
         renderItem={({ item }) => (
           <View style={[styles.page, { width }]}>
             <View style={{ width, height: width * 0.8 }}>
-              <SvgXml xml={photoXml(item.key)} width="100%" height="100%" />
+              {show(item, 'full')}
             </View>
           </View>
         )}
@@ -73,15 +101,17 @@ export default function GalleryScreen() {
         <AppText size={16} weight="bold" color={colors.white}>
           {photos[index].caption}
         </AppText>
-        <AppText size={13} lineHeight={18} color="rgba(255,255,255,0.7)">
-          {`From a wedding on Mangsir 12 · photo by ${photographer}`}
-        </AppText>
+        {DEMO ? (
+          <AppText size={13} lineHeight={18} color="rgba(255,255,255,0.7)">
+            {`From a wedding on Mangsir 12 · photo by ${photographer}`}
+          </AppText>
+        ) : null}
       </View>
 
       <View style={styles.thumbs}>
         {photos.map((p, i) => (
           <Pressable key={p.key} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1}: ${p.caption}`} accessibilityState={{ selected: i === index }} onPress={() => go(i)} style={[styles.thumb, i === index && styles.thumbOn]}>
-            <SvgXml xml={photoXml(p.key)} width="100%" height="100%" />
+            {show(p, 'thumb')}
           </Pressable>
         ))}
       </View>
@@ -98,4 +128,5 @@ const styles = StyleSheet.create({
   thumbs: { paddingHorizontal: 14, paddingTop: 18, paddingBottom: 18, flexDirection: 'row', gap: 6 },
   thumb: { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden', opacity: 0.7 },
   thumbOn: { opacity: 1, borderWidth: 2, borderColor: colors.white },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 32 },
 });

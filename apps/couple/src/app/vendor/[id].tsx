@@ -61,12 +61,14 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
         <Pressable accessibilityRole="button" accessibilityLabel="Open photos" onPress={() => router.push({ pathname: '/gallery/[id]', params: { id: vendor.id } })}>
           <VendorPhoto vendor={vendor} height={280 + insets.top} rounded={0} />
           {vendor.film ? <FilmBadge length={vendor.film} style={styles.film} /> : null}
-          <View style={styles.photos}>
-            <Icon name="image-01" size={14} color={colors.white} strokeWidth={1.8} />
-            <AppText size={12.5} lineHeight={15} weight="semibold" color={colors.white}>
-              {`${galleryFor(vendor).length} photos`}
-            </AppText>
-          </View>
+          {galleryFor(vendor).length > 1 ? (
+            <View style={styles.photos}>
+              <Icon name="image-01" size={14} color={colors.white} strokeWidth={1.8} />
+              <AppText size={12.5} lineHeight={15} weight="semibold" color={colors.white}>
+                {`${galleryFor(vendor).length} photos`}
+              </AppText>
+            </View>
+          ) : null}
         </Pressable>
 
         <View style={styles.sheet}>
@@ -85,12 +87,14 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
                 {`Verified ${vendor.verifiedIn}`}
               </AppText>
             </View>
-            <View style={[styles.badge, styles.badgeLokta]}>
-              <Icon name="favourite" size={13} color={colors.sindoor} fill={colors.sindoor} strokeWidth={1.8} />
-              <AppText size={12.5} lineHeight={16} weight="semibold">
-                {`${weddingsFor(vendor)} Sayapatri weddings`}
-              </AppText>
-            </View>
+            {weddingsFor(vendor) ? (
+              <View style={[styles.badge, styles.badgeLokta]}>
+                <Icon name="favourite" size={13} color={colors.sindoor} fill={colors.sindoor} strokeWidth={1.8} />
+                <AppText size={12.5} lineHeight={16} weight="semibold">
+                  {`${weddingsFor(vendor)} Sayapatri weddings`}
+                </AppText>
+              </View>
+            ) : null}
           </View>
 
           {vendor.packages?.length ? (

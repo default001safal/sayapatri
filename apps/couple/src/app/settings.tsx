@@ -11,14 +11,16 @@ import { CountrySheet } from '@/components/planSheets';
 import { Dialog } from '@/components/sheet';
 import { BackHeader, ListCard, ListRow } from '@/components/ui';
 import { DIAL_CODES } from '@/data/places';
-import { hasBackend, supabase } from '@/lib/supabase';
+import { deleteAccount } from '@/data/api';
+import { DEMO } from '@/lib/mode';
 import { usePlanner, type Lang } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
 
 /** Language, notifications, account, help, and signing out. */
 export default function SettingsScreen() {
   const p = usePlanner();
-  const [sheet, setSheet] = useState<null | 'country' | 'signout'>(null);
+  const [sheet, setSheet] = useState<null | 'country' | 'signout' | 'delete'>(null);
+  const [deleting, setDeleting] = useState(false);
   const dial = p.abroad ? (DIAL_CODES.find((d) => d.name === p.livesIn)?.code ?? '+1') : '+977';
 
   return (
@@ -69,6 +71,11 @@ export default function SettingsScreen() {
             Sign out
           </AppText>
         </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setSheet('delete')} style={({ pressed }) => [styles.delete, pressed && { opacity: 0.6 }]}>
+          <AppText size={14} color={colors.muted}>
+            Delete my account
+          </AppText>
+        </Pressable>
         <AppText size={12} align="center" color={colors.muted}>
           Sayapatri 1.0 · made in Kathmandu
         </AppText>
@@ -83,13 +90,41 @@ export default function SettingsScreen() {
         <PrimaryButton
           label="Sign out"
           height={50}
-          onPress={async () => {
+          onPress={() => {
             setSheet(null);
-            if (hasBackend) await supabase.auth.signOut().catch(() => undefined);
             p.signOut();
           }}
         />
         <TextButton label="Stay signed in" onPress={() => setSheet(null)} />
+      </Dialog>
+      <Dialog
+        visible={sheet === 'delete'}
+        onClose={() => (deleting ? undefined : setSheet(null))}
+        title="Delete your account?"
+        body="Your wedding plan, lagan dates, shortlist, malas and requests are deleted for good. Vendors keep the messages you sent them, without your name. This can’t be undone.">
+        <PrimaryButton
+          label={deleting ? 'Deleting…' : 'Delete everything'}
+          height={50}
+          disabled={deleting}
+          onPress={async () => {
+            if (DEMO) {
+              setSheet(null);
+              p.signOut();
+              return;
+            }
+            setDeleting(true);
+            try {
+              await deleteAccount();
+              setSheet(null);
+              p.signOut();
+            } catch (err) {
+              p.showToast({ text: err instanceof Error ? err.message : 'Couldn’t delete your account. Try again.', icon: 'information-circle' });
+            } finally {
+              setDeleting(false);
+            }
+          }}
+        />
+        <TextButton label="Keep my account" onPress={() => setSheet(null)} />
       </Dialog>
     </SafeAreaView>
   );
@@ -101,4 +136,5 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },
   label: { marginTop: 22, marginBottom: 8 },
   signOut: { marginTop: 28, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  delete: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
 });

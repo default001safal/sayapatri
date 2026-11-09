@@ -2,8 +2,11 @@
  * SAMPLE DATA — invented vendors, prices and availability for the prototype.
  * Replace with real, verified vendors before showing this to anyone as live listings.
  */
+import { create } from 'zustand';
+
 import type { IconName } from '@/components/Icon';
 import type { DateKey } from '@/lib/bs-calendar';
+import { DEMO } from '@/lib/mode';
 
 export type CategoryId =
   | 'venue'
@@ -72,6 +75,8 @@ export type Vendor = {
   film?: string;
   /** Availability the vendor has told us about. Other dates fall back to a sample guess. */
   availability: Record<DateKey, Availability>;
+  /** Photos the vendor uploaded, cover first. When there are none, `photo` stands in. */
+  photoUrls?: string[];
   /** A short description for the profile. */
   about?: string;
   /** Neighbourhood line on the profile, e.g. "Jhamsikhel, Lalitpur". Defaults to the area. */
@@ -102,7 +107,8 @@ const TINT = {
   sand: { bg: '#EFE3CF', fg: '#6E5233' },
 };
 
-export const VENDORS: Vendor[] = [
+/** SAMPLE ONLY: the vendors demo mode shows, and the source of supabase/seed.sql. */
+export const SAMPLE_VENDORS: Vendor[] = [
   {
     id: 'garden-lawn',
     name: 'Garden lawn banquet',
@@ -364,10 +370,31 @@ export const VENDORS: Vendor[] = [
   },
 ];
 
-const VENDORS_BY_ID = new Map(VENDORS.map((v) => [v.id, v]));
+// ---------- The vendors this app knows about ----------
+// Demo mode starts with the samples. Otherwise it starts empty and fills from the database
+// (see data/catalog.ts), and screens that subscribe with useVendors() re-render when it does.
+
+type Catalog = { vendors: Vendor[]; byId: Map<string, Vendor>; loaded: boolean };
+const index = (vendors: Vendor[]): Catalog => ({ vendors, byId: new Map(vendors.map((v) => [v.id, v])), loaded: true });
+
+export const useCatalog = create<Catalog>(() => (DEMO ? index(SAMPLE_VENDORS) : { vendors: [], byId: new Map(), loaded: false }));
+
+/** Replace the catalog, e.g. after loading from the database. Merges by id so a vendor opened from a link stays known. */
+export function setVendors(vendors: Vendor[], { merge = false } = {}) {
+  const current = useCatalog.getState().vendors;
+  const next = merge ? [...current.filter((v) => !vendors.some((n) => n.id === v.id)), ...vendors] : vendors;
+  useCatalog.setState(index(next));
+}
+
+/** Every known vendor, for code outside components. */
+export const allVendors = () => useCatalog.getState().vendors;
+/** Every known vendor, re-rendering when the list changes. */
+export const useVendors = () => useCatalog((s) => s.vendors);
+/** One vendor, re-rendering when it arrives. */
+export const useVendor = (id: string | undefined) => useCatalog((s) => (id ? s.byId.get(id) : undefined));
 
 export function getVendor(id: string | undefined): Vendor | undefined {
-  return id ? VENDORS_BY_ID.get(id) : undefined;
+  return id ? useCatalog.getState().byId.get(id) : undefined;
 }
 
 export const isVendor = (v: Vendor | undefined): v is Vendor => v !== undefined;
@@ -380,10 +407,11 @@ export function vendorsByIds(ids: string[]): Vendor[] {
     .sort((a, b) => categoryRank(a.category) - categoryRank(b.category));
 }
 
-export const vendorsIn = (category: CategoryId) => VENDORS.filter((v) => v.category === category);
+export const vendorsIn = (category: CategoryId) => allVendors().filter((v) => v.category === category);
 
-/** Weddings booked through Sayapatri, with a steady sample number when we don't have one. */
-export const weddingsFor = (v: Vendor) => v.weddings ?? 6 + ([...v.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 30);
+/** Weddings booked through Sayapatri. Sample vendors get a made-up number; real ones show only a real count. */
+export const weddingsFor = (v: Vendor): number | undefined =>
+  v.weddings ?? (DEMO ? 6 + ([...v.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 30) : undefined);
 
 /** The package a vendor shows first: the most booked one, or the first. */
 export const defaultPackage = (v: Vendor) => v.packages?.find((p) => p.popular) ?? v.packages?.[0];

@@ -8,24 +8,32 @@ import { Icon } from '@/components/Icon';
 import { OnboardingScreen } from '@/components/onboarding';
 import { DIAL_CODES } from '@/data/places';
 import { sendCode, toE164 } from '@/lib/auth';
+import { DEMO } from '@/lib/mode';
 import { usePlanner } from '@/store/planner';
 import { colors, fonts, radius } from '@/theme/tokens';
 
 /** Phone number first, with Google or Apple as backup. Asked last, once the plan is worth saving. */
 export default function PhoneScreen() {
-  const { phone, update } = usePlanner();
-  const [dial, setDial] = useState(0);
+  const { phone, update, abroad, livesIn } = usePlanner();
+  // Nepal, unless they told us they're planning from abroad (the same rule as Settings).
+  const [dial, setDial] = useState(() => {
+    const i = DIAL_CODES.findIndex((d) => (abroad ? d.name === livesIn : d.id === 'NP'));
+    return i >= 0 ? i : DIAL_CODES.findIndex((d) => d.id === 'NP');
+  });
   const [focused, setFocused] = useState(false);
   const d = DIAL_CODES[dial];
   const digits = phone.replace(/\D/g, '');
   const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
 
   const next = async () => {
     setSending(true);
+    setError('');
     const e164 = toE164(d.code, phone);
     const result = await sendCode(e164);
     setSending(false);
-    router.push({ pathname: '/onboarding/code', params: { to: `${d.code} ${phone}`, e164, demo: result.ok && result.demo ? '1' : '0' } });
+    if (!result.ok) return setError(result.message);
+    router.push({ pathname: '/onboarding/code', params: { to: `${d.code} ${phone}`, e164 } });
   };
 
   return (
@@ -61,20 +69,32 @@ export default function PhoneScreen() {
           style={[styles.input, (focused || digits.length > 0) && styles.inputOn]}
         />
       </View>
-      <AppText size={13} color={colors.muted} style={styles.hint}>
-        Planning with a Nepal number? Choose +977.
-      </AppText>
-      <View style={styles.or} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={styles.rule} />
-        <AppText size={13} color={colors.muted}>
-          or
+      {error ? (
+        <AppText size={14} color={colors.sindoor} accessibilityLiveRegion="polite" style={styles.hint}>
+          {error}
         </AppText>
-        <View style={styles.rule} />
-      </View>
-      <View style={styles.social}>
-        <SecondaryButton label="Continue with Google" icon="google" onPress={() => router.push('/onboarding/ready')} />
-        <SecondaryButton label="Continue with Apple" icon="apple" onPress={() => router.push('/onboarding/ready')} />
-      </View>
+      ) : (
+        <AppText size={13} color={colors.muted} style={styles.hint}>
+          Planning with a Nepal number? Choose +977.
+        </AppText>
+      )}
+      {/* Google and Apple sign-in aren't switched on in Supabase yet; until they are, these
+          would skip sign-in altogether, so they only appear in demo mode. */}
+      {DEMO ? (
+        <>
+          <View style={styles.or} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View style={styles.rule} />
+            <AppText size={13} color={colors.muted}>
+              or
+            </AppText>
+            <View style={styles.rule} />
+          </View>
+          <View style={styles.social}>
+            <SecondaryButton label="Continue with Google" icon="google" onPress={() => router.push('/onboarding/ready')} />
+            <SecondaryButton label="Continue with Apple" icon="apple" onPress={() => router.push('/onboarding/ready')} />
+          </View>
+        </>
+      ) : null}
     </OnboardingScreen>
   );
 }

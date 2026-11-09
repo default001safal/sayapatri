@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path, SvgXml } from 'react-native-svg';
@@ -7,6 +8,7 @@ import { Icon } from '@/components/Icon';
 import { fromLabel, getCategory, type Availability, type PhotoKey, type Vendor } from '@/data/vendors';
 import { availabilityFor, availabilitySentence } from '@/lib/availability';
 import { fromKey, type DateKey } from '@/lib/bs-calendar';
+import { DEMO } from '@/lib/mode';
 import { usePlanner } from '@/store/planner';
 import { PHOTO_BOKEH, PHOTO_COURTYARD, PHOTO_HALL, PHOTO_LAKE, PHOTO_LAWN, PHOTO_PALACE, PHOTO_STUDIO } from '@/theme/art';
 import { colors, radius } from '@/theme/tokens';
@@ -27,22 +29,33 @@ const CAPTIONS: Record<PhotoKey, string> = {
   studio: 'The bridal room',
 };
 
-/** A vendor's photos: their own first, then the rest from weddings they've worked. */
-export function galleryFor(vendor: Vendor): { key: PhotoKey; caption: string }[] {
+export type GalleryPhoto = { key: string; caption: string; uri?: string; art?: PhotoKey };
+
+/**
+ * A vendor's photos: the ones they uploaded, cover first. Without uploads, demo mode borrows the
+ * whole illustrated set so the gallery has something to page through; a real vendor shows only
+ * their own placeholder, because the others aren't theirs.
+ */
+export function galleryFor(vendor: Vendor): GalleryPhoto[] {
+  if (vendor.photoUrls?.length) return vendor.photoUrls.map((uri, i) => ({ key: uri, uri, caption: i === 0 ? vendor.name : `${vendor.name} · ${i + 1}` }));
   const own = typeof vendor.photo === 'string' ? vendor.photo : null;
+  if (!DEMO) return own ? [{ key: own, art: own, caption: CAPTIONS[own] }] : [];
   const keys = (own ? [own] : []).concat((Object.keys(PHOTO_ART) as PhotoKey[]).filter((k) => k !== own));
-  return keys.map((key) => ({ key, caption: CAPTIONS[key] }));
+  return keys.map((key) => ({ key, art: key, caption: CAPTIONS[key] }));
 }
 
 export const openVendor = (id: string) => router.push({ pathname: '/vendor/[id]', params: { id } });
 
-/** Placeholder photo until the vendor uploads real ones. */
+/** The vendor's cover photo, or a placeholder until they upload one. */
 export function VendorPhoto({ vendor, height, rounded = radius.lg, style }: { vendor: Vendor; height: number; rounded?: number; style?: StyleProp<ViewStyle> }) {
   const p = vendor.photo;
   const real = typeof p === 'string';
+  const cover = vendor.photoUrls?.[0];
   return (
-    <View style={[{ height, borderRadius: rounded, overflow: 'hidden', backgroundColor: real ? '#EAC193' : colors.lokta }, style]}>
-      {real ? (
+    <View style={[{ height, borderRadius: rounded, overflow: 'hidden', backgroundColor: real || cover ? '#EAC193' : colors.lokta }, style]}>
+      {cover ? (
+        <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessible={false} />
+      ) : real ? (
         <SvgXml
           xml={photoXml(p)}
           width="100%"

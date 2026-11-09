@@ -22,6 +22,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx expo lint
+      - run: npx tsx src/data/mappers.test.ts
 
   vendor-app:
     runs-on: ubuntu-latest

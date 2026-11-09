@@ -1,9 +1,12 @@
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { IconName } from '@/components/Icon';
 import type { CategoryId } from '@/data/vendors';
 import { dateLabel, type DateKey } from '@/lib/bs-calendar';
 import { packageFrom, type MalaRequest, type MalaTurn } from '@/lib/mala';
+import { DEMO } from '@/lib/mode';
+import * as api from '@/data/api';
 
 export const ROLES = ['Bride', 'Groom', 'Parent', 'Sibling', 'Other relative', 'Friend or planner'] as const;
 export type Role = (typeof ROLES)[number];
@@ -58,8 +61,12 @@ export const requestMessage = (dateLabelText: string, guests: number) =>
   `नमस्ते! We’re planning our wedding on ${dateLabelText} for about ${guests} guests. Are you free that day?`;
 
 type PlannerState = {
-  /** False until the couple finishes onboarding. Not saved yet: a reload starts at Welcome. */
+  /** True once the couple has finished onboarding (and, outside demo mode, their wedding is saved). */
   onboarded: boolean;
+  /** Their wedding in the database. Unset in demo mode and until onboarding saves it. */
+  weddingId?: string;
+  /** The database request behind each conversation, by vendor id. */
+  requestIds: Record<string, string>;
   role: Role;
   brideName: string;
   groomName: string;
@@ -103,7 +110,8 @@ type PlannerState = {
   receive: (vendorId: string, text: string) => void;
   holdDate: (vendorId: string, hold: Hold) => void;
   setVisit: (vendorId: string, visit: string) => void;
-  confirmBooking: (vendorId: string) => void;
+  /** Resolves true once it's booked; false (with a toast saying why) if the vendor's day is gone. */
+  confirmBooking: (vendorId: string) => Promise<boolean>;
   setMalaTurns: (fn: (turns: MalaTurn[]) => MalaTurn[]) => void;
   setMalaDraft: (text: string) => void;
   /** Adds a mala to the history, or updates it if it's already there. */
@@ -113,6 +121,9 @@ type PlannerState = {
   showToast: (toast: Omit<Toast, 'id'>) => void;
   hideToast: () => void;
   finishOnboarding: () => void;
+  /** Fills the store from the database after sign-in (see data/sync.ts). */
+  hydrate: (patch: Partial<PlannerState>) => void;
+  /** Forgets everything on this device: answers, chats, the lot. */
   signOut: () => void;
 };
 
@@ -165,11 +176,12 @@ const clock = () => {
 };
 let nextToast = 1;
 
-/**
- * Starts with the demo answers from the canvas (Aasha and Rohan, three Falgun dates, 300 guests)
- * so every screen has something to show. Not persisted yet: a reload resets it.
- */
-export const usePlanner = create<PlannerState>()((set) => ({
+/** The store's data, without its actions. */
+type PlannerData = { [K in keyof PlannerState as PlannerState[K] extends (...args: never[]) => unknown ? never : K]: PlannerState[K] };
+type StartingPoint = Omit<PlannerData, 'toast' | 'weddingId'>;
+
+/** Demo mode starts with the answers from the canvas (Aasha and Rohan, three Falgun dates, 300 guests). */
+const DEMO_START: StartingPoint = {
   onboarded: false,
   role: 'Bride',
   brideName: 'Aasha',
@@ -183,6 +195,7 @@ export const usePlanner = create<PlannerState>()((set) => ({
   needs: ['venue', 'photo', 'makeup', 'mehendi', 'decor', 'band'],
   phone: '415 555 0132',
   shortlist: ['candid-cinematic', 'bridal-makeup', 'mandap-floral', 'panche-baja'],
+  requestIds: {} as Record<string, string>,
   requests: SAMPLE_REQUESTS,
   threads: SAMPLE_THREADS,
   holds: {},
@@ -192,26 +205,95 @@ export const usePlanner = create<PlannerState>()((set) => ({
   malaDraft: '',
   lang: 'en',
   notify: { replies: true, mala: true, saait: false },
+};
+
+/** Everyone else starts with nothing, and onboarding fills it in. */
+const BLANK_START: StartingPoint = {
+  ...DEMO_START,
+  brideName: '',
+  groomName: '',
+  abroad: false,
+  livesIn: '',
+  laganDates: [],
+  budget: 'unsure',
+  needs: [],
+  phone: '',
+  shortlist: [],
+  requestIds: {},
+  requests: [],
+  threads: {},
+  holds: {},
+  booked: {},
+  malas: [],
+};
+
+const START = DEMO ? DEMO_START : BLANK_START;
+
+/**
+ * Everything a couple has told us and done, kept on the device between launches. Outside demo
+ * mode it is a cache of the database: data/sync.ts fills it after sign-in, and the actions below
+ * write through, undoing themselves and saying why if the database refuses.
+ */
+export const usePlanner = create<PlannerState>()(
+  persist(
+    (set, get) => {
+      /** Run a database write; if it fails, undo the local change and tell the couple. */
+      const remote = (write: () => Promise<unknown>, undo?: () => void) => {
+        if (DEMO) return;
+        write().catch((err: Error) => {
+          undo?.();
+          get().showToast({ text: err.message, icon: 'information-circle' });
+        });
+      };
+      /** The wedding as the database wants it. */
+      const weddingFields = (): api.WeddingFields => {
+        const w = get();
+        return { role: w.role, brideName: w.brideName, groomName: w.groomName, city: w.city, abroad: w.abroad, livesIn: w.livesIn, guests: w.guests, budget: w.budget, needs: w.needs, laganDates: w.laganDates };
+      };
+      /** Edits to a saved wedding are saved a moment later, so typing a name isn't a write per letter. */
+      let saveTimer: ReturnType<typeof setTimeout> | undefined;
+      const saveWeddingSoon = () => {
+        const id = get().weddingId;
+        if (DEMO || !id) return;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => remote(() => api.saveWedding(weddingFields(), id)), 800);
+      };
+
+      return {
+  ...START,
   toast: null,
 
-  update: (patch) => set(patch),
-  toggleLaganDate: (key) =>
+  update: (patch) => {
+    set(patch);
+    saveWeddingSoon();
+  },
+  toggleLaganDate: (key) => {
     set((s) => ({
       laganDates: s.laganDates.includes(key)
         ? s.laganDates.filter((k) => k !== key)
         : [...s.laganDates, key].sort(),
-    })),
-  toggleNeed: (id) =>
-    set((s) => ({ needs: s.needs.includes(id) ? s.needs.filter((n) => n !== id) : [...s.needs, id] })),
-  toggleShortlist: (vendorId) =>
-    set((s) => ({
-      shortlist: s.shortlist.includes(vendorId)
-        ? s.shortlist.filter((id) => id !== vendorId)
-        : [...s.shortlist, vendorId],
-    })),
-  addToShortlist: (vendorIds) =>
-    set((s) => ({ shortlist: [...s.shortlist, ...vendorIds.filter((id) => !s.shortlist.includes(id))] })),
-  sendRequests: (dateKey, vendorIds, from, message, guests, packageId) =>
+    }));
+    saveWeddingSoon();
+  },
+  toggleNeed: (id) => {
+    set((s) => ({ needs: s.needs.includes(id) ? s.needs.filter((n) => n !== id) : [...s.needs, id] }));
+    saveWeddingSoon();
+  },
+  toggleShortlist: (vendorId) => {
+    const before = get().shortlist;
+    const on = !before.includes(vendorId);
+    set({ shortlist: on ? [...before, vendorId] : before.filter((id) => id !== vendorId) });
+    const weddingId = get().weddingId;
+    if (weddingId) remote(() => api.setShortlisted(weddingId, vendorId, on), () => set({ shortlist: before }));
+  },
+  addToShortlist: (vendorIds) => {
+    const before = get().shortlist;
+    const added = vendorIds.filter((id) => !before.includes(id));
+    set({ shortlist: [...before, ...added] });
+    const weddingId = get().weddingId;
+    if (weddingId) remote(() => Promise.all(added.map((id) => api.setShortlisted(weddingId, id, true))), () => set({ shortlist: before }));
+  },
+  sendRequests: (dateKey, vendorIds, from, message, guests, packageId) => {
     set((s) => {
       const now = new Date();
       const time = clock();
@@ -233,17 +315,32 @@ export const usePlanner = create<PlannerState>()((set) => ({
         threads,
         requests: [{ id: `${now.getTime()}`, dateKey, vendorIds, sentAt: now.getTime(), from }, ...s.requests],
       };
-    }),
-  sendMessage: (vendorId, text) =>
+    });
+    const weddingId = get().weddingId;
+    if (weddingId) {
+      const text = message ?? requestMessage(dateLabel(dateKey), guests ?? get().guests);
+      remote(async () => {
+        const ids = await api.sendRequests({ weddingId, dateKey, vendorIds, guests: guests ?? get().guests, source: from, message: text, packageId });
+        set((s) => ({ requestIds: { ...s.requestIds, ...ids } }));
+      });
+    }
+  },
+  sendMessage: (vendorId, text) => {
     set((s) => {
       const t = s.threads[vendorId];
       if (!t) return {};
       const now = new Date();
       const time = clock();
       return { threads: { ...s.threads, [vendorId]: { ...t, time, messages: [...t.messages, { id: `${now.getTime()}`, from: 'me', text, time }] } } };
-    }),
-  markRead: (vendorId) =>
-    set((s) => (s.threads[vendorId]?.unread ? { threads: { ...s.threads, [vendorId]: { ...s.threads[vendorId], unread: false } } } : {})),
+    });
+    const requestId = get().requestIds[vendorId];
+    if (requestId) remote(() => api.sendMessage(requestId, text));
+  },
+  markRead: (vendorId) => {
+    set((s) => (s.threads[vendorId]?.unread ? { threads: { ...s.threads, [vendorId]: { ...s.threads[vendorId], unread: false } } } : {}));
+    const requestId = get().requestIds[vendorId];
+    if (requestId) remote(() => api.markRead(requestId));
+  },
   receive: (vendorId, text) =>
     set((s) => {
       const t = s.threads[vendorId];
@@ -255,22 +352,55 @@ export const usePlanner = create<PlannerState>()((set) => ({
   holdDate: (vendorId, hold) => set((s) => ({ holds: { ...s.holds, [vendorId]: hold } })),
   setVisit: (vendorId, visit) =>
     set((s) => (s.holds[vendorId] ? { holds: { ...s.holds, [vendorId]: { ...s.holds[vendorId], visit } } } : {})),
-  confirmBooking: (vendorId) =>
-    set((s) => {
-      const dateKey = s.holds[vendorId]?.dateKey ?? s.threads[vendorId]?.dateKey;
-      return dateKey ? { booked: { ...s.booked, [vendorId]: dateKey } } : {};
-    }),
+  confirmBooking: async (vendorId) => {
+    const before = get().booked;
+    const dateKey = get().holds[vendorId]?.dateKey ?? get().threads[vendorId]?.dateKey;
+    if (!dateKey) return false;
+    const requestId = get().requestIds[vendorId];
+    if (!DEMO && requestId) {
+      // Not optimistic: a booking is only a booking once the database agrees.
+      try {
+        await api.confirmBooking(requestId);
+      } catch (err) {
+        get().showToast({ text: err instanceof Error ? err.message : 'Couldn’t book it. Try again.', icon: 'information-circle' });
+        return false;
+      }
+    }
+    set({ booked: { ...before, [vendorId]: dateKey } });
+    return true;
+  },
   setMalaTurns: (fn) => set((s) => ({ malaTurns: fn(s.malaTurns) })),
   setMalaDraft: (malaDraft) => set({ malaDraft }),
   rememberMala: (mala) =>
     set((s) => ({ malas: [mala, ...s.malas.filter((m) => m.id !== mala.id)] })),
   setLang: (lang) => set({ lang }),
-  toggleNotify: (key) => set((s) => ({ notify: { ...s.notify, [key]: !s.notify[key] } })),
+  toggleNotify: (key) => {
+    const before = get().notify;
+    const next = { ...before, [key]: !before[key] };
+    set({ notify: next });
+    remote(() => api.saveNotify(next), () => set({ notify: before }));
+  },
   showToast: (toast) => set({ toast: { ...toast, id: nextToast++ } }),
   hideToast: () => set({ toast: null }),
   finishOnboarding: () => set({ onboarded: true }),
-  signOut: () => set({ onboarded: false }),
-}));
+  hydrate: (patch) => set(patch),
+  signOut: () => {
+    clearTimeout(saveTimer);
+    // Back to a clean slate: nothing of this couple's stays on the device for the next person.
+    set({ ...BLANK_START, ...(DEMO ? DEMO_START : {}), onboarded: false, weddingId: undefined, toast: null });
+    if (!DEMO) api.signOut().catch(() => undefined);
+  },
+      };
+    },
+    {
+      name: 'sayapatri-planner',
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      // Toasts and the open Mala conversation are for this session only.
+      partialize: ({ toast, malaTurns, ...rest }) => rest,
+    },
+  ),
+);
 
 /** The name we greet: the bride's or groom's, depending on who is planning. */
 export const greetName = (s: Pick<PlannerState, 'role' | 'brideName' | 'groomName'>) =>

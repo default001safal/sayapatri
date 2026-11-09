@@ -4,7 +4,7 @@
  * calendars) before launch. The rules: read a date, a setting and a few wishes from the prompt,
  * then pick one vendor per category who is free that day, preferring the closest match.
  */
-import { CATEGORIES, getPackage, VENDORS, vendorsByIds, type CategoryId, type Vendor } from '@/data/vendors';
+import { allVendors, CATEGORIES, getPackage, vendorsByIds, type CategoryId, type Vendor } from '@/data/vendors';
 import { availabilityFor } from '@/lib/availability';
 import { BS_MONTHS, fromKey, type DateKey } from '@/lib/bs-calendar';
 
@@ -59,7 +59,7 @@ const isFree = (v: Vendor, key: DateKey) => availabilityFor(v, key) === 'free';
 export function buildPackage(req: MalaRequest, guests: number): MalaPackage {
   const items: PackageItem[] = [];
   for (const cat of CATEGORIES.map((c) => c.id).filter((id) => req.categories.includes(id))) {
-    const free = VENDORS.filter((v) => v.category === cat && isFree(v, req.dateKey));
+    const free = allVendors().filter((v) => v.category === cat && isFree(v, req.dateKey));
     if (!free.length) continue;
     const pick = req.cheaper.includes(cat)
       ? [...free].sort((a, b) => priceFor(a, guests).amount - priceFor(b, guests).amount)[0]
@@ -79,7 +79,7 @@ export function packageFrom(title: string, dateKey: DateKey, vendorIds: string[]
 export function swapOptions(pkg: MalaPackage, vendorId: string): Vendor[] {
   const current = pkg.items.find((i) => i.vendor.id === vendorId)?.vendor;
   if (!current) return [];
-  const free = VENDORS.filter((v) => v.category === current.category && v.id !== vendorId && isFree(v, pkg.dateKey));
+  const free = allVendors().filter((v) => v.category === current.category && v.id !== vendorId && isFree(v, pkg.dateKey));
   return [current, ...free];
 }
 
@@ -87,7 +87,7 @@ export function swapOptions(pkg: MalaPackage, vendorId: string): Vendor[] {
 export function swapVendor(pkg: MalaPackage, vendorId: string, guests: number, toId?: string): MalaPackage {
   const items = pkg.items.map((item) => {
     if (item.vendor.id !== vendorId) return item;
-    const free = VENDORS.filter((v) => v.category === item.vendor.category && isFree(v, pkg.dateKey));
+    const free = allVendors().filter((v) => v.category === item.vendor.category && isFree(v, pkg.dateKey));
     const next = (toId && free.find((v) => v.id === toId)) || free[(free.findIndex((v) => v.id === vendorId) + 1) % free.length] || item.vendor;
     return { vendor: next, ...priceFor(next, guests) };
   });
@@ -95,7 +95,7 @@ export function swapVendor(pkg: MalaPackage, vendorId: string, guests: number, t
 }
 
 /** Vendors free on a date, across every category. */
-export const freeOn = (key: DateKey) => VENDORS.filter((v) => isFree(v, key));
+export const freeOn = (key: DateKey) => allVendors().filter((v) => isFree(v, key));
 
 /** The lagan date with the most free vendors. */
 export function bestDate(laganDates: DateKey[]): DateKey | undefined {
@@ -175,4 +175,10 @@ export type MalaTurn = {
   pkg: MalaPackage | null;
   sent: boolean;
   saved: boolean;
+  /** What Mala said, when the Mala service answered (it doesn't on the device). */
+  reply?: string;
+  /** What she couldn't do: a category with nobody free, a total over budget. */
+  notes?: string[];
+  /** The mala as the database saved it. */
+  malaId?: string;
 };

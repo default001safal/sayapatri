@@ -1,5 +1,6 @@
 import type { Availability, Vendor } from '@/data/vendors';
 import { dateLabel, type DateKey } from '@/lib/bs-calendar';
+import { DEMO } from '@/lib/mode';
 import { joinList } from '@/lib/format';
 
 /**
@@ -15,10 +16,17 @@ function hash(input: string): number {
   return h >>> 0;
 }
 
+/**
+ * Whether a vendor can take a date. Real vendors are free unless they've said otherwise — the
+ * same rule the database uses (vendor_free_on) — and the catalog loads what they've said for the
+ * couple's lagan dates. Demo vendors make up an answer for dates outside the sample data, so any
+ * date a couple picks has something to show.
+ */
 export function availabilityFor(vendor: Vendor, key: DateKey): Availability {
   const known = vendor.availability[key];
   if (known) return known;
-  // SAMPLE ONLY — replace with the vendor's real calendar.
+  if (!DEMO) return 'free';
+  // SAMPLE ONLY
   const roll = hash(`${vendor.id}:${key}`) % 100;
   if (roll < 62) return 'free';
   if (roll < 90) return 'booked';

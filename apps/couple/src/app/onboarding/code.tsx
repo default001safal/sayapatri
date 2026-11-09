@@ -5,14 +5,16 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from '
 import { AppText } from '@/components/AppText';
 import { TextButton } from '@/components/buttons';
 import { OnboardingScreen } from '@/components/onboarding';
+import { loadEverything } from '@/data/sync';
 import { sendCode, verifyCode } from '@/lib/auth';
+import { usePlanner } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
 
 const LENGTH = 6;
 
-/** Six-digit code with autofill. In demo mode (no SMS set up yet) any six digits work. */
+/** Six-digit code with autofill. In demo mode any six digits work. */
 export default function CodeScreen() {
-  const { to, e164, demo } = useLocalSearchParams<{ to?: string; e164?: string; demo?: string }>();
+  const { to, e164 } = useLocalSearchParams<{ to?: string; e164?: string }>();
   const [code, setCode] = useState('');
   const [left, setLeft] = useState(24);
   const [error, setError] = useState('');
@@ -28,10 +30,16 @@ export default function CodeScreen() {
   const verify = async (value = code) => {
     if (busy) return;
     setBusy(true);
-    const result = await verifyCode(e164 ?? '', value, demo !== '0');
+    const result = await verifyCode(e164 ?? '', value);
+    if (!result.ok) {
+      setBusy(false);
+      return setError(result.message);
+    }
+    // A couple who already has a wedding (a new phone, or signing back in) goes straight to it:
+    // loading it opens the app. Everyone else finishes onboarding.
+    await loadEverything();
     setBusy(false);
-    if (!result.ok) return setError(result.message);
-    router.push('/onboarding/ready');
+    if (!usePlanner.getState().onboarded) router.push('/onboarding/ready');
   };
 
   return (
@@ -89,9 +97,12 @@ export default function CodeScreen() {
       ) : (
         <TextButton
           label="Resend code"
-          onPress={() => {
+          onPress={async () => {
             setLeft(24);
-            if (e164) sendCode(e164);
+            setError('');
+            if (!e164) return;
+            const result = await sendCode(e164);
+            if (!result.ok) setError(result.message);
           }}
           style={styles.resendBtn}
         />

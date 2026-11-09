@@ -17,6 +17,7 @@ import { addDaysBs, adShort, dateLabel, fromKey, monthLabel, toKey, todayBs, toN
 import { formatNpr } from '@/lib/format';
 import { priceFor } from '@/lib/mala';
 import { goToTab } from '@/lib/navigation';
+import { DEMO } from '@/lib/mode';
 import { replyLater } from '@/lib/replies';
 import { usePlanner, type Thread } from '@/store/planner';
 import { colors, fonts, layout, radius } from '@/theme/tokens';
@@ -45,6 +46,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
   const bookedOn = p.booked[vendor.id];
   const [draft, setDraft] = useState('');
   const [visit, setVisit] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
   const label = dateLabel(thread.dateKey);
   const status = bookedOn ? 'booked' : hold ? 'held' : availabilityFor(vendor, thread.dateKey);
@@ -70,6 +72,8 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
 
   const askHold = () => {
     send(`Yes please, hold ${label} for us.`);
+    // The vendor holds it from their app; the hold arrives here when they do.
+    if (!DEMO) return;
     const until = dateLabel(toKey(addDaysBs(todayBs(), 14)));
     setTimeout(() => {
       const s = usePlanner.getState();
@@ -234,9 +238,13 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
               style={styles.notYet}
             />
             <PrimaryButton
-              label="Confirm booking"
-              onPress={() => {
-                p.confirmBooking(vendor.id);
+              label={confirming ? 'Booking…' : 'Confirm booking'}
+              disabled={confirming}
+              onPress={async () => {
+                setConfirming(true);
+                const ok = await p.confirmBooking(vendor.id);
+                setConfirming(false);
+                if (!ok) return;
                 p.sendMessage(vendor.id, `We’d like to confirm ${dateLabel(hold.dateKey)}. Thank you!`);
                 router.push({ pathname: '/booked/[id]', params: { id: vendor.id } });
               }}
@@ -273,6 +281,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
             setVisit(false);
             const holdNote = hold ? '' : ` and hold ${label}`;
             send(`Could we visit on ${day} at ${time}${holdNote}?`);
+            if (!DEMO) return;
             setTimeout(() => {
               const s = usePlanner.getState();
               const short = `${day.split(',')[0].slice(0, 3)} ${time}`;

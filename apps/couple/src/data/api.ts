@@ -1,0 +1,238 @@
+/**
+ * Every call the couple app makes to the database, typed from the migrations. Screens don't call
+ * this directly: data/sync.ts loads it into the stores after sign-in and the store's actions write
+ * through it. Each function throws on failure, with a message a couple can read.
+ */
+import { toThreads, toVendor, type RequestRow, type VendorRow } from '@/data/mappers';
+import type { CategoryId, Vendor } from '@/data/vendors';
+import type { DateKey } from '@/lib/bs-calendar';
+import { supabase } from '@/lib/supabase';
+
+/** Turns a Supabase error into something worth showing, and stops the caller. */
+function check<T>(result: { data: T; error: { message: string; code?: string } | null }): T {
+  if (result.error) {
+    const m = result.error.message;
+    // The database's own refusals are written for people already (see the integrity migration).
+    if (/^(That|This|Only|Ask|A quote|The vendor|Slow down|Nothing|Say what|Sign in|Approve)/.test(m)) throw new Error(m);
+    if (/network|fetch|Failed to/i.test(m)) throw new Error('No connection. Check your internet and try again.');
+    if (/JWT|session|auth/i.test(m)) throw new Error('You’ve been signed out. Sign in again to carry on.');
+    throw new Error('Something went wrong. Please try again.');
+  }
+  return result.data;
+}
+
+/** check(), for queries that must return something (single(), or a list). */
+function must<T>(result: { data: T; error: { message: string; code?: string } | null }): NonNullable<T> {
+  const data = check(result);
+  if (data === null || data === undefined) throw new Error('Something went wrong. Please try again.');
+  return data as NonNullable<T>;
+}
+
+export const me = async () => (await supabase.auth.getUser()).data.user?.id;
+
+// ============================================================================================
+// Vendors
+// ============================================================================================
+
+const VENDOR_COLUMNS =
+  'id, slug, name, category, area, place, kind, capacity, about, film, verified_in, reply_minutes, ' +
+  'vendor_packages(id, name, price, unit, includes, popular, sort), ' +
+  'vendor_prices(label, amount, unit, sort), ' +
+  'vendor_photos(storage_path, sort), ' +
+  'vendor_availability(date_bs, status)';
+
+export const photoUrl = (path: string) => supabase.storage.from('vendor-photos').getPublicUrl(path).data.publicUrl;
+
+/** Every published vendor, with what they've said about the couple's lagan dates. */
+export async function loadCatalog(dates: DateKey[]): Promise<Vendor[]> {
+  let q = supabase.from('vendors').select(VENDOR_COLUMNS).eq('published', true);
+  q = dates.length ? q.in('vendor_availability.date_bs', dates) : q.limit(0, { foreignTable: 'vendor_availability' });
+  const rows = check(await q) as unknown as VendorRow[];
+  return rows.map((row) => toVendor(row, photoUrl));
+}
+
+/** One vendor, e.g. opened from a link before the catalog has loaded. */
+export async function loadVendor(id: string, dates: DateKey[]): Promise<Vendor | undefined> {
+  let q = supabase.from('vendors').select(VENDOR_COLUMNS).eq('id', id);
+  if (dates.length) q = q.in('vendor_availability.date_bs', dates);
+  const row = check(await q.maybeSingle()) as unknown as VendorRow | null;
+  return row ? toVendor(row, photoUrl) : undefined;
+}
+
+// ============================================================================================
+// The wedding
+// ============================================================================================
+
+export type WeddingFields = {
+  role: string; brideName: string; groomName: string; city: string; abroad: boolean; livesIn: string;
+  guests: number; budget: string; needs: CategoryId[]; laganDates: DateKey[];
+};
+
+/** The couple's wedding (theirs, or one they were added to), or undefined if they haven't made one. */
+export async function loadWedding(): Promise<(WeddingFields & { id: string }) | undefined> {
+  const w = check(await supabase.from('weddings').select('*, lagan_dates(date_bs)').order('created_at').limit(1).maybeSingle());
+  if (!w) return undefined;
+  return {
+    id: w.id,
+    role: w.planner_role,
+    brideName: w.bride_name ?? '',
+    groomName: w.groom_name ?? '',
+    city: w.city,
+    abroad: w.abroad,
+    livesIn: w.lives_in ?? '',
+    guests: w.guests,
+    budget: w.budget,
+    needs: w.needs as CategoryId[],
+    laganDates: (w.lagan_dates ?? []).map((d: { date_bs: string }) => d.date_bs).sort(),
+  };
+}
+
+/** Creates the wedding the first time, updates it after; the lagan dates are replaced wholesale. */
+export async function saveWedding(fields: WeddingFields, weddingId?: string): Promise<string> {
+  const owner = await me();
+  if (!owner) throw new Error('Sign in first.');
+  const row = {
+    owner_id: owner, planner_role: fields.role, bride_name: fields.brideName || null, groom_name: fields.groomName || null,
+    city: fields.city, abroad: fields.abroad, lives_in: fields.livesIn || null, guests: fields.guests, budget: fields.budget,
+    needs: fields.needs,
+  };
+  const id = weddingId
+    ? must(await supabase.from('weddings').update(row).eq('id', weddingId).select('id').single()).id
+    : must(await supabase.from('weddings').insert(row).select('id').single()).id;
+  await saveLaganDates(id, fields.laganDates);
+  return id;
+}
+
+export async function saveLaganDates(weddingId: string, dates: DateKey[]) {
+  const { toAD, fromKey } = await import('@/lib/bs-calendar');
+  const iso = (k: DateKey) => {
+    const d = toAD(fromKey(k));
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  check(await supabase.from('lagan_dates').delete().eq('wedding_id', weddingId).not('date_bs', 'in', `(${dates.map((d) => `"${d}"`).join(',') || '""'})`));
+  if (dates.length) {
+    check(await supabase.from('lagan_dates').upsert(dates.map((d) => ({ wedding_id: weddingId, date_bs: d, date_ad: iso(d) })), { onConflict: 'wedding_id,date_bs' }));
+  }
+}
+
+// ============================================================================================
+// Shortlist
+// ============================================================================================
+
+export async function loadShortlist(weddingId: string): Promise<string[]> {
+  const rows = must(await supabase.from('shortlist').select('vendor_id').eq('wedding_id', weddingId).order('created_at'));
+  return rows.map((r) => r.vendor_id);
+}
+export async function setShortlisted(weddingId: string, vendorId: string, on: boolean) {
+  if (on) check(await supabase.from('shortlist').upsert({ wedding_id: weddingId, vendor_id: vendorId }, { onConflict: 'wedding_id,vendor_id' }));
+  else check(await supabase.from('shortlist').delete().eq('wedding_id', weddingId).eq('vendor_id', vendorId));
+}
+
+// ============================================================================================
+// Requests, chats, holds, bookings
+// ============================================================================================
+
+export { toThreads };
+
+export async function loadRequests(weddingId: string): Promise<RequestRow[]> {
+  return check(await supabase.from('requests').select('*, messages(id, sender_id, body, created_at, read_at)').eq('wedding_id', weddingId)) as RequestRow[];
+}
+
+/** One request per vendor, each opening with the couple's message. Returns vendor id → request id. */
+export async function sendRequests(args: {
+  weddingId: string; dateKey: DateKey; vendorIds: string[]; guests: number; source: string; message: string; packageId?: string; malaId?: string;
+}): Promise<Record<string, string>> {
+  const myId = await me();
+  if (!myId) throw new Error('Sign in first.');
+  const out: Record<string, string> = {};
+  for (const vendorId of args.vendorIds) {
+    // Asking the same vendor about the same date again reopens that conversation.
+    const existing = check(await supabase.from('requests').select('id').eq('wedding_id', args.weddingId).eq('vendor_id', vendorId).eq('date_bs', args.dateKey).maybeSingle());
+    const id = existing?.id ?? must(await supabase.from('requests').insert({
+      wedding_id: args.weddingId, vendor_id: vendorId, date_bs: args.dateKey, guests: args.guests, source: args.source,
+      package_id: args.packageId ?? null, mala_id: args.malaId ?? null,
+    }).select('id').single()).id;
+    check(await supabase.from('messages').insert({ request_id: id, sender_id: myId, body: args.message }));
+    out[vendorId] = id;
+  }
+  return out;
+}
+
+export async function sendMessage(requestId: string, text: string) {
+  const myId = await me();
+  if (!myId) throw new Error('Sign in first.');
+  check(await supabase.from('messages').insert({ request_id: requestId, sender_id: myId, body: text }));
+}
+
+/** Everything the vendor sent in this conversation, read now. */
+export async function markRead(requestId: string) {
+  const myId = await me();
+  if (!myId) return;
+  check(await supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('request_id', requestId).neq('sender_id', myId).is('read_at', null));
+}
+
+export const confirmBooking = async (requestId: string) => check(await supabase.rpc('confirm_booking', { p_request: requestId }));
+export const cancelRequest = async (requestId: string) => check(await supabase.rpc('cancel_request', { p_request: requestId }));
+export const setVisit = async (requestId: string, at: Date | null) =>
+  check(await supabase.rpc('set_visit', { p_request: requestId, p_at: at ? at.toISOString() : (null as unknown as string) }));
+
+// ============================================================================================
+// Mala
+// ============================================================================================
+
+export type MalaItem = { category: CategoryId; vendor_id: string; vendor_name: string; package_id: string | null; package_name: string | null; amount: number; detail: string; why?: string };
+export type MalaReply = {
+  mala: { title: string; date_bs: string; items: MalaItem[]; total: number; reply: string; notes: string[]; follow_ups: string[]; source: 'model' | 'fallback' };
+  mala_id: string | null;
+};
+
+/** Ask the Mala function. History is the last few turns, so "try Falgun 20 instead" makes sense. */
+export async function askMala(args: { weddingId: string; prompt: string; dateKey?: DateKey; history: { role: 'user' | 'assistant'; content: string }[] }): Promise<MalaReply> {
+  const { data, error } = await supabase.functions.invoke<MalaReply>('mala', {
+    body: { wedding_id: args.weddingId, prompt: args.prompt, date_bs: args.dateKey, history: args.history },
+  });
+  if (error || !data) {
+    let message = 'Mala couldn’t answer just now. Try again in a moment.';
+    try {
+      const body = await (error as { context?: Response })?.context?.json?.();
+      if (body?.error) message = body.error;
+    } catch {}
+    throw new Error(message);
+  }
+  return data;
+}
+
+export async function loadMalas(weddingId: string) {
+  return check(await supabase.from('malas').select('id, title, date_bs, vendor_ids, status, created_at, prompt, total, items').eq('wedding_id', weddingId).order('created_at', { ascending: false }).limit(50));
+}
+export const setMalaStatus = async (id: string, status: 'draft' | 'saved' | 'sent') => check(await supabase.from('malas').update({ status }).eq('id', id));
+
+// ============================================================================================
+// Notifications, devices, the account
+// ============================================================================================
+
+export async function registerDevice(token: string, platform: 'ios' | 'android' | 'web') {
+  const myId = await me();
+  if (!myId) return;
+  check(await supabase.from('devices').upsert({ token, user_id: myId, platform, app: 'couple', last_seen: new Date().toISOString() }, { onConflict: 'token' }));
+}
+
+export const loadNotifications = async () =>
+  check(await supabase.from('notifications').select('id, kind, title, body, data, created_at, read_at').order('created_at', { ascending: false }).limit(50));
+export const markNotificationRead = async (id: string) =>
+  check(await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id));
+
+/** Which notifications reach the lock screen. The database reads these when it writes one. */
+export async function saveNotify(prefs: { replies: boolean; mala: boolean; saait: boolean }) {
+  const myId = await me();
+  if (!myId) return;
+  check(await supabase.from('profiles').update({ notify_replies: prefs.replies, notify_mala: prefs.mala, notify_saait: prefs.saait }).eq('id', myId));
+}
+
+/** Deletes the account and everything in it, then signs out. */
+export async function deleteAccount() {
+  check(await supabase.rpc('delete_my_account'));
+  await supabase.auth.signOut().catch(() => undefined);
+}
+
+export const signOut = () => supabase.auth.signOut();

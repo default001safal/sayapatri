@@ -3,13 +3,17 @@ import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700
 import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
 import { Mukta_400Regular, Mukta_500Medium, Mukta_600SemiBold, Mukta_700Bold } from '@expo-google-fonts/mukta';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { ToastHost } from '@/components/Toast';
+import { startSession, useSession } from '@/data/sync';
+import { goToTab } from '@/lib/navigation';
+import { onNotificationTap } from '@/lib/push';
+import { DEMO } from '@/lib/mode';
 import { usePlanner } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
 
@@ -30,12 +34,28 @@ export default function RootLayout() {
     Mukta_700Bold,
   });
   const onboarded = usePlanner((s) => s.onboarded);
+  const session = useSession((s) => s.status);
+  // In the app once onboarding is done — and, for real, only while someone is signed in.
+  const inApp = onboarded && (DEMO || session === 'signedIn');
+  const ready = (loaded || !!error) && session !== 'loading';
 
+  useEffect(() => startSession(), []);
+  // A tapped notification opens the conversation it's about, or the inbox.
+  useEffect(
+    () =>
+      onNotificationTap((data) => {
+        const ids = usePlanner.getState().requestIds;
+        const vendorId = Object.keys(ids).find((v) => ids[v] === data.request_id);
+        if (vendorId) router.push({ pathname: '/chat/[id]', params: { id: vendorId } });
+        else goToTab('/inbox');
+      }),
+    [],
+  );
   useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync();
-  }, [loaded, error]);
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
 
-  if (!loaded && !error) return null;
+  if (!ready) return null;
 
   return (
     <View style={styles.page}>
@@ -43,10 +63,10 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white } }}>
           {/* New couples start at Welcome; once onboarding is done the app opens on Home. */}
-          <Stack.Protected guard={!onboarded}>
+          <Stack.Protected guard={!inApp}>
             <Stack.Screen name="onboarding" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
           </Stack.Protected>
-          <Stack.Protected guard={onboarded}>
+          <Stack.Protected guard={inApp}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="browse" />
             <Stack.Screen name="search" options={{ animation: 'fade' }} />

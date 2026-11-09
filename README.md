@@ -138,6 +138,23 @@ The other two jobs — releasing lapsed holds every five minutes and reminding c
 - `delete_my_account()` — everything of yours goes; a vendor's listing goes dark rather than staying up with nobody to answer it; the other side keeps their half of every conversation.
 - `review_queue()` and `review_vendor(vendor, 'approved' | 'needs_more' | 'rejected', note, badge)` — admins only. Approving publishes the vendor and tells them; asking for more has to say what.
 
+## Building for the stores
+
+Each app has an `eas.json` with three profiles: `demo` (sample data, no backend, for showing
+people), `preview` (internal builds against the real project) and `production`. Bundle ids are
+`com.sayapatri.app` and `com.sayapatri.vendor` — change them before the first store upload if
+you want something else; they can't change afterwards.
+
+`.env` isn't uploaded to EAS, so set the two public values there once per app:
+
+```sh
+cd apps/couple   # then again in apps/vendor
+npx eas init     # creates the EAS project and writes its id into app.json (push needs it)
+npx eas env:create --name EXPO_PUBLIC_SUPABASE_URL --value https://rfkuqjxmykgimcszmleo.supabase.co --environment preview --environment production --visibility plaintext
+npx eas env:create --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value <publishable key> --environment preview --environment production --visibility plaintext
+npx eas build --profile preview --platform android
+```
+
 ## Database tests
 
 `supabase/tests` runs every migration on a fresh Postgres and tests who can see and change what — 62 tests, on every push. See its [README](supabase/tests/README.md).

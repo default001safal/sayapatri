@@ -7,6 +7,18 @@ they hurt.
 Checked against the project `rfkuqjxmykgimcszmleo` on 8 Nov 2026: all five migrations applied,
 the `mala` function deployed, 17 sample vendors loaded, both storage buckets present.
 
+## Status — 9 Nov 2026
+
+**Done in code** (live once the three new migrations are pushed and both functions redeployed):
+A2 · A3 · A4 · A5 · A6 (both apps) · B1–B5 · B7–B12 · C1–C6 · C8 · C9 (vendor side) · D3 · D4 ·
+D6 · D7 · E1 (needs an EAS project id) · E3 · E4 · E5 (RLS tests in CI) · F2 · F3 · G3 · G4 ·
+G8 (dist/ was already ignored).
+
+**Waiting on you:** A1 (SMS provider), D1/D2 (payments), D8 (real vendors), E2 (store
+listings), E6 (staging project), E7 (Pro plan), F1 (redeploy `mala`), F6 (OpenRouter cap).
+
+**Still open:** B6 · C7 · C10 · D5 · D9 · D10 · E8 · F4 · F5 · F7 · G1 · G2 · G5 · G6 · G7.
+
 ---
 
 ## A · Blockers — nothing works for a real person until these are done

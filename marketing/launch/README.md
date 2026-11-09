@@ -40,6 +40,7 @@ Everything for introducing Mala, the AI planner, in `mala/`. The numbers are wha
 | File | Where | Size |
 |---|---|---|
 | `mala-1-cover.png` … `mala-6-send.png` | One Instagram carousel, in order: cover, tell her, she strings it, the total, swap anyone, send it | 1080×1350 |
+| `mala-post-1-forty-chats.png`, `mala-post-2-ask-mala.png`, `mala-post-3-nimto.png` | Three single feed posts that introduce Mala: the forty chats against one sentence, the request on a night background, and Mala's answer as a wedding card | 1080×1350 |
 | `mala-story-1-meet.png` | Story, the same day as the carousel | 1080×1920 |
 | `mala-story-2-poll.png` | Story: add the Poll sticker in the gap, “🌿 A garden wedding” / “🍲 A Newari bhoj” | 1080×1920 |
 | `mala-story-3-countdown.png` | Story: add the Countdown sticker, “Sayapatri launch”, set to launch day | 1080×1920 |
@@ -48,12 +49,17 @@ Everything for introducing Mala, the AI planner, in `mala/`. The numbers are wha
 
 **Carousel caption:** Meet Mala, the AI wedding planner inside Sayapatri. 🌼 Tell her your wedding in one sentence: “A garden wedding on Falgun 16. Cinematic film, simple decor.” She already knows your lagan dates, city, guest count and budget. She strings together a venue, photographer, makeup artist, mehendi, decor and panche baja who are all free on Falgun 16, and adds up the total for your guests. Don’t love someone? Swap them for another vendor free that day. Then send every request in one tap. Vendors confirm every booking. Coming soon on iPhone and Android. Save this for when your dates arrive 📅
 
+**Single posts:**
+1. *Forty chats* (Instagram, Facebook): “Falgun 16 free छ?” Forty times, to forty vendors. 😮‍💨 Or one sentence to Mala, the AI planner in Sayapatri. She checks every vendor’s calendar and comes back with a whole team that’s free on your date, with the total. Coming soon on iPhone and Android.
+2. *Ask Mala* (Instagram, Facebook): Your wedding begins with one sentence. ✨ Tell Mala what you want: “A garden wedding on Falgun 16. Cinematic film, simple decor.” She finds a venue, photographer, makeup artist, mehendi, decor and panche baja who are all free that day, and adds up the total for your guests. Vendors confirm every booking.
+3. *The nimto* (Instagram, Facebook): Your wedding team, as neat as your nimto. 💌 Describe your wedding to Mala in one sentence. She lays out everyone you need, from venue to panche baja, all free on your lagan, with the total. Then send every request in one tap. Coming soon on Sayapatri.
+
 **Reels:**
 1. *One sentence* (20 s): One sentence. A whole wedding team, all free on Falgun 16. This is Mala, the AI planner in Sayapatri. Coming soon 🌼
 2. *Which lagan date?* (20 s): Our pandit gave us three dates. Mala showed us which one our team is free on. 📅 On Falgun 11 the garden lawn was already booked, so she found another venue and the total changed. Ask once. Compare every lagan.
 3. *Swap it* (12 s): Didn’t love the photographer. Swapped in one tap and saved Rs 25,000. Every vendor Mala shows you is free on your date.
 
-**Fortnight:** day 1 carousel and Story 1 · day 2 the poll · day 4 Reel 1 · day 7 Reel 2 · day 10 Reel 3, then the countdown Story every few days until launch. Hashtags: #MalaAI #Sayapatri #सयपत्री #NepaliWedding #WeddingInNepal #Lagan #Bihe #WeddingPlanning #AIWeddingPlanner #KathmanduWedding.
+**Fortnight:** day 1 carousel and Story 1 · day 2 the poll · day 3 Forty chats · day 4 Reel 1 · day 6 Ask Mala · day 7 Reel 2 · day 9 The nimto · day 10 Reel 3, then the countdown Story every few days until launch. Hashtags: #MalaAI #Sayapatri #सयपत्री #NepaliWedding #WeddingInNepal #Lagan #Bihe #WeddingPlanning #AIWeddingPlanner #KathmanduWedding.
 
 The vendor names and prices are the app's samples. Once real vendors sign up, show their names only with their permission, and keep “Mala can make mistakes. Vendors confirm every booking.” wherever Mala picks vendors.
 

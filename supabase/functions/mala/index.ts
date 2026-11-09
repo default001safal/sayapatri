@@ -5,7 +5,7 @@
 // it picks is checked back against that list before a single price is added up. If it is slow,
 // over its limit or wrong, the couple still gets a mala from the rules in fallback.ts.
 //
-//   supabase secrets set MALA_API_KEY=… MALA_BASE_URL=… MALA_MODEL=…
+//   supabase secrets set MALA_API_KEY=sk-… MALA_BASE_URL=https://api.deepseek.com/v1 MALA_MODEL=deepseek-flash
 //   supabase functions deploy mala
 
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
@@ -32,7 +32,7 @@ const modelConfig = (): ModelConfig => ({
   apiKey: env('MALA_API_KEY'),
   keyId: env('MALA_API_KEY_ID') || undefined,
   authPrefix: env('MALA_AUTH_PREFIX', 'Bearer'),
-  model: env('MALA_MODEL', 'deepseek-chat'),
+  model: env('MALA_MODEL', 'deepseek-flash'),
   temperature: Number(env('MALA_TEMPERATURE', '0.4')),
   maxTokens: Number(env('MALA_MAX_TOKENS', '900')),
   timeoutMs: Number(env('MALA_TIMEOUT_MS', '20000')),

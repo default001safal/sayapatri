@@ -175,6 +175,7 @@ create table if not exists public.devices (
 );
 create index if not exists devices_user on public.devices (user_id);
 alter table public.devices enable row level security;
+drop policy if exists "own devices" on public.devices;
 create policy "own devices" on public.devices for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 create table if not exists public.notifications (
@@ -194,12 +195,19 @@ create table if not exists public.notifications (
 create index if not exists notifications_inbox on public.notifications (user_id, created_at desc);
 create index if not exists notifications_outbox on public.notifications (created_at) where sent_at is null;
 alter table public.notifications enable row level security;
+drop policy if exists "own notifications" on public.notifications;
 create policy "own notifications" on public.notifications for select using (user_id = auth.uid());
 revoke insert, update, delete on public.notifications from anon, authenticated;
 grant update (read_at) on public.notifications to authenticated;
+drop policy if exists "mark own read" on public.notifications;
 create policy "mark own read" on public.notifications for update using (user_id = auth.uid()) with check (user_id = auth.uid());
 
-alter publication supabase_realtime add table public.notifications;
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'notifications') then
+    alter publication supabase_realtime add table public.notifications;
+  end if;
+end $$;
 
 -- Who gets told about a request: the couple's side or the vendor's side, but never the sender.
 create or replace function public.notify_side(p_request uuid, p_side text, p_except uuid, p_kind text, p_title text, p_body text)

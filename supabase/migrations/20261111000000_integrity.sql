@@ -342,6 +342,7 @@ create trigger messages_mark_replied after insert on public.messages
 drop policy if exists "message mark read" on public.messages;
 revoke update, delete on public.messages from anon, authenticated;
 grant update (read_at) on public.messages to authenticated;
+drop policy if exists "recipient marks read" on public.messages;
 create policy "recipient marks read" on public.messages for update
   using (public.can_see_request(request_id) and sender_id <> auth.uid())
   with check (public.can_see_request(request_id) and sender_id <> auth.uid());
@@ -409,6 +410,7 @@ create policy "vendor photos delete" on storage.objects for delete using (
   bucket_id = 'vendor-photos' and public.is_vendor_owner(public.try_uuid((storage.foldername(name))[1])));
 create policy "vendor docs upload" on storage.objects for insert with check (
   bucket_id = 'vendor-docs' and public.is_vendor_owner(public.try_uuid((storage.foldername(name))[1])));
+drop policy if exists "vendor docs read" on storage.objects;
 create policy "vendor docs read" on storage.objects for select using (
   bucket_id = 'vendor-docs' and (public.is_vendor_owner(public.try_uuid((storage.foldername(name))[1])) or public.is_admin()));
 
@@ -426,6 +428,7 @@ create table if not exists public.audit_log (
   at timestamptz not null default now()
 );
 alter table public.audit_log enable row level security;
+drop policy if exists "admins read the log" on public.audit_log;
 create policy "admins read the log" on public.audit_log for select using (public.is_admin());
 revoke insert, update, delete on public.audit_log from anon, authenticated;
 
@@ -486,6 +489,7 @@ create table if not exists public.saait (
   source text not null default 'Hamro Patro, Ratopati'
 );
 alter table public.saait enable row level security;
+drop policy if exists "saait is public" on public.saait;
 create policy "saait is public" on public.saait for select using (true);
 revoke insert, update, delete on public.saait from anon, authenticated;
 

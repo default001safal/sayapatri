@@ -66,3 +66,5 @@ jobs:
       - run: npm ci
       # Every migration on a fresh Postgres, then who can see and change what.
       - run: npm test
+      # The apps' database types must match the migrations.
+      - run: npm run types -- --check

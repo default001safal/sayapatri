@@ -9,44 +9,17 @@
 //   t.fails(uid, sql, params, /message/)   expects that to be refused
 //   t.eq(actual, expected, what)
 
-import EmbeddedPostgres from 'embedded-postgres';
-import pg from 'pg';
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { boot } from './db.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const migrations = join(here, '..', 'migrations');
-// Left for embedded-postgres to create, so it can hand it to the postgres user when we're root.
-const dir = join(tmpdir(), `sayapatri-pg-${process.pid}-${Date.now()}`);
-const port = 54000 + Math.floor(Math.random() * 900);
-
-const server = new EmbeddedPostgres({
-  databaseDir: dir, user: 'postgres', password: 'postgres', port, persistent: false,
-  createPostgresUser: process.getuid?.() === 0,   // Postgres refuses to run as root
-  onLog: (m) => process.env.PGLOG && console.log(String(m)), onError: (m) => process.env.PGLOG && console.error(String(m)),
-});
-
 let failed = 0, passed = 0;
 const filter = process.argv[2];
 
+const { client, stop } = await boot().catch((err) => { console.error(`\n${err.message}\n`); process.exit(1); });
 try {
-  await server.initialise();
-  await server.start();
-  const client = new pg.Client({ host: 'localhost', port, user: 'postgres', password: 'postgres', database: 'postgres' });
-  await client.connect();
-
-  await client.query(readFileSync(join(here, 'shim.sql'), 'utf8'));
-  for (const file of readdirSync(migrations).filter((f) => f.endsWith('.sql')).sort()) {
-    try {
-      await client.query(readFileSync(join(migrations, file), 'utf8'));
-    } catch (err) {
-      console.error(`\nMigration ${file} failed:\n  ${err.message}${err.position ? ` (at character ${err.position})` : ''}\n`);
-      process.exitCode = 1;
-      throw err;
-    }
-  }
   console.log('All migrations applied.\n');
 
   const tests = readdirSync(here).filter((f) => f.endsWith('.test.mjs')).sort();
@@ -101,10 +74,8 @@ try {
       }
     }
   }
-  await client.end();
 } finally {
-  await server.stop().catch(() => {});
-  rmSync(dir, { recursive: true, force: true });
+  await stop();
 }
 
 console.log(`\n${passed} passing${failed ? `, ${failed} failing` : ''}`);

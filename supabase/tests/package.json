@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "description": "Runs every migration on a throwaway Postgres and tests row level security.",
-  "scripts": { "test": "node run.mjs" },
+  "scripts": {
+    "test": "node run.mjs",
+    "types": "node gen-types.mjs"
+  },
   "dependencies": {
     "embedded-postgres": "17.6.0-beta.15",
     "pg": "^8.16.3"

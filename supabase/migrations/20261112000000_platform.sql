@@ -392,3 +392,8 @@ returns setof public.notifications language sql security definer set search_path
   returning n.*;
 $$;
 revoke execute on function public.claim_notifications(int) from public, anon, authenticated;
+
+-- Only the Mala function needs this, with the service role; nobody should count someone else's runs.
+revoke execute on function public.mala_runs_today(uuid) from public, anon, authenticated;
+-- Revoking from PUBLIC isn't enough on Supabase, which grants anon execute directly.
+revoke execute on function public.mala_candidates(uuid, text, int) from anon;

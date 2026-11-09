@@ -1,0 +1,968 @@
+// Generated from supabase/migrations by supabase/tests/gen-types.mjs. Don't edit by hand:
+// change a migration, then run `npm run types` in supabase/tests.
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  __InternalSupabase: { PostgrestVersion: '12' };
+  public: {
+    Tables: {
+      audit_log: {
+        Row: {
+          id: number;
+          actor: string | null;
+          action: string;
+          target_table: string;
+          target_id: string;
+          detail: Json;
+          at: string;
+        };
+        Insert: {
+          id?: number;
+          actor?: string | null;
+          action: string;
+          target_table: string;
+          target_id: string;
+          detail?: Json;
+          at?: string;
+        };
+        Update: {
+          id?: number;
+          actor?: string | null;
+          action?: string;
+          target_table?: string;
+          target_id?: string;
+          detail?: Json;
+          at?: string;
+        };
+        Relationships: [];
+      };
+      bookings: {
+        Row: {
+          id: string;
+          request_id: string;
+          amount: number;
+          advance: number;
+          advance_paid_at: string | null;
+          confirmed_at: string;
+          updated_at: string;
+          confirmed_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          request_id: string;
+          amount: number;
+          advance?: number;
+          advance_paid_at?: string | null;
+          confirmed_at?: string;
+          updated_at?: string;
+          confirmed_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          request_id?: string;
+          amount?: number;
+          advance?: number;
+          advance_paid_at?: string | null;
+          confirmed_at?: string;
+          updated_at?: string;
+          confirmed_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'bookings_confirmed_by_fkey';
+            columns: ['confirmed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'bookings_request_id_fkey';
+            columns: ['request_id'];
+            isOneToOne: true;
+            referencedRelation: 'requests';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      devices: {
+        Row: {
+          token: string;
+          user_id: string;
+          platform: string | null;
+          app: string;
+          created_at: string;
+          last_seen: string;
+        };
+        Insert: {
+          token: string;
+          user_id: string;
+          platform?: string | null;
+          app?: string;
+          created_at?: string;
+          last_seen?: string;
+        };
+        Update: {
+          token?: string;
+          user_id?: string;
+          platform?: string | null;
+          app?: string;
+          created_at?: string;
+          last_seen?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'devices_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      lagan_dates: {
+        Row: {
+          wedding_id: string;
+          date_bs: string;
+          date_ad: string;
+        };
+        Insert: {
+          wedding_id: string;
+          date_bs: string;
+          date_ad: string;
+        };
+        Update: {
+          wedding_id?: string;
+          date_bs?: string;
+          date_ad?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'lagan_dates_wedding_id_fkey';
+            columns: ['wedding_id'];
+            isOneToOne: false;
+            referencedRelation: 'weddings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      mala_runs: {
+        Row: {
+          id: string;
+          user_id: string;
+          wedding_id: string | null;
+          mala_id: string | null;
+          prompt: string | null;
+          model: string | null;
+          source: string;
+          ok: boolean;
+          error: string | null;
+          prompt_tokens: number | null;
+          completion_tokens: number | null;
+          latency_ms: number | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          wedding_id?: string | null;
+          mala_id?: string | null;
+          prompt?: string | null;
+          model?: string | null;
+          source?: string;
+          ok?: boolean;
+          error?: string | null;
+          prompt_tokens?: number | null;
+          completion_tokens?: number | null;
+          latency_ms?: number | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          wedding_id?: string | null;
+          mala_id?: string | null;
+          prompt?: string | null;
+          model?: string | null;
+          source?: string;
+          ok?: boolean;
+          error?: string | null;
+          prompt_tokens?: number | null;
+          completion_tokens?: number | null;
+          latency_ms?: number | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'mala_runs_mala_id_fkey';
+            columns: ['mala_id'];
+            isOneToOne: false;
+            referencedRelation: 'malas';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'mala_runs_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'mala_runs_wedding_id_fkey';
+            columns: ['wedding_id'];
+            isOneToOne: false;
+            referencedRelation: 'weddings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      malas: {
+        Row: {
+          id: string;
+          wedding_id: string;
+          title: string;
+          prompt: string | null;
+          date_bs: string;
+          vendor_ids: string[];
+          request: Json;
+          status: Database['public']['Enums']['mala_status'];
+          created_at: string;
+          reply: string | null;
+          total: number | null;
+          items: Json;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          wedding_id: string;
+          title: string;
+          prompt?: string | null;
+          date_bs: string;
+          vendor_ids?: string[];
+          request?: Json;
+          status?: Database['public']['Enums']['mala_status'];
+          created_at?: string;
+          reply?: string | null;
+          total?: number | null;
+          items?: Json;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          wedding_id?: string;
+          title?: string;
+          prompt?: string | null;
+          date_bs?: string;
+          vendor_ids?: string[];
+          request?: Json;
+          status?: Database['public']['Enums']['mala_status'];
+          created_at?: string;
+          reply?: string | null;
+          total?: number | null;
+          items?: Json;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'malas_wedding_id_fkey';
+            columns: ['wedding_id'];
+            isOneToOne: false;
+            referencedRelation: 'weddings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      messages: {
+        Row: {
+          id: string;
+          request_id: string;
+          sender_id: string | null;
+          body: string;
+          created_at: string;
+          read_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          request_id: string;
+          sender_id?: string | null;
+          body: string;
+          created_at?: string;
+          read_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          request_id?: string;
+          sender_id?: string | null;
+          body?: string;
+          created_at?: string;
+          read_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'messages_request_id_fkey';
+            columns: ['request_id'];
+            isOneToOne: false;
+            referencedRelation: 'requests';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'messages_sender_id_fkey';
+            columns: ['sender_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: string;
+          title: string;
+          body: string;
+          data: Json;
+          push: boolean;
+          created_at: string;
+          read_at: string | null;
+          sent_at: string | null;
+          attempts: number;
+          error: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          kind: string;
+          title: string;
+          body: string;
+          data?: Json;
+          push?: boolean;
+          created_at?: string;
+          read_at?: string | null;
+          sent_at?: string | null;
+          attempts?: number;
+          error?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          kind?: string;
+          title?: string;
+          body?: string;
+          data?: Json;
+          push?: boolean;
+          created_at?: string;
+          read_at?: string | null;
+          sent_at?: string | null;
+          attempts?: number;
+          error?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          id: string;
+          role: Database['public']['Enums']['app_role'];
+          full_name: string | null;
+          phone: string | null;
+          lang: string;
+          notify_replies: boolean;
+          notify_mala: boolean;
+          notify_saait: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          role?: Database['public']['Enums']['app_role'];
+          full_name?: string | null;
+          phone?: string | null;
+          lang?: string;
+          notify_replies?: boolean;
+          notify_mala?: boolean;
+          notify_saait?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          role?: Database['public']['Enums']['app_role'];
+          full_name?: string | null;
+          phone?: string | null;
+          lang?: string;
+          notify_replies?: boolean;
+          notify_mala?: boolean;
+          notify_saait?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      requests: {
+        Row: {
+          id: string;
+          wedding_id: string;
+          vendor_id: string;
+          mala_id: string | null;
+          source: string | null;
+          date_bs: string;
+          guests: number;
+          status: Database['public']['Enums']['request_status'];
+          visit_at: string | null;
+          quote_amount: number | null;
+          created_at: string;
+          updated_at: string;
+          package_id: string | null;
+          quote: Json | null;
+          hold_until: string | null;
+          hold_reminded_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          wedding_id: string;
+          vendor_id: string;
+          mala_id?: string | null;
+          source?: string | null;
+          date_bs: string;
+          guests: number;
+          status?: Database['public']['Enums']['request_status'];
+          visit_at?: string | null;
+          quote_amount?: number | null;
+          created_at?: string;
+          updated_at?: string;
+          package_id?: string | null;
+          quote?: Json | null;
+          hold_until?: string | null;
+          hold_reminded_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          wedding_id?: string;
+          vendor_id?: string;
+          mala_id?: string | null;
+          source?: string | null;
+          date_bs?: string;
+          guests?: number;
+          status?: Database['public']['Enums']['request_status'];
+          visit_at?: string | null;
+          quote_amount?: number | null;
+          created_at?: string;
+          updated_at?: string;
+          package_id?: string | null;
+          quote?: Json | null;
+          hold_until?: string | null;
+          hold_reminded_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'requests_mala_id_fkey';
+            columns: ['mala_id'];
+            isOneToOne: false;
+            referencedRelation: 'malas';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'requests_package_id_fkey';
+            columns: ['package_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendor_packages';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'requests_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'requests_wedding_id_fkey';
+            columns: ['wedding_id'];
+            isOneToOne: false;
+            referencedRelation: 'weddings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      saait: {
+        Row: {
+          date_bs: string;
+          date_ad: string;
+          lagan: Database['public']['Enums']['lagan_time'];
+          source: string;
+        };
+        Insert: {
+          date_bs: string;
+          date_ad: string;
+          lagan: Database['public']['Enums']['lagan_time'];
+          source?: string;
+        };
+        Update: {
+          date_bs?: string;
+          date_ad?: string;
+          lagan?: Database['public']['Enums']['lagan_time'];
+          source?: string;
+        };
+        Relationships: [];
+      };
+      shortlist: {
+        Row: {
+          wedding_id: string;
+          vendor_id: string;
+          created_at: string;
+        };
+        Insert: {
+          wedding_id: string;
+          vendor_id: string;
+          created_at?: string;
+        };
+        Update: {
+          wedding_id?: string;
+          vendor_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'shortlist_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'shortlist_wedding_id_fkey';
+            columns: ['wedding_id'];
+            isOneToOne: false;
+            referencedRelation: 'weddings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      vendor_availability: {
+        Row: {
+          vendor_id: string;
+          date_bs: string;
+          date_ad: string;
+          status: Database['public']['Enums']['availability'];
+          updated_at: string;
+        };
+        Insert: {
+          vendor_id: string;
+          date_bs: string;
+          date_ad: string;
+          status?: Database['public']['Enums']['availability'];
+          updated_at?: string;
+        };
+        Update: {
+          vendor_id?: string;
+          date_bs?: string;
+          date_ad?: string;
+          status?: Database['public']['Enums']['availability'];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'vendor_availability_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      vendor_packages: {
+        Row: {
+          id: string;
+          vendor_id: string;
+          name: string;
+          price: number;
+          unit: string;
+          includes: string[];
+          popular: boolean;
+          sort: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          vendor_id: string;
+          name: string;
+          price: number;
+          unit?: string;
+          includes?: string[];
+          popular?: boolean;
+          sort?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          vendor_id?: string;
+          name?: string;
+          price?: number;
+          unit?: string;
+          includes?: string[];
+          popular?: boolean;
+          sort?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'vendor_packages_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: true;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      vendor_photos: {
+        Row: {
+          id: string;
+          vendor_id: string;
+          storage_path: string;
+          caption: string | null;
+          sort: number;
+        };
+        Insert: {
+          id?: string;
+          vendor_id: string;
+          storage_path: string;
+          caption?: string | null;
+          sort?: number;
+        };
+        Update: {
+          id?: string;
+          vendor_id?: string;
+          storage_path?: string;
+          caption?: string | null;
+          sort?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'vendor_photos_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      vendor_prices: {
+        Row: {
+          id: string;
+          vendor_id: string;
+          label: string;
+          amount: number;
+          unit: string | null;
+          sort: number;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          vendor_id: string;
+          label: string;
+          amount: number;
+          unit?: string | null;
+          sort?: number;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          vendor_id?: string;
+          label?: string;
+          amount?: number;
+          unit?: string | null;
+          sort?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'vendor_prices_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      vendor_verifications: {
+        Row: {
+          vendor_id: string;
+          status: Database['public']['Enums']['verification_status'];
+          instagram: string | null;
+          facebook: string | null;
+          tiktok: string | null;
+          website: string | null;
+          past_work: Json;
+          registration_no: string | null;
+          document_paths: string[];
+          reviewer_note: string | null;
+          badge_month: string | null;
+          submitted_at: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          vendor_id: string;
+          status?: Database['public']['Enums']['verification_status'];
+          instagram?: string | null;
+          facebook?: string | null;
+          tiktok?: string | null;
+          website?: string | null;
+          past_work?: Json;
+          registration_no?: string | null;
+          document_paths?: string[];
+          reviewer_note?: string | null;
+          badge_month?: string | null;
+          submitted_at?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          vendor_id?: string;
+          status?: Database['public']['Enums']['verification_status'];
+          instagram?: string | null;
+          facebook?: string | null;
+          tiktok?: string | null;
+          website?: string | null;
+          past_work?: Json;
+          registration_no?: string | null;
+          document_paths?: string[];
+          reviewer_note?: string | null;
+          badge_month?: string | null;
+          submitted_at?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'vendor_verifications_reviewed_by_fkey';
+            columns: ['reviewed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'vendor_verifications_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: true;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      vendors: {
+        Row: {
+          id: string;
+          owner_id: string | null;
+          slug: string;
+          name: string;
+          category: Database['public']['Enums']['category'];
+          area: string;
+          place: string | null;
+          kind: string | null;
+          capacity: number | null;
+          about: string | null;
+          film: string | null;
+          verified_in: string | null;
+          published: boolean;
+          reply_minutes: number | null;
+          created_at: string;
+          updated_at: string;
+          search: string | null;
+        };
+        Insert: {
+          id?: string;
+          owner_id?: string | null;
+          slug: string;
+          name: string;
+          category: Database['public']['Enums']['category'];
+          area: string;
+          place?: string | null;
+          kind?: string | null;
+          capacity?: number | null;
+          about?: string | null;
+          film?: string | null;
+          verified_in?: string | null;
+          published?: boolean;
+          reply_minutes?: number | null;
+          created_at?: string;
+          updated_at?: string;
+          search?: never;
+        };
+        Update: {
+          id?: string;
+          owner_id?: string | null;
+          slug?: string;
+          name?: string;
+          category?: Database['public']['Enums']['category'];
+          area?: string;
+          place?: string | null;
+          kind?: string | null;
+          capacity?: number | null;
+          about?: string | null;
+          film?: string | null;
+          verified_in?: string | null;
+          published?: boolean;
+          reply_minutes?: number | null;
+          created_at?: string;
+          updated_at?: string;
+          search?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'vendors_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      wedding_members: {
+        Row: {
+          wedding_id: string;
+          user_id: string;
+          relation: string | null;
+        };
+        Insert: {
+          wedding_id: string;
+          user_id: string;
+          relation?: string | null;
+        };
+        Update: {
+          wedding_id?: string;
+          user_id?: string;
+          relation?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'wedding_members_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'wedding_members_wedding_id_fkey';
+            columns: ['wedding_id'];
+            isOneToOne: false;
+            referencedRelation: 'weddings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      weddings: {
+        Row: {
+          id: string;
+          owner_id: string;
+          planner_role: string;
+          bride_name: string | null;
+          groom_name: string | null;
+          city: string;
+          abroad: boolean;
+          lives_in: string | null;
+          guests: number;
+          budget: string;
+          needs: Database['public']['Enums']['category'][];
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          owner_id: string;
+          planner_role?: string;
+          bride_name?: string | null;
+          groom_name?: string | null;
+          city?: string;
+          abroad?: boolean;
+          lives_in?: string | null;
+          guests?: number;
+          budget?: string;
+          needs?: Database['public']['Enums']['category'][];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          owner_id?: string;
+          planner_role?: string;
+          bride_name?: string | null;
+          groom_name?: string | null;
+          city?: string;
+          abroad?: boolean;
+          lives_in?: string | null;
+          guests?: number;
+          budget?: string;
+          needs?: Database['public']['Enums']['category'][];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'weddings_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+    };
+    Views: { [_ in never]: never };
+    Functions: {
+      bs_label: { Args: { p_date_bs: string }; Returns: string };
+      can_see_request: { Args: { req: string }; Returns: boolean };
+      cancel_request: { Args: { p_request: string }; Returns: Database['public']['Tables']['requests']['Row'] };
+      category_from_word: { Args: { w: string }; Returns: Database['public']['Enums']['category'] };
+      confirm_booking: { Args: { p_request: string; p_amount?: number }; Returns: Database['public']['Tables']['bookings']['Row'] };
+      decline_request: { Args: { p_request: string }; Returns: Database['public']['Tables']['requests']['Row'] };
+      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      hold_date: { Args: { p_request: string; p_days?: number }; Returns: Database['public']['Tables']['requests']['Row'] };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_vendor_owner: { Args: { v: string }; Returns: boolean };
+      is_wedding_member: { Args: { w: string }; Returns: boolean };
+      mala_candidates: { Args: { p_wedding: string; p_date_bs: string; p_per_category?: number }; Returns: Json };
+      review_queue: { Args: Record<PropertyKey, never>; Returns: { vendor_id: string | null; vendor_name: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; owner_phone: string | null; status: Database['public']['Enums']['verification_status'] | null; instagram: string | null; facebook: string | null; tiktok: string | null; website: string | null; past_work: Json | null; registration_no: string | null; document_paths: string[] | null; reviewer_note: string | null; submitted_at: string | null; photos: number | null; packages: number | null }[] };
+      review_vendor: { Args: { p_vendor: string; p_decision: Database['public']['Enums']['verification_status']; p_note?: string; p_badge?: string }; Returns: Database['public']['Tables']['vendor_verifications']['Row'] };
+      search_vendors: { Args: { p_query?: string; p_category?: Database['public']['Enums']['category']; p_dates?: string[]; p_guests?: number; p_area?: string; p_limit?: number }; Returns: { id: string | null; slug: string | null; name: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; place: string | null; kind: string | null; capacity: number | null; verified_in: string | null; film: string | null; reply_minutes: number | null; from_amount: number | null; free_dates: string[] | null; free_count: number | null; cover_path: string | null }[] };
+      send_quote: { Args: { p_request: string; p_quote: Json }; Returns: Database['public']['Tables']['requests']['Row'] };
+      set_visit: { Args: { p_request: string; p_at: string }; Returns: Database['public']['Tables']['requests']['Row'] };
+      try_uuid: { Args: { t: string }; Returns: string };
+      vendor_free_on: { Args: { p_vendor: string; p_date_bs: string }; Returns: boolean };
+      vendor_from_amount: { Args: { p_vendor: string; p_guests: number }; Returns: number };
+      vendor_visible: { Args: { v: string }; Returns: boolean };
+      word_describes: { Args: { w: string }; Returns: boolean };
+    };
+    Enums: {
+      app_role: 'couple' | 'vendor' | 'admin';
+      availability: 'free' | 'booked' | 'pending';
+      category: 'venue' | 'photo' | 'makeup' | 'mehendi' | 'catering' | 'decor' | 'pandit' | 'band';
+      lagan_time: 'day' | 'night' | 'both';
+      mala_status: 'draft' | 'saved' | 'sent';
+      request_status: 'waiting' | 'replied' | 'held' | 'booked' | 'declined' | 'cancelled';
+      verification_status: 'draft' | 'submitted' | 'needs_more' | 'approved' | 'rejected';
+    };
+    CompositeTypes: { [_ in never]: never };
+  };
+};
+
+type PublicSchema = Database['public'];
+export type Tables<T extends keyof PublicSchema['Tables']> = PublicSchema['Tables'][T]['Row'];
+export type TablesInsert<T extends keyof PublicSchema['Tables']> = PublicSchema['Tables'][T]['Insert'];
+export type TablesUpdate<T extends keyof PublicSchema['Tables']> = PublicSchema['Tables'][T]['Update'];
+export type Enums<T extends keyof PublicSchema['Enums']> = PublicSchema['Enums'][T];
+export type Rpc<T extends keyof PublicSchema['Functions']> = PublicSchema['Functions'][T];

@@ -15,6 +15,7 @@ import { cors, json } from '../_shared/cors.ts';
 import { findDate, label } from './dates.ts';
 import { fallbackReply } from './fallback.ts';
 import { callModel, parseJson, type ModelConfig } from './model.ts';
+import { priceFor } from './pricing.ts';
 import { buildMessages } from './prompt.ts';
 import type { Candidate, LaganDate, Mala, ModelReply, Turn, Wedding } from './types.ts';
 import { buildMala } from './validate.ts';
@@ -35,9 +36,10 @@ const modelConfig = (): ModelConfig => ({
   authPrefix: env('MALA_AUTH_PREFIX', 'Bearer'),
   model: env('MALA_MODEL', 'deepseek/deepseek-v4.1-flash-1017'),
   temperature: Number(env('MALA_TEMPERATURE', '0.4')),
-  maxTokens: Number(env('MALA_MAX_TOKENS', '900')),
+  maxTokens: Number(env('MALA_MAX_TOKENS', '2500')),
   timeoutMs: Number(env('MALA_TIMEOUT_MS', '20000')),
   jsonMode: env('MALA_JSON_MODE', 'true') !== 'false',
+  reasoning: (env('MALA_REASONING', 'off') || undefined) as ModelConfig['reasoning'],
 });
 
 Deno.serve(async (req) => {
@@ -108,7 +110,12 @@ Deno.serve(async (req) => {
     p_per_category: 6,
   });
   if (candidateError) return json({ error: candidateError.message }, 400);
-  const candidates = (candidateRows ?? []) as Candidate[];
+  // The database orders them roughly, to take six per category. What the model is shown as
+  // "from Rs …" is the real price for this wedding, worked out by the same code that will
+  // charge it — otherwise it would pick an add-on by mistake and call it the cheapest.
+  const candidates = ((candidateRows ?? []) as Candidate[])
+    .map((v) => ({ ...v, from_amount: priceFor(v, wedding.guests).amount }))
+    .sort((a, b) => a.category.localeCompare(b.category) || a.from_amount - b.from_amount);
 
   // ---------- Ask Mala ----------
   const cfg = modelConfig();

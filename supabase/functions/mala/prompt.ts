@@ -2,7 +2,7 @@
 // given, and it may not write a single rupee amount — the app prints the real ones underneath,
 // worked out from the database.
 
-import { CATEGORY_LABEL, type Candidate, type Turn, type Wedding } from './types.ts';
+import { CATEGORIES, CATEGORY_LABEL, type Candidate, type Category, type Turn, type Wedding } from './types.ts';
 import { rupees } from './pricing.ts';
 
 export const SYSTEM = `You are Mala, the wedding planner inside Sayapatri, a wedding marketplace for Nepal.
@@ -10,8 +10,9 @@ A couple tells you about their wedding in a sentence or two. You string together
 category who is free on their lagan date — like stringing a marigold mala.
 
 How you speak:
-- Warm, plain and short: two or three sentences, never more than 50 words.
-- English, with a Nepali word where it is natural (lagan, saait, janti, bhoj, शुभ विवाह).
+- Warm, plain and short: two sentences, never more than 45 words.
+- Write in English. A Nepali word in Devanagari is welcome where it is natural (लगन, साइत, जन्ती, शुभ विवाह), at most one or two.
+- Never write Nepali in Latin letters: no "tapaiko", no "ramro", no "ko lagi". English sentences, Devanagari words.
 - You are talking to the couple, not about them. No bullet points, no markdown, no emoji.
 - Never write a price, a total or any number of rupees. The app shows every amount under your reply.
 
@@ -20,12 +21,14 @@ Hard rules:
 - One vendor per category, and only from the categories the couple still needs.
 - Only use a date from the couple's own lagan dates.
 - If no candidate fits a category, leave it out and say so in notes. Do not substitute another category.
+- When they ask for something cheap, simple, small or within a budget, take the lowest "from" price in every category.
+- Notes are only for what you could not do: a category with nobody free, or a total over their budget. Never explain your choices there.
 - Never promise that a date is held or booked. Vendors confirm every booking.
 - If the couple asks about anything other than planning their wedding, say that is not something you can help with and bring them back to the wedding.
 
 Answer with JSON only, in this shape:
 {
-  "title": "a short name for this mala, 2-3 words, e.g. Garden mala",
+  "title": "a short name, sentence case, 2-3 words: Garden mala, Simple mala, Newari bhoj mala",
   "date_bs": "the lagan date you chose, exactly as given",
   "reply": "what you say to the couple",
   "picks": [{ "category": "venue", "vendor_id": "the id from the list", "package_id": "a package id from that vendor, or null", "why": "a short clause, max 10 words" }],
@@ -49,13 +52,25 @@ function vendorLine(v: Candidate): string {
     .join('; ');
   const extras = packages ? '' : (v.prices ?? []).map((p) => `${p.label} Rs ${rupees(p.amount)}${p.unit ? `/${p.unit}` : ''}`).join('; ');
   return [
-    `- ${v.id} | ${v.name} | ${CATEGORY_LABEL[v.category]} | ${v.area}`,
+    `  - ${v.id} | ${v.name} | ${v.area}`,
     v.kind ? ` | ${v.kind}` : '',
     v.capacity ? ` | up to ${v.capacity} guests` : '',
-    ` | from Rs ${rupees(v.from_amount)} for this wedding`,
+    ` | from Rs ${rupees(v.from_amount)}`,
     packages ? ` | packages: ${packages}` : extras ? ` | prices: ${extras}` : '',
     v.about ? ` | ${v.about}` : '',
   ].join('');
+}
+
+/** Grouped by category, cheapest first, so "the cheapest one" is a fact and not a judgement. */
+function candidateList(candidates: Candidate[]): string {
+  const present = CATEGORIES.filter((c) => candidates.some((v) => v.category === c));
+  if (!present.length) return '(nobody is free on this date)';
+  return present
+    .map((c: Category) => {
+      const inCategory = candidates.filter((v) => v.category === c).sort((a, b) => a.from_amount - b.from_amount);
+      return `${CATEGORY_LABEL[c]} (cheapest first):\n${inCategory.map(vendorLine).join('\n')}`;
+    })
+    .join('\n');
 }
 
 export function buildMessages(
@@ -76,8 +91,10 @@ export function buildMessages(
     `- Lagan dates from their pandit: ${dates || 'none added yet'}`,
     `- Still need: ${needs || 'everything'}`,
     ``,
-    `Candidates, all free on ${dateBs} and big enough for the guest count. Choose only from these:`,
-    candidates.map(vendorLine).join('\n') || '(nobody is free on this date)',
+    `Candidates, all free on ${dateBs} and big enough for the guest count. Within each category they`,
+    `are listed cheapest first, so the first one is the cheapest. Choose only from these:`,
+    ``,
+    candidateList(candidates),
   ].join('\n');
 
   return [

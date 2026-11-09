@@ -15,6 +15,12 @@ export type ModelConfig = {
   timeoutMs: number;
   /** Ask the provider to guarantee JSON. Turn off for providers that reject the field. */
   jsonMode: boolean;
+  /**
+   * Thinking models spend their output budget on reasoning before they write anything, so a
+   * mala can be cut off mid-JSON. Where the provider lets us say (OpenRouter does), 'off' buys
+   * back the tokens and the seconds; leave unset for providers that would reject the field.
+   */
+  reasoning?: 'off' | 'low' | 'medium' | 'high';
 };
 
 export type ModelResult = { text: string; promptTokens?: number; completionTokens?: number };
@@ -42,37 +48,55 @@ export async function callModel(
   messages: { role: string; content: string }[],
 ): Promise<ModelResult> {
   const url = `${cfg.baseUrl.replace(/\/$/, '')}/chat/completions`;
-  const body = {
-    model: cfg.model,
-    messages,
-    temperature: cfg.temperature,
-    max_tokens: cfg.maxTokens,
-    ...(cfg.jsonMode ? { response_format: { type: 'json_object' } } : {}),
-  };
+  const reasoning = cfg.reasoning === 'off' ? { enabled: false } : cfg.reasoning ? { effort: cfg.reasoning } : undefined;
 
+  let budget = cfg.maxTokens;
+  let sendReasoning = Boolean(reasoning);
   let lastError = 'unknown';
-  // One retry: a 429 or a 502 on the way to a model is usually over by the next second.
-  for (let attempt = 0; attempt < 2; attempt++) {
+  // Three goes at most: a 429 or a 502 on the way to a model is usually over by the next second,
+  // and a reply cut off mid-sentence deserves one more with room to finish.
+  for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt) await sleep(700);
     try {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: authHeader(cfg) },
-        body: JSON.stringify(body),
+        body: JSON.stringify({
+          model: cfg.model,
+          messages,
+          temperature: cfg.temperature,
+          max_tokens: budget,
+          ...(cfg.jsonMode ? { response_format: { type: 'json_object' } } : {}),
+          ...(sendReasoning ? { reasoning } : {}),
+        }),
         signal: AbortSignal.timeout(cfg.timeoutMs),
       });
 
       if (!res.ok) {
         lastError = `${res.status} ${(await res.text()).slice(0, 300)}`;
+        // Not every provider understands the reasoning switch. If one refuses the request, try
+        // again without it before giving up.
+        if (res.status === 400 && sendReasoning) {
+          sendReasoning = false;
+          continue;
+        }
         // Our own mistake (a bad key, a model name that doesn't exist): retrying won't fix it.
         if (res.status < 500 && res.status !== 429) break;
         continue;
       }
 
       const json = await res.json();
-      const text = json?.choices?.[0]?.message?.content;
+      const choice = json?.choices?.[0];
+      const text = choice?.message?.content;
+
+      // Out of room: the JSON stops mid-object. Give it twice the budget, once.
+      if (choice?.finish_reason === 'length') {
+        lastError = `the reply was cut off at ${budget} tokens`;
+        budget = Math.min(budget * 2, 8000);
+        continue;
+      }
       if (typeof text !== 'string' || !text.trim()) {
-        lastError = 'The model returned nothing';
+        lastError = 'the model returned nothing';
         continue;
       }
       return {

@@ -30,11 +30,10 @@ export function buildMala(
   reply: ModelReply,
   candidates: Candidate[],
   wedding: Wedding,
-  fallbackDate: string,
+  /** The date the candidates were drawn for. The model doesn't get to change it. */
+  dateBs: string,
   source: 'model' | 'fallback' = 'model',
 ): Mala {
-  const laganKeys = wedding.lagan.map((d) => d.date_bs);
-  const dateBs = laganKeys.includes(reply.date_bs ?? '') ? (reply.date_bs as string) : fallbackDate;
   const wanted = wantedCategories(wedding);
   const byId = new Map(candidates.map((c) => [c.id, c]));
 

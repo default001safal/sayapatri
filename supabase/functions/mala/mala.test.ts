@@ -87,7 +87,9 @@ const thin = buildMala({ date_bs: '2083-11-16', picks: [{ category: 'venue', ven
 ok('a category with nobody free is said out loud', thin.notes.some((n) => /decor/i.test(n)), thin.notes);
 
 const offDate = buildMala({ date_bs: '2084-01-01', picks: [{ category: 'venue', vendor_id: 'garden-lawn' }] }, CANDIDATES, WEDDING, '2083-11-20');
-ok('a date that is not theirs falls back', offDate.date_bs === '2083-11-20', offDate.date_bs);
+ok('a date the model invented is ignored', offDate.date_bs === '2083-11-20', offDate.date_bs);
+const otherLagan = buildMala({ date_bs: '2083-11-11', picks: [{ category: 'venue', vendor_id: 'garden-lawn' }] }, CANDIDATES, WEDDING, '2083-11-16');
+ok('even another of their own dates is ignored — candidates were drawn for one day', otherLagan.date_bs === '2083-11-16', otherLagan.date_bs);
 
 const dear = buildMala({ date_bs: '2083-11-16', picks: [
   { category: 'venue', vendor_id: 'garden-lawn', package_id: 'royal' },

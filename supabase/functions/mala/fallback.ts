@@ -23,10 +23,10 @@ export function fallbackReply(wedding: Wedding, candidates: Candidate[], prompt:
   const title = hints.find((h) => h.title)?.title ?? 'Your mala';
 
   const picks = wantedCategories(wedding).flatMap((category: Category) => {
-    const inCategory = candidates.filter((v) => v.category === category);
+    const inCategory = candidates.filter((v) => v.category === category).sort((a, b) => a.from_amount - b.from_amount);
     if (!inCategory.length) return [];
     const preferred = hints.map((h) => h.prefer && inCategory.find(h.prefer)).find(Boolean);
-    const pick = preferred ?? inCategory[0];   // already cheapest-first out of the database
+    const pick = preferred ?? inCategory[0];   // cheapest, unless a word in the prompt asked otherwise
     return [{ category, vendor_id: pick.id, package_id: null }];
   });
 

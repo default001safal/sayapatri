@@ -73,7 +73,8 @@ npx supabase functions deploy mala
 | `MALA_API_KEY_ID` | Only for providers that issue an id and a secret | — |
 | `MALA_AUTH_PREFIX` | `Bearer`, or `Basic` to base64 `id:secret`, or any other scheme word | `Bearer` |
 | `MALA_DAILY_LIMIT` | Malas one couple may string a day | `40` |
-| `MALA_MAX_TOKENS`, `MALA_TEMPERATURE`, `MALA_TIMEOUT_MS`, `MALA_JSON_MODE` | Tuning | `900`, `0.4`, `20000`, `true` |
+| `MALA_REASONING` | `off`, or `low`/`medium`/`high`. Thinking models spend the output budget before they write, so `off` buys back the tokens and the seconds. Dropped automatically if a provider refuses it. | `off` |
+| `MALA_MAX_TOKENS`, `MALA_TEMPERATURE`, `MALA_TIMEOUT_MS`, `MALA_JSON_MODE` | Tuning | `2500`, `0.4`, `20000`, `true` |
 
 Changing provider is a secret, not a deploy: the call is the ordinary `POST /chat/completions`, and the auth header is built from the two `AUTH` settings. Mala runs on DeepSeek-V4.1-Flash, through OpenRouter:
 
@@ -91,7 +92,7 @@ The same model elsewhere, should a bill or an outage make it worth moving — on
 | DeepSeek direct | `https://api.deepseek.com/v1` | `deepseek-flash` |
 | Deploy | `https://api.deploy.com/api/v1` | `deepseek-ai/deepseek-v4.1-flash-1017` |
 
-A mala costs about 2,000 tokens in and 300 out, so a few thousand of them to the dollar.
+A mala is about 2,100 tokens in and 500 out — roughly 4,000 malas to the dollar at OpenRouter's rate for Flash, and two or three seconds each.
 
 Trying it, with a signed-in couple's access token:
 

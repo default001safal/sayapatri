@@ -38,6 +38,12 @@
         {
           "photosPermission": "Sayapatri uses your photos so couples can see your space and past weddings."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#A51C24"
+        }
       ]
     ],
     "experiments": {

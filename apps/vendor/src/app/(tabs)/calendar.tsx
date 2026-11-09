@@ -11,7 +11,7 @@ import { CalendarKey, VendorCalendar } from '@/components/VendorCalendar';
 import { adShort, dateLabel, fromKey, todayBs, toKey, toNepaliDigits, weekdayLong, type DateKey } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
 import { saaitDays } from '@/lib/saait';
-import { packageFor, useBusiness, type DayState } from '@/store/business';
+import { isClosed, packageFor, useBusiness, type DayState } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
 const STATES: { value: DayState; label: string }[] = [
@@ -36,7 +36,7 @@ export default function CalendarScreen() {
   const asked = useMemo(() => {
     const m: Record<DateKey, number> = {};
     requests.forEach((r) => {
-      if (r.status !== 'declined') m[r.dateKey] = (m[r.dateKey] ?? 0) + 1;
+      if (!isClosed(r.status)) m[r.dateKey] = (m[r.dateKey] ?? 0) + 1;
     });
     return m;
   }, [requests]);
@@ -63,7 +63,7 @@ export default function CalendarScreen() {
 
   const sel = fromKey(selected);
   const state = calendar[selected] ?? 'free';
-  const forDay = requests.filter((r) => r.dateKey === selected && r.status !== 'declined');
+  const forDay = requests.filter((r) => r.dateKey === selected && !isClosed(r.status));
   const saait = saaitDays(sel.year, sel.month).includes(sel.day);
 
   return (

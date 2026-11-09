@@ -71,4 +71,24 @@ export default [
     await t.fails(w.vendorUser, `update public.vendor_verifications set status = 'approved' where vendor_id = $1`, [w.draft]);
     await t.fails(w.vendorUser, `insert into public.vendor_verifications (vendor_id, status) values ($1, 'approved')`, [w.vendor]);
   }],
+  ['a vendor asked for more can fix it and send again; an approved one is settled', async (t) => {
+    const w = await world(t);
+    await t.as(w.vendorUser, `insert into public.vendor_verifications (vendor_id, status) values ($1, 'submitted')`, [w.draft]);
+    await t.as(w.admin, `select public.review_vendor($1, 'needs_more', 'One more past wedding')`, [w.draft]);
+    await t.as(w.vendorUser, `update public.vendor_verifications set instagram = '@fixed' where vendor_id = $1`, [w.draft]);
+    await t.as(w.vendorUser, `update public.vendor_verifications set status = 'submitted' where vendor_id = $1`, [w.draft]);
+    const [row] = await t.q(`select status, instagram from public.vendor_verifications where vendor_id = $1`, [w.draft]);
+    t.eq(row.status, 'submitted', 'sent again');
+    t.eq(row.instagram, '@fixed', 'with the fix');
+    await t.as(w.admin, `select public.review_vendor($1, 'approved', null, 'Mangsir 2083')`, [w.draft]);
+    await t.as(w.vendorUser, `update public.vendor_verifications set instagram = '@sneaky' where vendor_id = $1`, [w.draft]);
+    const [after] = await t.q(`select instagram from public.vendor_verifications where vendor_id = $1`, [w.draft]);
+    t.eq(after.instagram, '@fixed', 'approved stays as reviewed');
+  }],
+  ['a vendor’s prices keep their note', async (t) => {
+    const w = await world(t);
+    await t.as(w.vendorUser, `insert into public.vendor_prices (vendor_id, label, amount, unit, note) values ($1, 'Mandap', 35000, 'event', 'Optional')`, [w.vendor]);
+    const [p] = await t.q(`select note from public.vendor_prices where vendor_id = $1 and label = 'Mandap'`, [w.vendor]);
+    t.eq(p.note, 'Optional', 'note');
+  }],
 ];

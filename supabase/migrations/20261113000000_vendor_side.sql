@@ -42,3 +42,15 @@ end $$;
 drop trigger if exists vendors_before_insert on public.vendors;
 create trigger vendors_before_insert before insert on public.vendors
   for each row execute function public.vendors_before_insert();
+
+-- ---------- A note on a price ----------
+-- The vendor app lets a price carry a short note ("Free with 250+ guests"); keep it.
+alter table public.vendor_prices add column if not exists note text check (char_length(note) <= 120);
+
+-- ---------- Fixing what the review asked for ----------
+-- A vendor asked for more could not save their changes: the update had to leave the row in
+-- draft or submitted. Let them edit it as it stands; approval is still the review's alone.
+drop policy if exists "vendor edits until approved" on public.vendor_verifications;
+create policy "vendor edits until approved" on public.vendor_verifications for update
+  using (public.is_vendor_owner(vendor_id) and status in ('draft', 'submitted', 'needs_more'))
+  with check (public.is_vendor_owner(vendor_id) and status in ('draft', 'submitted', 'needs_more'));

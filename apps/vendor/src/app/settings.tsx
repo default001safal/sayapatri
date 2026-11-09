@@ -8,7 +8,8 @@ import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Toggle } from '@/components/controls';
 import { Dialog, Sheet } from '@/components/sheet';
 import { BackHeader, ListCard, ListRow } from '@/components/ui';
-import { hasBackend, supabase } from '@/lib/supabase';
+import { deleteAccount } from '@/data/api';
+import { DEMO } from '@/lib/mode';
 import { useBusiness } from '@/store/business';
 import { colors, layout } from '@/theme/tokens';
 
@@ -25,6 +26,8 @@ export default function SettingsScreen() {
   const [help, setHelp] = useState(false);
   const [open, setOpen] = useState<number | null>(0);
   const [signOut, setSignOut] = useState(false);
+  const [remove, setRemove] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -48,6 +51,7 @@ export default function SettingsScreen() {
           <ListRow icon="call-02" label="Phone" value={b.phone} />
           <ListRow icon="help-circle" label="Help" onPress={() => setHelp(true)} />
           <ListRow icon="logout-03" label="Sign out" onPress={() => setSignOut(true)} />
+          <ListRow icon="delete-02" label="Delete my account" onPress={() => setRemove(true)} />
         </ListCard>
       </ScrollView>
 
@@ -71,14 +75,41 @@ export default function SettingsScreen() {
       <Dialog visible={signOut} onClose={() => setSignOut(false)} title="Sign out?" body="Couples can still send requests. You’ll see them when you sign back in.">
         <PrimaryButton
           label="Sign out"
-          onPress={async () => {
+          onPress={() => {
             setSignOut(false);
-            if (hasBackend) await supabase.auth.signOut().catch(() => undefined);
             b.signOut();
             router.replace('/onboarding');
           }}
         />
         <SecondaryButton label="Stay signed in" onPress={() => setSignOut(false)} />
+      </Dialog>
+
+      <Dialog
+        visible={remove}
+        onClose={() => (deleting ? undefined : setRemove(false))}
+        title="Delete your account?"
+        body="Your listing comes down straight away and couples can no longer find you. Your packages, photos and calendar are deleted. Couples keep the messages you sent them. This can’t be undone.">
+        <PrimaryButton
+          label={deleting ? 'Deleting…' : 'Delete everything'}
+          disabled={deleting}
+          onPress={async () => {
+            if (!DEMO) {
+              setDeleting(true);
+              try {
+                await deleteAccount();
+              } catch (err) {
+                setDeleting(false);
+                b.showToast({ text: err instanceof Error ? err.message : 'Couldn’t delete your account. Try again.', icon: 'information-circle' });
+                return;
+              }
+              setDeleting(false);
+            }
+            setRemove(false);
+            b.signOut();
+            router.replace('/onboarding');
+          }}
+        />
+        <SecondaryButton label="Keep my account" onPress={() => setRemove(false)} />
       </Dialog>
     </SafeAreaView>
   );

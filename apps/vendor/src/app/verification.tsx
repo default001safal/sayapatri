@@ -44,7 +44,7 @@ export default function VerificationScreen() {
               {v.status === 'approved' ? `Verified ${v.badge ?? ''}` : s.title}
             </AppText>
             <AppText size={13.5} lineHeight={19} color={colors.muted}>
-              {s.body}
+              {v.status === 'needs_more' && v.note ? v.note : s.body}
             </AppText>
           </View>
         </View>

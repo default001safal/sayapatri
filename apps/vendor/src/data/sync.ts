@@ -1,0 +1,153 @@
+/**
+ * Keeps the vendor app in step with the database: watches the session, loads the business and its
+ * requests after sign-in, and listens for anything that changes them (a new request, a couple's
+ * message, a booking, the review's answer) — re-reading each time, so the app can't drift from
+ * what's stored. Demo mode has no session and nothing to sync.
+ */
+import type { RealtimeChannel, Session } from '@supabase/supabase-js';
+import { create } from 'zustand';
+
+import * as api from '@/data/api';
+import { DEMO } from '@/lib/mode';
+import { registerForPush } from '@/lib/push';
+import { supabase } from '@/lib/supabase';
+import { useBusiness } from '@/store/business';
+
+type SessionState = { status: 'loading' | 'signedOut' | 'signedIn'; userId?: string };
+
+/** Whether anyone is signed in. Demo mode is always "signed in". */
+export const useSession = create<SessionState>(() => ({ status: DEMO ? 'signedIn' : 'loading' }));
+
+let channel: RealtimeChannel | undefined;
+let loading: Promise<void> | undefined;
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+const toast = (err: unknown) =>
+  useBusiness.getState().showToast({ text: err instanceof Error ? err.message : 'Something went wrong.', icon: 'information-circle' });
+
+/** Re-reads the business: requests, the calendar they shape, and where verification stands. */
+async function refresh() {
+  const userId = useSession.getState().userId;
+  if (!userId) return;
+  try {
+    const [requests, { vendor }] = await Promise.all([api.loadRequests(userId), api.loadBusiness(userId)]);
+    if (!vendor) return;
+    const b = api.toBusiness(vendor, requests);
+    // Only what others can change: the vendor's own edits are already here.
+    useBusiness.getState().hydrate({ requests, calendar: b.calendar, verification: b.verification });
+  } catch (err) {
+    toast(err);
+  }
+}
+const refreshSoon = () => {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(refresh, 300);
+};
+
+function listen(vendorId: string, userId: string) {
+  channel?.unsubscribe();
+  channel = supabase
+    .channel(`vendor-${vendorId}`)
+    // Row level security decides what reaches us: only this vendor's requests and messages.
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'requests', filter: `vendor_id=eq.${vendorId}` }, refreshSoon)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+      if ((payload.new as { sender_id?: string }).sender_id !== userId) refreshSoon();
+    })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, (payload) => {
+      const n = payload.new as { title: string; kind: string };
+      if (n.kind !== 'message') useBusiness.getState().showToast({ text: n.title, icon: 'notification-01' });
+      if (n.kind === 'verification') refreshSoon();
+    })
+    .subscribe();
+}
+
+/**
+ * Everything for a signed-in vendor. A returning vendor gets their business back; a new one
+ * (nothing saved yet) carries on with onboarding. Safe to call twice; the second waits.
+ */
+export function loadEverything(): Promise<void> {
+  if (DEMO) return Promise.resolve();
+  loading ??= (async () => {
+    const userId = useSession.getState().userId;
+    if (!userId) return;
+    const { profile, vendor } = await api.loadBusiness(userId);
+    const b = useBusiness.getState();
+    const notify = profile ? { requests: profile.notify_replies, reminders: profile.notify_saait } : b.notify;
+    const owner = profile?.full_name || b.owner;
+    if (!vendor) {
+      b.hydrate({ vendorId: undefined, onboarded: false, owner, notify });
+      return;
+    }
+    const requests = await api.loadRequests(userId);
+    const { vendorId, ...rest } = api.toBusiness(vendor, requests);
+    b.hydrate({ ...rest, vendorId, requests, owner, notify, onboarded: true });
+    listen(vendorId, userId);
+    registerForPush().catch(() => undefined);
+  })()
+    .catch(toast)
+    .finally(() => {
+      loading = undefined;
+    });
+  return loading;
+}
+
+/**
+ * The end of onboarding: make the business from what the vendor told us, save their work for
+ * review, and load everything around it. If they've already made one, it's theirs again.
+ */
+export async function completeOnboarding(submit: boolean): Promise<boolean> {
+  if (DEMO) {
+    useBusiness.getState().finishOnboarding();
+    return true;
+  }
+  try {
+    // Signing in already started a load; wait for it, so we know whether they have a business.
+    await loadEverything();
+    if (useBusiness.getState().vendorId) return true;
+    const b = useBusiness.getState();
+    const vendorId = await api.saveBusiness(b);
+    if (b.owner.trim()) await api.saveOwner(b.owner);
+    // What they gathered before signing in: packages, prices, photos, verification.
+    await Promise.all(b.packages.map((p, i) => api.savePackage(vendorId, p, i)));
+    await Promise.all(b.prices.map((p, i) => api.savePrice(vendorId, p, i)));
+    for (const [i, uri] of b.photos.entries()) await api.uploadPhoto(vendorId, uri, i).catch(() => undefined);
+    await api.saveVerification(vendorId, b.verification, submit);
+    await loadEverything();
+    return Boolean(useBusiness.getState().vendorId);
+  } catch (err) {
+    toast(err);
+    return false;
+  }
+}
+
+/** For "I already have an account": whether this number has a business to come back to. */
+export async function hasBusiness(): Promise<boolean> {
+  if (DEMO) return true;
+  await loadEverything();
+  return Boolean(useBusiness.getState().vendorId);
+}
+
+function onSession(session: Session | null) {
+  const before = useSession.getState();
+  if (!session) {
+    channel?.unsubscribe();
+    channel = undefined;
+    useSession.setState({ status: 'signedOut', userId: undefined });
+    // A session that ended (signed out elsewhere, or expired) takes this business with it.
+    if (useBusiness.getState().vendorId) useBusiness.getState().signOut();
+    return;
+  }
+  useSession.setState({ status: 'signedIn', userId: session.user.id });
+  if (before.userId !== session.user.id) loadEverything();
+}
+
+/** Start watching the session. Call once, from the root layout; returns the way to stop. */
+export function startSession(): () => void {
+  if (DEMO) return () => {};
+  supabase.auth.getSession().then(({ data }) => onSession(data.session));
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => onSession(session));
+  return () => {
+    data.subscription.unsubscribe();
+    channel?.unsubscribe();
+  };
+}

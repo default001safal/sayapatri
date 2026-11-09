@@ -1,11 +1,16 @@
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { IconName } from '@/components/Icon';
 import type { CategoryId } from '@/data/categories';
+import * as api from '@/data/api';
 import { addDaysBs, dateLabel, toKey, todayBs, type DateKey } from '@/lib/bs-calendar';
+import { DEMO } from '@/lib/mode';
 
 export type DayState = 'free' | 'booked' | 'held' | 'closed';
-export type RequestStatus = 'new' | 'replied' | 'quoted' | 'held' | 'booked' | 'declined';
+export type RequestStatus = 'new' | 'replied' | 'quoted' | 'held' | 'booked' | 'declined' | 'cancelled';
+/** Closed: nothing more will happen with it. */
+export const isClosed = (s: RequestStatus) => s === 'declined' || s === 'cancelled';
 export type Message = { id: string; from: 'couple' | 'me'; text: string; time: string };
 export type QuoteLine = { label: string; amount: number; note?: string };
 export type Quote = { lines: QuoteLine[]; advancePct: number; holdUntil: string; total: number; packageId?: string };
@@ -51,12 +56,16 @@ export type Verification = {
   registration: string;
   /** BS month shown on the badge once approved. */
   badge?: string;
+  /** What the review team asked for, when they need more. */
+  note?: string;
 };
 
 export type Toast = { id: number; text: string; icon?: IconName; action?: { label: string; onPress: () => void } };
 
 type BusinessState = {
   onboarded: boolean;
+  /** The business in the database, once it's been made. Undefined in demo mode. */
+  vendorId?: string;
   owner: string;
   phone: string;
   name: string;
@@ -83,7 +92,8 @@ type BusinessState = {
   hold: (id: string) => void;
   sendQuote: (id: string, quote: Quote) => void;
   decline: (id: string) => void;
-  inviteVisit: (id: string, when: string, short: string) => void;
+  /** `at` is the visit's time as an ISO timestamp, for the database. */
+  inviteVisit: (id: string, when: string, short: string, at: string) => void;
   markBooked: (id: string) => void;
   /** A couple's message arriving. SAMPLE: simulated in lib/replies.ts until the backend is live. */
   receive: (id: string, text: string) => void;
@@ -101,6 +111,8 @@ type BusinessState = {
   toggleNotify: (key: 'requests' | 'reminders') => void;
   showToast: (t: Omit<Toast, 'id'>) => void;
   hideToast: () => void;
+  /** Fills the store from the database (data/sync.ts). */
+  hydrate: (patch: Partial<BusinessState>) => void;
 };
 
 const clock = () => {
@@ -113,7 +125,7 @@ const nextId = () => `m${Date.now().toString(36)}${seq++}`;
 /** Two weeks from today, as a BS label: how long a held date stays held by default. */
 export const defaultHoldUntil = () => dateLabel(toKey(addDaysBs(todayBs(), 14)));
 
-/** SAMPLE ONLY — a garden venue in Lalitpur, three new requests for Falgun, and a season calendar. */
+/** DEMO ONLY — a garden venue in Lalitpur, three new requests for Falgun, and a season calendar. */
 const SAMPLE_REQUESTS: CoupleRequest[] = [
   {
     id: 'r-aasha', couple: ['Aasha', 'Rohan'], side: 'Bride’s side', livesIn: 'United States', dateKey: '2083-11-16', guests: 300, budget: 'Rs 20–35 lakh', city: 'Kathmandu', source: 'Garden mala', packageId: 'classic',
@@ -150,8 +162,14 @@ const SAMPLE_CALENDAR: Record<DateKey, DayState> = {
   '2083-11-04': 'closed', '2083-11-05': 'closed', '2083-11-11': 'booked', '2083-11-15': 'booked',
 };
 
-export const useBusiness = create<BusinessState>((set) => ({
+type Data = Omit<BusinessState, 'update' | 'finishOnboarding' | 'signOut' | 'setDay' | 'markRead' | 'reply' | 'hold' | 'sendQuote' | 'decline' | 'inviteVisit' | 'markBooked' | 'receive' | 'savePackage' | 'removePackage' | 'savePrice' | 'removePrice' | 'addPhotos' | 'removePhoto' | 'makeCover' | 'setVerification' | 'submitVerification' | 'approveVerification' | 'toggleNotify' | 'showToast' | 'hideToast' | 'hydrate'>;
+
+const BLANK_VERIFICATION: Verification = { status: 'draft', photos: 0, instagram: '', facebook: '', tiktok: '', website: '', pastWeddings: [], registration: '' };
+
+/** DEMO ONLY: Suman's garden venue, so every screen has something in it. */
+const DEMO_START: Data = {
   onboarded: false,
+  vendorId: undefined,
   owner: 'Suman',
   phone: '980 123 4567',
   name: 'Garden lawn banquet',
@@ -171,76 +189,256 @@ export const useBusiness = create<BusinessState>((set) => ({
     { id: 'p2', label: 'Hall + lawn booking', amount: 150000, unit: 'event', note: 'Free with 250+ guests' },
     { id: 'p3', label: 'Mandap setup', amount: 35000, unit: 'event', note: 'Optional' },
   ],
-  verification: { status: 'draft', photos: 0, instagram: '', facebook: '', tiktok: '', website: '', pastWeddings: [], registration: '' },
+  verification: BLANK_VERIFICATION,
   calendar: SAMPLE_CALENDAR,
   requests: SAMPLE_REQUESTS,
   notify: { requests: true, reminders: true },
   toast: null,
+};
 
-  update: (patch) => set(patch),
-  finishOnboarding: () => set({ onboarded: true }),
-  signOut: () => set({ onboarded: false }),
-  setDay: (key, state) => set((s) => {
-    const calendar = { ...s.calendar };
-    if (state === 'free') delete calendar[key];
-    else calendar[key] = state;
-    return { calendar };
-  }),
-  markRead: (id) => set((s) => ({ requests: s.requests.map((r) => (r.id === id && r.unread ? { ...r, unread: false } : r)) })),
-  reply: (id, text) => set((s) => ({
-    requests: s.requests.map((r) => r.id === id ? { ...r, status: r.status === 'new' ? 'replied' : r.status, time: clock(), messages: [...r.messages, { id: nextId(), from: 'me', text, time: clock() }] } : r),
-  })),
-  hold: (id) => set((s) => {
-    const r = s.requests.find((x) => x.id === id);
-    if (!r) return {};
-    return {
-      calendar: { ...s.calendar, [r.dateKey]: 'held' },
-      requests: s.requests.map((x) => x.id === id ? { ...x, status: 'held', time: clock(), messages: [...x.messages, { id: nextId(), from: 'me', text: `Yes, ${dateLabel(x.dateKey)} is free. I’ve held it for you until ${defaultHoldUntil()}.`, time: clock() }] } : x),
-    };
-  }),
-  sendQuote: (id, quote) => set((s) => {
-    const r = s.requests.find((x) => x.id === id);
-    if (!r) return {};
-    const advance = Math.round((quote.total * quote.advancePct) / 100);
-    const pkg = quote.packageId ? s.packages.find((p) => p.id === quote.packageId) : undefined;
-    const text = `Here’s our quote for ${dateLabel(r.dateKey)}${pkg ? `, ${pkg.name} package` : ''}: Rs ${quote.total.toLocaleString('en-IN')} for ${r.guests} guests. An advance of Rs ${advance.toLocaleString('en-IN')} confirms the date; I’ll hold it until ${quote.holdUntil}.`;
-    return {
-      calendar: { ...s.calendar, [r.dateKey]: s.calendar[r.dateKey] === 'booked' ? 'booked' : 'held' },
-      requests: s.requests.map((x) => x.id === id ? { ...x, status: 'quoted', quote, packageId: quote.packageId ?? x.packageId, time: clock(), messages: [...x.messages, { id: nextId(), from: 'me', text, time: clock() }] } : x),
-    };
-  }),
-  decline: (id) => set((s) => ({
-    requests: s.requests.map((x) => x.id === id ? { ...x, status: 'declined', time: clock(), messages: [...x.messages, { id: nextId(), from: 'me', text: `I’m sorry, ${dateLabel(x.dateKey)} is already taken. I hope you find the perfect place.`, time: clock() }] } : x),
-  })),
-  inviteVisit: (id, when, short) => set((s) => ({
-    requests: s.requests.map((x) => x.id === id ? { ...x, visit: short, status: x.status === 'new' ? 'replied' : x.status, time: clock(), messages: [...x.messages, { id: nextId(), from: 'me', text: `Come and see the place: ${when} works for us. Bring family if you like.`, time: clock() }] } : x),
-  })),
-  markBooked: (id) => set((s) => {
-    const r = s.requests.find((x) => x.id === id);
-    if (!r) return {};
-    return { calendar: { ...s.calendar, [r.dateKey]: 'booked' }, requests: s.requests.map((x) => (x.id === id ? { ...x, status: 'booked' } : x)) };
-  }),
-  receive: (id, text) => set((s) => ({
-    requests: s.requests.map((x) => x.id === id ? { ...x, unread: true, time: clock(), messages: [...x.messages, { id: nextId(), from: 'couple', text, time: clock() }] } : x),
-  })),
-  savePackage: (pkg) => set((s) => {
-    const list = s.packages.some((p) => p.id === pkg.id) ? s.packages.map((p) => (p.id === pkg.id ? pkg : p)) : [...s.packages, pkg];
-    // Only one package can be "Most booked".
-    return { packages: pkg.popular ? list.map((p) => (p.id === pkg.id ? p : { ...p, popular: false })) : list };
-  }),
-  removePackage: (id) => set((s) => ({ packages: s.packages.filter((p) => p.id !== id) })),
-  savePrice: (item) => set((s) => ({ prices: s.prices.some((p) => p.id === item.id) ? s.prices.map((p) => (p.id === item.id ? item : p)) : [...s.prices, item] })),
-  removePrice: (id) => set((s) => ({ prices: s.prices.filter((p) => p.id !== id) })),
-  addPhotos: (uris) => set((s) => ({ photos: [...s.photos, ...uris.filter((u) => !s.photos.includes(u))], verification: { ...s.verification, photos: s.photos.length + uris.length } })),
-  removePhoto: (uri) => set((s) => ({ photos: s.photos.filter((p) => p !== uri), verification: { ...s.verification, photos: Math.max(0, s.photos.length - 1) } })),
-  makeCover: (uri) => set((s) => ({ photos: [uri, ...s.photos.filter((p) => p !== uri)] })),
-  setVerification: (patch) => set((s) => ({ verification: { ...s.verification, ...patch } })),
-  submitVerification: () => set((s) => ({ verification: { ...s.verification, status: 'submitted' } })),
-  approveVerification: (badge) => set((s) => ({ verification: { ...s.verification, status: 'approved', badge } })),
-  toggleNotify: (key) => set((s) => ({ notify: { ...s.notify, [key]: !s.notify[key] } })),
-  showToast: (t) => set({ toast: { ...t, id: seq++ } }),
-  hideToast: () => set({ toast: null }),
-}));
+/** A new vendor: nothing yet but what they tell us. */
+const BLANK_START: Data = {
+  ...DEMO_START,
+  owner: '', phone: '', name: '', area: 'Kathmandu', place: '', capacity: 0, about: '',
+  packages: [], prices: [], calendar: {}, requests: [],
+};
+
+const START = DEMO ? DEMO_START : BLANK_START;
+
+const message = (text: string, from: Message['from'] = 'me'): Message => ({ id: nextId(), from, text, time: clock() });
+
+/**
+ * The vendor's business and the requests sent to it, kept on the device between launches.
+ * Outside demo mode it is a cache of the database: data/sync.ts fills it after sign-in, and the
+ * actions below write through, undoing themselves and saying why if the database refuses.
+ */
+export const useBusiness = create<BusinessState>()(
+  persist(
+    (set, get) => {
+      /** Run a database write; if it fails, undo the local change and tell the vendor. */
+      const remote = (write: () => Promise<unknown>, undo?: () => void) => {
+        if (DEMO) return;
+        write().catch((err: Error) => {
+          undo?.();
+          get().showToast({ text: err.message, icon: 'information-circle' });
+        });
+      };
+      /** Writes that need the business to exist first. Before it does, they stay on the device. */
+      const withVendor = (write: (vendorId: string) => Promise<unknown>, undo?: () => void) => {
+        const id = get().vendorId;
+        if (id) remote(() => write(id), undo);
+      };
+      /** Listing edits are saved a moment later, so typing isn't a write per letter. */
+      let saveTimer: ReturnType<typeof setTimeout> | undefined;
+      const saveSoon = (ownerChanged: boolean) => {
+        if (DEMO || !get().onboarded) return;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          const b = get();
+          if (ownerChanged) remote(() => api.saveOwner(b.owner));
+          withVendor((id) => api.saveBusiness(b, id));
+        }, 800);
+      };
+      let verifyTimer: ReturnType<typeof setTimeout> | undefined;
+      /** Swap an id the app made for the one the database gave. */
+      const swapId = <K extends 'packages' | 'prices'>(key: K, from: string, to: string) =>
+        set((s) => ({ [key]: (s[key] as { id: string }[]).map((x) => (x.id === from ? { ...x, id: to } : x)) }) as Partial<BusinessState>);
+      const updateRequest = (id: string, fn: (r: CoupleRequest) => CoupleRequest) =>
+        set((s) => ({ requests: s.requests.map((r) => (r.id === id ? fn(r) : r)) }));
+      /** Requests and the calendar as they were, to put back if a write fails. */
+      const snapshot = () => {
+        const { requests, calendar } = get();
+        return () => set({ requests, calendar });
+      };
+
+      return {
+        ...START,
+
+        update: (patch) => {
+          set(patch);
+          saveSoon('owner' in patch);
+        },
+        finishOnboarding: () => set({ onboarded: true }),
+        signOut: () => {
+          clearTimeout(saveTimer);
+          clearTimeout(verifyTimer);
+          // Nothing of this business stays on the device for the next person.
+          set({ ...START, onboarded: false, vendorId: undefined, toast: null });
+          if (!DEMO) api.signOut().catch(() => undefined);
+        },
+        setDay: (key, state) => {
+          const before = get().calendar;
+          const calendar = { ...before };
+          if (state === 'free') delete calendar[key];
+          else calendar[key] = state;
+          set({ calendar });
+          withVendor((id) => api.setDay(id, key, state), () => set({ calendar: before }));
+        },
+        markRead: (id) => {
+          if (!get().requests.find((r) => r.id === id)?.unread) return;
+          updateRequest(id, (r) => ({ ...r, unread: false }));
+          remote(() => api.markRead(id));
+        },
+        reply: (id, text) => {
+          const undo = snapshot();
+          updateRequest(id, (r) => ({ ...r, status: r.status === 'new' ? 'replied' : r.status, time: clock(), messages: [...r.messages, message(text)] }));
+          remote(() => api.sendMessage(id, text), undo);
+        },
+        hold: (id) => {
+          const r = get().requests.find((x) => x.id === id);
+          if (!r) return;
+          const undo = snapshot();
+          const text = `Yes, ${dateLabel(r.dateKey)} is free. I’ve held it for you until ${defaultHoldUntil()}.`;
+          set((s) => ({
+            calendar: { ...s.calendar, [r.dateKey]: 'held' },
+            requests: s.requests.map((x) => (x.id === id ? { ...x, status: 'held', time: clock(), messages: [...x.messages, message(text)] } : x)),
+          }));
+          remote(async () => {
+            await api.holdDate(id);
+            await api.sendMessage(id, text);
+          }, undo);
+        },
+        sendQuote: (id, quote) => {
+          const s = get();
+          const r = s.requests.find((x) => x.id === id);
+          if (!r) return;
+          const undo = snapshot();
+          const advance = Math.round((quote.total * quote.advancePct) / 100);
+          const pkg = quote.packageId ? s.packages.find((p) => p.id === quote.packageId) : undefined;
+          const text = `Here’s our quote for ${dateLabel(r.dateKey)}${pkg ? `, ${pkg.name} package` : ''}: Rs ${quote.total.toLocaleString('en-IN')} for ${r.guests} guests. An advance of Rs ${advance.toLocaleString('en-IN')} confirms the date; I’ll hold it until ${quote.holdUntil}.`;
+          set({
+            calendar: { ...s.calendar, [r.dateKey]: s.calendar[r.dateKey] === 'booked' ? 'booked' : 'held' },
+            requests: s.requests.map((x) => (x.id === id ? { ...x, status: 'quoted', quote, packageId: quote.packageId ?? x.packageId, time: clock(), messages: [...x.messages, message(text)] } : x)),
+          });
+          remote(async () => {
+            await api.sendQuote(id, quote);
+            if (r.status !== 'held' && r.status !== 'quoted') await api.holdDate(id);
+            await api.sendMessage(id, text);
+          }, undo);
+        },
+        decline: (id) => {
+          const r = get().requests.find((x) => x.id === id);
+          if (!r) return;
+          const undo = snapshot();
+          const text = `I’m sorry, ${dateLabel(r.dateKey)} is already taken. I hope you find the perfect place.`;
+          updateRequest(id, (x) => ({ ...x, status: 'declined', time: clock(), messages: [...x.messages, message(text)] }));
+          remote(async () => {
+            // The message first: once declined, the conversation is closed.
+            await api.sendMessage(id, text);
+            await api.decline(id);
+          }, undo);
+        },
+        inviteVisit: (id, when, short, at) => {
+          const undo = snapshot();
+          const text = `Come and see the place: ${when} works for us. Bring family if you like.`;
+          updateRequest(id, (x) => ({ ...x, visit: short, status: x.status === 'new' ? 'replied' : x.status, time: clock(), messages: [...x.messages, message(text)] }));
+          remote(async () => {
+            await api.setVisit(id, at);
+            await api.sendMessage(id, text);
+          }, undo);
+        },
+        markBooked: (id) => {
+          const r = get().requests.find((x) => x.id === id);
+          if (!r) return;
+          const undo = snapshot();
+          set((s) => ({ calendar: { ...s.calendar, [r.dateKey]: 'booked' }, requests: s.requests.map((x) => (x.id === id ? { ...x, status: 'booked' } : x)) }));
+          remote(() => api.confirmBooking(id, r.quote?.total), undo);
+        },
+        receive: (id, text) => updateRequest(id, (x) => ({ ...x, unread: true, time: clock(), messages: [...x.messages, message(text, 'couple')] })),
+        savePackage: (pkg) => {
+          const before = get().packages;
+          const list = before.some((p) => p.id === pkg.id) ? before.map((p) => (p.id === pkg.id ? pkg : p)) : [...before, pkg];
+          // Only one package can be "Most booked".
+          const packages = pkg.popular ? list.map((p) => (p.id === pkg.id ? p : { ...p, popular: false })) : list;
+          set({ packages });
+          withVendor(async (vid) => {
+            const id = await api.savePackage(vid, pkg, packages.findIndex((p) => p.id === pkg.id));
+            if (id !== pkg.id) swapId('packages', pkg.id, id);
+          }, () => set({ packages: before }));
+        },
+        removePackage: (id) => {
+          const before = get().packages;
+          set({ packages: before.filter((p) => p.id !== id) });
+          withVendor(() => api.removePackage(id), () => set({ packages: before }));
+        },
+        savePrice: (item) => {
+          const before = get().prices;
+          const prices = before.some((p) => p.id === item.id) ? before.map((p) => (p.id === item.id ? item : p)) : [...before, item];
+          set({ prices });
+          withVendor(async (vid) => {
+            const id = await api.savePrice(vid, item, prices.findIndex((p) => p.id === item.id));
+            if (id !== item.id) swapId('prices', item.id, id);
+          }, () => set({ prices: before }));
+        },
+        removePrice: (id) => {
+          const before = get().prices;
+          set({ prices: before.filter((p) => p.id !== id) });
+          withVendor(() => api.removePrice(id), () => set({ prices: before }));
+        },
+        addPhotos: (uris) => {
+          const s = get();
+          const added = uris.filter((u) => !s.photos.includes(u));
+          const photos = [...s.photos, ...added];
+          set({ photos, verification: { ...s.verification, photos: photos.length } });
+          // Each photo shows straight away from the device, then swaps for its uploaded copy.
+          withVendor(async (vid) => {
+            let failed = 0;
+            for (const [i, uri] of added.entries()) {
+              try {
+                const url = await api.uploadPhoto(vid, uri, s.photos.length + i);
+                set((x) => ({ photos: x.photos.map((p) => (p === uri ? url : p)) }));
+              } catch {
+                failed++;
+                set((x) => ({ photos: x.photos.filter((p) => p !== uri), verification: { ...x.verification, photos: x.photos.length - 1 } }));
+              }
+            }
+            if (failed) throw new Error(failed === 1 ? 'One photo didn’t upload. Try adding it again.' : `${failed} photos didn’t upload. Try adding them again.`);
+          });
+        },
+        removePhoto: (uri) => {
+          const before = get().photos;
+          const photos = before.filter((p) => p !== uri);
+          set((s) => ({ photos, verification: { ...s.verification, photos: photos.length } }));
+          withVendor((vid) => api.removePhoto(vid, uri), () => set((s) => ({ photos: before, verification: { ...s.verification, photos: before.length } })));
+        },
+        makeCover: (uri) => {
+          const before = get().photos;
+          const photos = [uri, ...before.filter((p) => p !== uri)];
+          set({ photos });
+          withVendor((vid) => api.orderPhotos(vid, photos), () => set({ photos: before }));
+        },
+        setVerification: (patch) => {
+          set((s) => ({ verification: { ...s.verification, ...patch } }));
+          if (DEMO || !get().vendorId) return;
+          clearTimeout(verifyTimer);
+          verifyTimer = setTimeout(() => withVendor((vid) => api.saveVerification(vid, get().verification)), 800);
+        },
+        submitVerification: () => {
+          const before = get().verification;
+          clearTimeout(verifyTimer);
+          set({ verification: { ...before, status: 'submitted', note: undefined } });
+          withVendor((vid) => api.saveVerification(vid, before, true), () => set({ verification: before }));
+        },
+        approveVerification: (badge) => set((s) => ({ verification: { ...s.verification, status: 'approved', badge } })),
+        toggleNotify: (key) => {
+          const before = get().notify;
+          const notify = { ...before, [key]: !before[key] };
+          set({ notify });
+          remote(() => api.saveNotify(notify), () => set({ notify: before }));
+        },
+        showToast: (t) => set({ toast: { ...t, id: seq++ } }),
+        hideToast: () => set({ toast: null }),
+        hydrate: (patch) => set(patch),
+      };
+    },
+    {
+      name: 'sayapatri-business',
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      partialize: ({ toast, ...rest }) => rest,
+    },
+  ),
+);
 
 /** What still has to happen before the listing goes live. */
 export function verificationSteps(v: Verification) {

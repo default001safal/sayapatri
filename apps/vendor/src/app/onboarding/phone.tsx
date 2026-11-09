@@ -14,7 +14,9 @@ import { colors, fonts, radius } from '@/theme/tokens';
 export default function PhoneStep() {
   const { returning } = useLocalSearchParams<{ returning?: string }>();
   const { phone, update } = useBusiness();
-  const [dial, setDial] = useState(0);
+  // Vendors are in Nepal.
+  const [dial, setDial] = useState(() => Math.max(0, DIAL_CODES.findIndex((d) => d.id === 'NP')));
+  const [error, setError] = useState('');
   const [focused, setFocused] = useState(false);
   const [sending, setSending] = useState(false);
   const d = DIAL_CODES[dial];
@@ -22,10 +24,12 @@ export default function PhoneStep() {
 
   const next = async () => {
     setSending(true);
+    setError('');
     const e164 = toE164(d.code, phone);
     const result = await sendCode(e164);
     setSending(false);
-    router.push({ pathname: '/onboarding/code', params: { to: `${d.code} ${phone}`, e164, demo: result.ok && result.demo ? '1' : '0', returning } });
+    if (!result.ok) return setError(result.message);
+    router.push({ pathname: '/onboarding/code', params: { to: `${d.code} ${phone}`, e164, returning } });
   };
 
   return (
@@ -61,6 +65,11 @@ export default function PhoneStep() {
           style={[styles.input, (focused || digits.length > 0) && styles.inputOn]}
         />
       </View>
+      {error ? (
+        <AppText size={14} color={colors.sindoor} accessibilityLiveRegion="polite" style={styles.error}>
+          {error}
+        </AppText>
+      ) : null}
       <View style={styles.hint}>
         <Icon name="lock-key" size={15} color={colors.muted} strokeWidth={1.7} />
         <AppText size={13} lineHeight={18} color={colors.muted} style={styles.flex}>
@@ -92,4 +101,5 @@ const styles = StyleSheet.create({
   },
   inputOn: { borderWidth: 1.5, borderColor: colors.ink, paddingHorizontal: 15.5 },
   hint: { marginTop: 12, flexDirection: 'row', gap: 8 },
+  error: { marginTop: 10 },
 });

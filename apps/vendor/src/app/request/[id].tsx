@@ -13,7 +13,7 @@ import { LoktaPaper } from '@/components/paper';
 import { CoupleAvatar, DayPill, StatusPill } from '@/components/requests';
 import { Dialog, Sheet, SheetLabel } from '@/components/sheet';
 import { TikaChip } from '@/components/ui';
-import { addDaysBs, adShort, dateLabel, fromKey, toKey, todayBs, toNepaliDigits, weekdayLong, weekdayShort } from '@/lib/bs-calendar';
+import { addDaysBs, adShort, dateLabel, fromKey, toAD, toKey, todayBs, toNepaliDigits, weekdayLong, weekdayShort } from '@/lib/bs-calendar';
 import { formatNpr } from '@/lib/format';
 import { goToTab } from '@/lib/navigation';
 import { coupleReplies } from '@/lib/replies';
@@ -183,6 +183,10 @@ function Request({ r }: { r: CoupleRequest }) {
           {r.status === 'declined' ? (
             <AppText size={13} align="center" color={colors.muted} style={styles.note}>
               You told them you’re not free. They can still message you.
+            </AppText>
+          ) : r.status === 'cancelled' ? (
+            <AppText size={13} align="center" color={colors.muted} style={styles.note}>
+              They’ve gone another way. The day is free again.
             </AppText>
           ) : null}
 
@@ -454,7 +458,10 @@ function VisitSheet({ r, onClose }: { r: CoupleRequest; onClose: () => void }) {
         <PrimaryButton
           label={`Invite for ${weekdayShort(key)} ${time}`}
           onPress={() => {
-            b.inviteVisit(r.id, when, `${weekdayShort(key)} ${time}`);
+            const at = toAD(d);
+            const [h, m] = time.split(':').map(Number);
+            at.setHours(h, m, 0, 0);
+            b.inviteVisit(r.id, when, `${weekdayShort(key)} ${time}`, at.toISOString());
             onClose();
             b.showToast({ text: `Invited for ${weekdayShort(key)} at ${time}.`, icon: 'location-01' });
             coupleReplies(r.id, `${weekdayLong(key)} at ${time} works for us. See you then!`);

@@ -29,6 +29,7 @@ const STATUS: Record<RequestStatus, { label: string; bg: string; fg: string; ico
   held: { label: 'Held', bg: colors.tint, fg: colors.marigoldDeep, icon: 'calendar-heart' },
   booked: { label: 'Booked', bg: colors.green, fg: colors.white, icon: 'tick-02' },
   declined: { label: 'Declined', bg: colors.bookedBg, fg: colors.muted },
+  cancelled: { label: 'Cancelled', bg: colors.bookedBg, fg: colors.muted },
 };
 
 export function StatusPill({ status }: { status: RequestStatus }) {

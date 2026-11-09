@@ -8,12 +8,13 @@ import { IconButton } from '@/components/buttons';
 import { Icon } from '@/components/Icon';
 import { Mark } from '@/components/Mark';
 import { RequestRow } from '@/components/requests';
+import { DEMO } from '@/lib/mode';
 import { LoktaGroup, NeEyebrow } from '@/components/ui';
 import { addMonths, fromKey, toKey, todayBs, toNepaliDigits, weekdayShort, dateLabel, type DateKey } from '@/lib/bs-calendar';
 import { numberWord, plural } from '@/lib/format';
 import { goToTab } from '@/lib/navigation';
 import { saaitDays } from '@/lib/saait';
-import { coupleName, packageFor, useBusiness, type DayState } from '@/store/business';
+import { coupleName, isClosed, packageFor, useBusiness, type DayState } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
 /** The saait days worth showing: every saait day in the months where something is happening, in order. */
@@ -33,7 +34,7 @@ export default function TodayScreen() {
   const asked = useMemo(() => {
     const m: Record<DateKey, number> = {};
     b.requests.forEach((r) => {
-      if (r.status !== 'declined' && r.status !== 'booked') m[r.dateKey] = (m[r.dateKey] ?? 0) + 1;
+      if (!isClosed(r.status) && r.status !== 'booked') m[r.dateKey] = (m[r.dateKey] ?? 0) + 1;
     });
     return m;
   }, [b.requests]);
@@ -151,9 +152,18 @@ export default function TodayScreen() {
           </AppText>
         </View>
         <View style={styles.stats}>
-          {/* SAMPLE: views and reply time come from analytics once the backend is live. */}
-          <Stat big="412" label="Couples saw you" />
-          <Stat big="1 h 40" label="Your reply time" />
+          {DEMO ? (
+            <>
+              {/* DEMO ONLY: views and reply time need analytics, which isn't built yet. */}
+              <Stat big="412" label="Couples saw you" />
+              <Stat big="1 h 40" label="Your reply time" />
+            </>
+          ) : (
+            <>
+              <Stat big={String(b.requests.length)} label={plural(b.requests.length, 'Request')} />
+              <Stat big={String(fresh.length)} label="Waiting on you" />
+            </>
+          )}
           <Stat big={String(booked)} label={plural(booked, 'Booking')} />
         </View>
       </ScrollView>

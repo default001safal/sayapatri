@@ -18,7 +18,7 @@ const FILTERS: { id: Filter; label: string; statuses: RequestStatus[] }[] = [
   { id: 'open', label: 'Open', statuses: ['new', 'replied', 'quoted'] },
   { id: 'held', label: 'Held', statuses: ['held'] },
   { id: 'booked', label: 'Booked', statuses: ['booked'] },
-  { id: 'past', label: 'Declined', statuses: ['declined'] },
+  { id: 'past', label: 'Closed', statuses: ['declined', 'cancelled'] },
 ];
 
 /** Every couple's request, filtered by where it stands and grouped by the date they asked for. */

@@ -666,6 +666,7 @@ export type Database = {
           unit: string | null;
           sort: number;
           updated_at: string;
+          note: string | null;
         };
         Insert: {
           id?: string;
@@ -675,6 +676,7 @@ export type Database = {
           unit?: string | null;
           sort?: number;
           updated_at?: string;
+          note?: string | null;
         };
         Update: {
           id?: string;
@@ -684,6 +686,7 @@ export type Database = {
           unit?: string | null;
           sort?: number;
           updated_at?: string;
+          note?: string | null;
         };
         Relationships: [
           {

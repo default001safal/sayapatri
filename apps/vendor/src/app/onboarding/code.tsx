@@ -6,6 +6,8 @@ import { AppText } from '@/components/AppText';
 import { TextButton } from '@/components/buttons';
 import { OnboardingScreen } from '@/components/onboarding';
 import { sendCode, verifyCode } from '@/lib/auth';
+import { completeOnboarding, hasBusiness } from '@/data/sync';
+import { DEMO } from '@/lib/mode';
 import { sendForReview } from '@/lib/review';
 import { readyToSubmit, useBusiness } from '@/store/business';
 import { colors, radius } from '@/theme/tokens';
@@ -14,7 +16,7 @@ const LENGTH = 6;
 
 /** Six-digit code with autofill. In demo mode (no SMS set up yet) any six digits work. */
 export default function CodeStep() {
-  const { to, e164, demo, returning } = useLocalSearchParams<{ to?: string; e164?: string; demo?: string; returning?: string }>();
+  const { to, e164, returning } = useLocalSearchParams<{ to?: string; e164?: string; returning?: string }>();
   const [code, setCode] = useState('');
   const [left, setLeft] = useState(24);
   const [error, setError] = useState('');
@@ -30,18 +32,34 @@ export default function CodeStep() {
   const verify = async (value = code) => {
     if (busy) return;
     setBusy(true);
-    const result = await verifyCode(e164 ?? '', value, demo === '1');
-    setBusy(false);
+    const result = await verifyCode(e164 ?? '', value);
     if (!result.ok) {
+      setBusy(false);
       setError(result.message);
       return;
     }
     const b = useBusiness.getState();
-    const send = !returning && readyToSubmit(b.verification);
-    if (send) sendForReview(9000);
-    b.finishOnboarding();
+    if (returning) {
+      if (!(await hasBusiness())) {
+        setBusy(false);
+        b.showToast({ text: 'There’s no business on this number yet. Tell us about yours.', icon: 'information-circle' });
+        router.replace('/onboarding/business');
+        return;
+      }
+      if (DEMO) b.finishOnboarding();
+      const owner = useBusiness.getState().owner;
+      b.showToast({ text: owner ? `Welcome back, ${owner}.` : 'Welcome back.', icon: 'checkmark-badge-01' });
+      setBusy(false);
+      router.replace('/');
+      return;
+    }
+    const send = readyToSubmit(b.verification);
+    const ok = await completeOnboarding(send);
+    setBusy(false);
+    if (!ok) return;
+    if (send && DEMO) sendForReview(9000);
     b.showToast({
-      text: returning ? `Welcome back, ${b.owner}.` : send ? 'Sent for review. We’ll text you within two working days.' : 'You’re in. Finish verification from Business when you’re ready.',
+      text: send ? 'Sent for review. We’ll text you within two working days.' : 'You’re in. Finish verification from Business when you’re ready.',
       icon: 'checkmark-badge-01',
     });
     router.replace('/');

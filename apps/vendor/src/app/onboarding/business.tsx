@@ -21,7 +21,7 @@ export default function BusinessStep() {
       title="What do you do?"
       lead="Pick one. You can add another business later."
       cta="Continue"
-      ctaDisabled={!b.name.trim()}
+      ctaDisabled={!b.name.trim() || !b.owner.trim()}
       onNext={() => router.push('/onboarding/verify')}>
       <View accessibilityRole="radiogroup" style={styles.grid}>
         {CATEGORIES.map((c) => {
@@ -39,6 +39,7 @@ export default function BusinessStep() {
           );
         })}
       </View>
+      <TextField label="Your name" labelNe="तपाईंको नाम" value={b.owner} onChangeText={(owner) => b.update({ owner })} placeholder="So couples know who they’re talking to" style={styles.field} />
       <TextField label="Business name" labelNe="व्यवसायको नाम" value={b.name} onChangeText={(name) => b.update({ name })} style={styles.field} />
       <TextField label="Neighbourhood" value={b.place} onChangeText={(place) => b.update({ place })} placeholder="e.g. Jhamsikhel, Lalitpur" style={styles.field} />
       <AppText size={14} weight="semibold" style={styles.label}>

@@ -61,6 +61,17 @@ Everything for introducing Mala, the AI planner, in `mala/`. The numbers are wha
 
 **Fortnight:** day 1 carousel and Story 1 · day 2 the poll · day 3 Forty chats · day 4 Reel 1 · day 6 Ask Mala · day 7 Reel 2 · day 9 The nimto · day 10 Reel 3, then the countdown Story every few days until launch. Hashtags: #MalaAI #Sayapatri #सयपत्री #NepaliWedding #WeddingInNepal #Lagan #Bihe #WeddingPlanning #AIWeddingPlanner #KathmanduWedding.
 
+**Animated versions** (`mala/animated/`): each post also comes as a 9–11 second MP4 (1080 wide, 30 fps) and a GIF. Instagram, Facebook and TikTok take the MP4, which plays on its own and loops; set the matching still PNG as the cover. Use the GIFs for WhatsApp, the website and email.
+
+| File | What moves |
+|---|---|
+| `mala-story-meet` | The sentence types out, Mala's steps tick off, the team pops in with the total (Story, 1080×1920) |
+| `mala-post-1-forty-chats` | Forty chats pile up, the ×40 sticker slams in, the red band wipes across, then Mala's calm answer |
+| `mala-post-2-ask-mala` | Stars twinkle, the sentence types, the six answers tick in, the total counts up |
+| `mala-post-3-nimto` | The wedding card rises and settles, its gold borders draw in, the rows write themselves |
+| `mala-5-swap` | A tap moves the choice to Frames by Sujan and the total rolls down to Rs 9,10,000 |
+| `mala-3-strings` | Each vendor slides in, its marigold pops and “Free” is stamped |
+
 The vendor names and prices are the app's samples. Once real vendors sign up, show their names only with their permission, and keep “Mala can make mistakes. Vendors confirm every booking.” wherever Mala picks vendors.
 
 ## First month

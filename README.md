@@ -68,21 +68,30 @@ npx supabase functions deploy mala
 | Secret | What it's for | Default |
 |---|---|---|
 | `MALA_API_KEY` | The model key. Without it the fallback answers everything. | — |
-| `MALA_BASE_URL` | The provider's OpenAI-compatible root, e.g. `https://api.deepseek.com/v1` | `https://api.deepseek.com/v1` |
-| `MALA_MODEL` | The model id, exactly as the provider writes it | `deepseek-flash` |
+| `MALA_BASE_URL` | The provider's OpenAI-compatible root | `https://openrouter.ai/api/v1` |
+| `MALA_MODEL` | The model id, exactly as the provider writes it | `deepseek/deepseek-v4.1-flash-1017` |
 | `MALA_API_KEY_ID` | Only for providers that issue an id and a secret | — |
 | `MALA_AUTH_PREFIX` | `Bearer`, or `Basic` to base64 `id:secret`, or any other scheme word | `Bearer` |
 | `MALA_DAILY_LIMIT` | Malas one couple may string a day | `40` |
 | `MALA_MAX_TOKENS`, `MALA_TEMPERATURE`, `MALA_TIMEOUT_MS`, `MALA_JSON_MODE` | Tuning | `900`, `0.4`, `20000`, `true` |
 
-Changing provider is a secret, not a deploy: the call is the ordinary `POST /chat/completions`, and the auth header is built from the two `AUTH` settings. Today Mala runs on DeepSeek's own API:
+Changing provider is a secret, not a deploy: the call is the ordinary `POST /chat/completions`, and the auth header is built from the two `AUTH` settings. Mala runs on DeepSeek-V4.1-Flash, through OpenRouter:
 
 ```bash
 npx supabase secrets set \
-  MALA_API_KEY=sk-…  MALA_BASE_URL=https://api.deepseek.com/v1  MALA_MODEL=deepseek-flash
+  MALA_API_KEY=sk-or-v1-…  MALA_BASE_URL=https://openrouter.ai/api/v1 \
+  MALA_MODEL=deepseek/deepseek-v4.1-flash-1017
 ```
 
-`deepseek-flash` is DeepSeek-V4.1-Flash. The same model is resold by others — on Deploy, for instance, it is `MALA_BASE_URL=https://api.deploy.com/api/v1` and `MALA_MODEL=deepseek-ai/deepseek-v4.1-flash-1017`, with that account's secret key. Nothing else changes.
+The same model elsewhere, should a bill or an outage make it worth moving — only these two change:
+
+| Through | `MALA_BASE_URL` | `MALA_MODEL` |
+|---|---|---|
+| OpenRouter | `https://openrouter.ai/api/v1` | `deepseek/deepseek-v4.1-flash-1017` |
+| DeepSeek direct | `https://api.deepseek.com/v1` | `deepseek-flash` |
+| Deploy | `https://api.deploy.com/api/v1` | `deepseek-ai/deepseek-v4.1-flash-1017` |
+
+A mala costs about 2,000 tokens in and 300 out, so a few thousand of them to the dollar.
 
 Trying it, with a signed-in couple's access token:
 

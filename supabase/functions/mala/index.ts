@@ -5,7 +5,8 @@
 // it picks is checked back against that list before a single price is added up. If it is slow,
 // over its limit or wrong, the couple still gets a mala from the rules in fallback.ts.
 //
-//   supabase secrets set MALA_API_KEY=sk-… MALA_BASE_URL=https://api.deepseek.com/v1 MALA_MODEL=deepseek-flash
+//   supabase secrets set MALA_API_KEY=sk-or-v1-… MALA_BASE_URL=https://openrouter.ai/api/v1 \
+//     MALA_MODEL=deepseek/deepseek-v4.1-flash-1017
 //   supabase functions deploy mala
 
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
@@ -28,11 +29,11 @@ const SERVICE_KEY = env('SUPABASE_SERVICE_ROLE_KEY', env('SUPABASE_SECRET_KEY'))
 const DAILY_LIMIT = Number(env('MALA_DAILY_LIMIT', '40'));
 
 const modelConfig = (): ModelConfig => ({
-  baseUrl: env('MALA_BASE_URL', 'https://api.deepseek.com/v1'),
+  baseUrl: env('MALA_BASE_URL', 'https://openrouter.ai/api/v1'),
   apiKey: env('MALA_API_KEY'),
   keyId: env('MALA_API_KEY_ID') || undefined,
   authPrefix: env('MALA_AUTH_PREFIX', 'Bearer'),
-  model: env('MALA_MODEL', 'deepseek-flash'),
+  model: env('MALA_MODEL', 'deepseek/deepseek-v4.1-flash-1017'),
   temperature: Number(env('MALA_TEMPERATURE', '0.4')),
   maxTokens: Number(env('MALA_MAX_TOKENS', '900')),
   timeoutMs: Number(env('MALA_TIMEOUT_MS', '20000')),

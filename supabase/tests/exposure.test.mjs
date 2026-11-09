@@ -9,7 +9,7 @@ const CALLABLE_SIGNED_OUT = [
 const CALLABLE_SIGNED_IN = [
   ...CALLABLE_SIGNED_OUT,
   'cancel_request', 'confirm_booking', 'decline_request', 'delete_my_account', 'hold_date', 'mala_candidates',
-  'review_queue', 'review_vendor', 'send_quote', 'set_visit',
+  'my_requests', 'review_queue', 'review_vendor', 'send_quote', 'set_visit',
 ].sort();
 
 const callable = (t, role) => t.q(`

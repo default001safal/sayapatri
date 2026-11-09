@@ -49,3 +49,19 @@ jobs:
       # The parts of the Mala edge function that don't need the network: pricing, the checks on
       # what the model sends back, and the fallback.
       - run: npx -y tsx@4 supabase/functions/mala/mala.test.ts
+
+  database:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: supabase/tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: supabase/tests/package-lock.json
+      - run: npm ci
+      # Every migration on a fresh Postgres, then who can see and change what.
+      - run: npm test

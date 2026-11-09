@@ -15,7 +15,7 @@ insert into public.vendor_availability (vendor_id, date_bs, date_ad, status) val
 
 with v as (insert into public.vendors (slug, name, category, area, place, kind, capacity, about, film, verified_in, published, reply_minutes)
   values ('bridal-makeup', 'Rupa bridal studio', 'makeup', 'Kathmandu', null, null, null, null, null, 'Kartik 2083', true, 120) returning id)
-, p as (insert into public.vendor_prices (vendor_id, label, amount, unit, sort) values ((select id from v), 'Bridal look', 29000, null, 0), ((select id from v), 'Family, per person', 4000, null, 1))
+, p as (insert into public.vendor_prices (vendor_id, label, amount, unit, sort) values ((select id from v), 'Bridal look', 29000, null, 0), ((select id from v), 'Family, per person', 4000, 'person', 1))
 , k as (insert into public.vendor_packages (vendor_id, name, price, unit, includes, popular, sort) values ((select id from v), 'Bride', 25000, 'event', array['Bridal makeup and hair', 'Saree draping', 'Touch-ups for 4 hours'], false, 0), ((select id from v), 'Bride + family', 45000, 'event', array['Everything in Bride', 'Makeup for 4 family members', 'A trial a week before'], true, 1), ((select id from v), 'Full day', 65000, 'event', array['Two looks: ceremony and reception', 'Artist stays all day', 'Family of 6'], false, 2))
 insert into public.vendor_availability (vendor_id, date_bs, date_ad, status) values ((select id from v), '2083-11-11', '2027-02-23', 'free'), ((select id from v), '2083-11-16', '2027-02-28', 'free'), ((select id from v), '2083-11-20', '2027-03-04', 'free');
 
@@ -56,7 +56,7 @@ insert into public.vendor_availability (vendor_id, date_bs, date_ad, status) val
 
 with v as (insert into public.vendors (slug, name, category, area, place, kind, capacity, about, film, verified_in, published, reply_minutes)
   values ('glow-bridal', 'Glow bridal lounge', 'makeup', 'Lalitpur', null, null, null, null, null, 'Bhadra 2083', true, 120) returning id)
-, p as (insert into public.vendor_prices (vendor_id, label, amount, unit, sort) values ((select id from v), 'Bridal look', 24000, null, 0), ((select id from v), 'Family, per person', 3500, null, 1))
+, p as (insert into public.vendor_prices (vendor_id, label, amount, unit, sort) values ((select id from v), 'Bridal look', 24000, null, 0), ((select id from v), 'Family, per person', 3500, 'person', 1))
 insert into public.vendor_availability (vendor_id, date_bs, date_ad, status) values ((select id from v), '2083-11-11', '2027-02-23', 'free'), ((select id from v), '2083-11-16', '2027-02-28', 'free'), ((select id from v), '2083-11-20', '2027-03-04', 'booked');
 
 with v as (insert into public.vendors (slug, name, category, area, place, kind, capacity, about, film, verified_in, published, reply_minutes)

@@ -103,3 +103,41 @@ curl -s https://rfkuqjxmykgimcszmleo.supabase.co/functions/v1/mala \
 ```
 
 The parts that don't need the network — pricing, the checks on the model's reply, the fallback — are covered by `npx -y tsx supabase/functions/mala/mala.test.ts`, which CI runs on every push.
+
+## Notifications
+
+Triggers write every event worth telling someone about — a new request, a message, a hold, a quote, a booking, a hold about to run out, a verification decision — into `notifications`. That table is the in-app inbox (realtime, so it updates live) and the outbox for push. The [`notify`](supabase/functions/notify) function delivers the outbox through Expo's push service, one push per device, forgets devices Expo says are gone, and retries failures with a growing wait. Turning off "replies" in settings keeps notifications in the app but off the lock screen.
+
+One-time setup, after `db push`:
+
+```bash
+npx supabase secrets set NOTIFY_SECRET=<a long random string>
+npx supabase functions deploy notify --no-verify-jwt
+```
+
+Then in the SQL editor, so pg_cron calls it every minute:
+
+```sql
+create extension if not exists pg_net;
+select vault.create_secret('https://rfkuqjxmykgimcszmleo.supabase.co', 'project_url');
+select vault.create_secret('<the same NOTIFY_SECRET>', 'notify_secret');
+select cron.schedule('sayapatri-notify', '* * * * *', $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/notify',
+    headers := jsonb_build_object('content-type', 'application/json',
+      'x-notify-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'notify_secret')),
+    body := '{}'::jsonb);
+$$);
+```
+
+The other two jobs — releasing lapsed holds every five minutes and reminding couples two days before a hold ends — are set up by the migration itself.
+
+## Search, account deletion, admin
+
+- `search_vendors(query, category, dates, guests, area)` — "photographer" picks the category; style words like "lawn", "cinematic" or "bridal" pick it and narrow it; anything else matches name, area and description. Each result says which of the given lagan dates the vendor is free on, and they come back free-on-the-most-dates first, then cheapest.
+- `delete_my_account()` — everything of yours goes; a vendor's listing goes dark rather than staying up with nobody to answer it; the other side keeps their half of every conversation.
+- `review_queue()` and `review_vendor(vendor, 'approved' | 'needs_more' | 'rejected', note, badge)` — admins only. Approving publishes the vendor and tells them; asking for more has to say what.
+
+## Database tests
+
+`supabase/tests` runs every migration on a fresh Postgres and tests who can see and change what — 62 tests, on every push. See its [README](supabase/tests/README.md).

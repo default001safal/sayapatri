@@ -35,3 +35,7 @@ file_size_limit = "20MiB"
 [functions.mala]
 # Mala, the AI planner. Only a signed-in couple may call it; it reads their wedding as them.
 verify_jwt = true
+
+[functions.notify]
+# Called by pg_cron with a shared secret, not by users, so no JWT.
+verify_jwt = false

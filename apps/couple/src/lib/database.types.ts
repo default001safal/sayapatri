@@ -132,6 +132,29 @@ export type Database = {
           },
         ];
       };
+      claim_attempts: {
+        Row: {
+          user_id: string;
+          at: string;
+        };
+        Insert: {
+          user_id: string;
+          at?: string;
+        };
+        Update: {
+          user_id?: string;
+          at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'claim_attempts_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       devices: {
         Row: {
           token: string;
@@ -167,21 +190,110 @@ export type Database = {
           },
         ];
       };
+      events: {
+        Row: {
+          id: number;
+          at: string;
+          user_id: string | null;
+          device: string;
+          app: string;
+          name: string;
+          props: Json;
+        };
+        Insert: {
+          id?: number;
+          at?: string;
+          user_id?: string | null;
+          device: string;
+          app: string;
+          name: string;
+          props?: Json;
+        };
+        Update: {
+          id?: number;
+          at?: string;
+          user_id?: string | null;
+          device?: string;
+          app?: string;
+          name?: string;
+          props?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'events_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      feedback: {
+        Row: {
+          id: string;
+          at: string;
+          user_id: string | null;
+          app: string;
+          kind: string;
+          body: string | null;
+          done_at: string | null;
+          done_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          at?: string;
+          user_id?: string | null;
+          app: string;
+          kind: string;
+          body?: string | null;
+          done_at?: string | null;
+          done_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          at?: string;
+          user_id?: string | null;
+          app?: string;
+          kind?: string;
+          body?: string | null;
+          done_at?: string | null;
+          done_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'feedback_done_by_fkey';
+            columns: ['done_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'feedback_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       fx_rates: {
         Row: {
           currency: string;
           npr: number;
           updated_at: string;
+          source: string | null;
         };
         Insert: {
           currency: string;
           npr: number;
           updated_at?: string;
+          source?: string | null;
         };
         Update: {
           currency?: string;
           npr?: number;
           updated_at?: string;
+          source?: string | null;
         };
         Relationships: [];
       };
@@ -580,6 +692,73 @@ export type Database = {
           },
         ];
       };
+      reviews: {
+        Row: {
+          id: string;
+          request_id: string;
+          vendor_id: string;
+          author_id: string | null;
+          author_name: string;
+          wedding_month: string | null;
+          rating: number;
+          body: string | null;
+          reply: string | null;
+          replied_at: string | null;
+          hidden: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          request_id: string;
+          vendor_id: string;
+          author_id?: string | null;
+          author_name: string;
+          wedding_month?: string | null;
+          rating: number;
+          body?: string | null;
+          reply?: string | null;
+          replied_at?: string | null;
+          hidden?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          request_id?: string;
+          vendor_id?: string;
+          author_id?: string | null;
+          author_name?: string;
+          wedding_month?: string | null;
+          rating?: number;
+          body?: string | null;
+          reply?: string | null;
+          replied_at?: string | null;
+          hidden?: boolean;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'reviews_author_id_fkey';
+            columns: ['author_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reviews_request_id_fkey';
+            columns: ['request_id'];
+            isOneToOne: true;
+            referencedRelation: 'requests';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reviews_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       saait: {
         Row: {
           date_bs: string;
@@ -661,6 +840,61 @@ export type Database = {
             foreignKeyName: 'vendor_availability_vendor_id_fkey';
             columns: ['vendor_id'];
             isOneToOne: false;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      vendor_invites: {
+        Row: {
+          code: string;
+          vendor_id: string;
+          note: string | null;
+          created_by: string | null;
+          created_at: string;
+          expires_at: string;
+          claimed_by: string | null;
+          claimed_at: string | null;
+        };
+        Insert: {
+          code: string;
+          vendor_id: string;
+          note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          claimed_by?: string | null;
+          claimed_at?: string | null;
+        };
+        Update: {
+          code?: string;
+          vendor_id?: string;
+          note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          claimed_by?: string | null;
+          claimed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'vendor_invites_claimed_by_fkey';
+            columns: ['claimed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'vendor_invites_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'vendor_invites_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: true;
             referencedRelation: 'vendors';
             referencedColumns: ['id'];
           },
@@ -879,6 +1113,10 @@ export type Database = {
           reach: string;
           ships_abroad: boolean;
           languages: string[];
+          archived_at: string | null;
+          archived_reason: string | null;
+          rating: number | null;
+          review_count: number;
         };
         Insert: {
           id?: string;
@@ -903,6 +1141,10 @@ export type Database = {
           reach?: string;
           ships_abroad?: boolean;
           languages?: string[];
+          archived_at?: string | null;
+          archived_reason?: string | null;
+          rating?: number | null;
+          review_count?: number;
         };
         Update: {
           id?: string;
@@ -927,6 +1169,10 @@ export type Database = {
           reach?: string;
           ships_abroad?: boolean;
           languages?: string[];
+          archived_at?: string | null;
+          archived_reason?: string | null;
+          rating?: number | null;
+          review_count?: number;
         };
         Relationships: [
           {
@@ -1046,20 +1292,33 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      admin_add_listing: { Args: { p_name: string; p_category: Database['public']['Enums']['category']; p_area: string; p_place?: string; p_country?: string; p_note?: string }; Returns: { vendor_id: string | null; code: string | null }[] };
+      admin_invite: { Args: { p_vendor: string; p_note?: string }; Returns: string };
+      archive_vendor: { Args: { p_vendor: string; p_reason: string }; Returns: undefined };
       bs_label: { Args: { p_date_bs: string }; Returns: string };
       can_see_request: { Args: { req: string }; Returns: boolean };
       cancel_request: { Args: { p_request: string }; Returns: Database['public']['Tables']['requests']['Row'] };
       category_from_word: { Args: { w: string }; Returns: Database['public']['Enums']['category'] };
+      claim_vendor: { Args: { p_code: string }; Returns: string };
       confirm_booking: { Args: { p_request: string; p_amount?: number }; Returns: Database['public']['Tables']['bookings']['Row'] };
       decline_request: { Args: { p_request: string }; Returns: Database['public']['Tables']['requests']['Row'] };
       delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      ensure_my_profile: { Args: Record<PropertyKey, never>; Returns: Database['public']['Tables']['profiles']['Row'] };
+      feedback_done: { Args: { p_id: string }; Returns: undefined };
+      feedback_inbox: { Args: Record<PropertyKey, never>; Returns: { id: string | null; at: string | null; app: string | null; kind: string | null; body: string | null; name: string | null; phone: string | null }[] };
+      funnel: { Args: { p_app?: string; p_since?: string; p_until?: string }; Returns: { step: number | null; name: string | null; devices: number | null; of_first: number | null }[] };
+      hide_review: { Args: { p_review: string; p_hidden?: boolean }; Returns: undefined };
       hold_date: { Args: { p_request: string; p_days?: number }; Returns: Database['public']['Tables']['requests']['Row'] };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_vendor_owner: { Args: { v: string }; Returns: boolean };
       is_wedding_member: { Args: { w: string }; Returns: boolean };
+      leave_review: { Args: { p_request: string; p_rating: number; p_body?: string }; Returns: Database['public']['Tables']['reviews']['Row'] };
       mala_candidates: { Args: { p_wedding: string; p_date_bs: string; p_per_category?: number; p_celebration?: string }; Returns: Json };
       my_requests: { Args: Record<PropertyKey, never>; Returns: { id: string | null; vendor_id: string | null; date_bs: string | null; guests: number | null; status: Database['public']['Enums']['request_status'] | null; source: string | null; package_id: string | null; quote: Json | null; quote_amount: number | null; hold_until: string | null; visit_at: string | null; created_at: string | null; updated_at: string | null; bride_name: string | null; groom_name: string | null; planner_role: string | null; city: string | null; abroad: boolean | null; lives_in: string | null; budget: string | null; plan: string | null; lives_city: string | null; celebration_kind: string | null; celebration_country: string | null; celebration_city: string | null }[] };
-      review_queue: { Args: Record<PropertyKey, never>; Returns: { vendor_id: string | null; vendor_name: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; owner_phone: string | null; status: Database['public']['Enums']['verification_status'] | null; instagram: string | null; facebook: string | null; tiktok: string | null; website: string | null; past_work: Json | null; registration_no: string | null; document_paths: string[] | null; reviewer_note: string | null; submitted_at: string | null; photos: number | null; packages: number | null }[] };
+      my_vendor_id: { Args: Record<PropertyKey, never>; Returns: string };
+      open_invites: { Args: Record<PropertyKey, never>; Returns: { code: string | null; vendor_id: string | null; vendor_name: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; country: string | null; note: string | null; created_at: string | null; expires_at: string | null }[] };
+      reply_to_review: { Args: { p_review: string; p_reply: string }; Returns: Database['public']['Tables']['reviews']['Row'] };
+      review_queue: { Args: Record<PropertyKey, never>; Returns: { vendor_id: string | null; vendor_name: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; country: string | null; owner_phone: string | null; status: Database['public']['Enums']['verification_status'] | null; instagram: string | null; facebook: string | null; tiktok: string | null; website: string | null; past_work: Json | null; registration_no: string | null; document_paths: string[] | null; reviewer_note: string | null; submitted_at: string | null; photos: number | null; packages: number | null }[] };
       review_vendor: { Args: { p_vendor: string; p_decision: Database['public']['Enums']['verification_status']; p_note?: string; p_badge?: string }; Returns: Database['public']['Tables']['vendor_verifications']['Row'] };
       search_vendors: { Args: { p_query?: string; p_category?: Database['public']['Enums']['category']; p_dates?: string[]; p_guests?: number; p_area?: string; p_limit?: number; p_country?: string; p_city?: string; p_ships?: boolean }; Returns: { id: string | null; slug: string | null; name: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; place: string | null; kind: string | null; capacity: number | null; verified_in: string | null; film: string | null; reply_minutes: number | null; from_amount: number | null; free_dates: string[] | null; free_count: number | null; cover_path: string | null; country: string | null; currency: string | null; reach: string | null; ships_abroad: boolean | null; languages: string[] | null }[] };
       send_quote: { Args: { p_request: string; p_quote: Json }; Returns: Database['public']['Tables']['requests']['Row'] };

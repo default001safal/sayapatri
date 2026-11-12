@@ -6,8 +6,9 @@ import { AppText } from '@/components/AppText';
 import { TextButton } from '@/components/buttons';
 import { OnboardingScreen } from '@/components/onboarding';
 import { sendCode, verifyCode } from '@/lib/auth';
-import { completeOnboarding, hasBusiness } from '@/data/sync';
+import { claimListing, completeOnboarding, hasBusiness } from '@/data/sync';
 import { DEMO } from '@/lib/mode';
+import { track } from '@/lib/track';
 import { sendForReview } from '@/lib/review';
 import { readyToSubmit, useBusiness } from '@/store/business';
 import { colors, radius } from '@/theme/tokens';
@@ -16,7 +17,7 @@ const LENGTH = 6;
 
 /** Six-digit code with autofill. In demo mode (no SMS set up yet) any six digits work. */
 export default function CodeStep() {
-  const { to, e164, returning } = useLocalSearchParams<{ to?: string; e164?: string; returning?: string }>();
+  const { to, e164, returning, claim } = useLocalSearchParams<{ to?: string; e164?: string; returning?: string; claim?: string }>();
   const [code, setCode] = useState('');
   const [left, setLeft] = useState(24);
   const [error, setError] = useState('');
@@ -38,7 +39,16 @@ export default function CodeStep() {
       setError(result.message);
       return;
     }
+    track('signed_in', { returning: Boolean(returning), claim: Boolean(claim) });
     const b = useBusiness.getState();
+    if (claim) {
+      const claimed = await claimListing(claim);
+      setBusy(false);
+      if (claimed === 'ok') router.replace('/');
+      // Signed in now, so another try at the code claims straight away.
+      else router.replace({ pathname: '/onboarding/claim', params: { code: claim, error: claimed === 'nomatch' ? 'nomatch' : undefined } });
+      return;
+    }
     if (returning) {
       if (!(await hasBusiness())) {
         setBusy(false);
@@ -67,7 +77,7 @@ export default function CodeStep() {
 
   return (
     <OnboardingScreen
-      step={returning ? 1 : 4}
+      step={claim ? 3 : returning ? 1 : 4}
       eyebrow="कोड हाल्नुहोस्"
       title="Enter the code"
       lead={`We sent ${LENGTH} digits to ${to ?? 'your phone'}.`}

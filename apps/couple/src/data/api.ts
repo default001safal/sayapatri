@@ -14,7 +14,7 @@ function check<T>(result: { data: T; error: { message: string; code?: string } |
   if (result.error) {
     const m = result.error.message;
     // The database's own refusals are written for people already (see the integrity migration).
-    if (/^(That|This|Only|Ask|A quote|The vendor|Slow down|Nothing|Say what|Sign in|Approve)/.test(m)) throw new Error(m);
+    if (/^(That|This|Only|Ask|A quote|The vendor|Slow down|Nothing|Say |Sign in|Approve|You|Admins)/.test(m)) throw new Error(m);
     if (/network|fetch|Failed to/i.test(m)) throw new Error('No connection. Check your internet and try again.');
     if (/JWT|session|auth/i.test(m)) throw new Error('You’ve been signed out. Sign in again to carry on.');
     throw new Error('Something went wrong. Please try again.');
@@ -37,7 +37,7 @@ export const me = async () => (await supabase.auth.getUser()).data.user?.id;
 
 const VENDOR_COLUMNS =
   'id, slug, name, category, area, place, kind, capacity, about, film, verified_in, reply_minutes, ' +
-  'country, currency, reach, ships_abroad, languages, ' +
+  'country, currency, reach, ships_abroad, languages, rating, review_count, ' +
   'vendor_packages(id, name, price, unit, includes, popular, sort), ' +
   'vendor_prices(label, amount, unit, sort), ' +
   'vendor_photos(storage_path, sort), ' +
@@ -280,3 +280,34 @@ export async function deleteAccount() {
 }
 
 export const signOut = () => supabase.auth.signOut();
+
+// ============================================================================================
+// Reviews: the couple on a booking, once the day has passed
+// ============================================================================================
+
+export type VendorReview = { id: string; authorName: string; weddingMonth: string | null; rating: number; body: string | null; reply: string | null };
+
+/** What couples said about a vendor, newest first. */
+export async function loadVendorReviews(vendorId: string, limit = 5): Promise<VendorReview[]> {
+  const rows = check(await supabase.from('reviews')
+    .select('id, author_name, wedding_month, rating, body, reply')
+    .eq('vendor_id', vendorId).eq('hidden', false).order('created_at', { ascending: false }).limit(limit)) ?? [];
+  return rows.map((r) => ({ id: r.id, authorName: r.author_name, weddingMonth: r.wedding_month, rating: r.rating, body: r.body, reply: r.reply }));
+}
+
+/** The couple's own reviews, by request: which bookings they've reviewed, and how. */
+export async function loadMyReviews(requestIds: string[]): Promise<Record<string, number>> {
+  if (!requestIds.length) return {};
+  const rows = check(await supabase.from('reviews').select('request_id, rating').in('request_id', requestIds)) ?? [];
+  return Object.fromEntries(rows.map((r) => [r.request_id, r.rating]));
+}
+
+export const leaveReview = async (requestId: string, rating: number, body: string) =>
+  check(await supabase.rpc('leave_review', { p_request: requestId, p_rating: rating, p_body: body || undefined }));
+
+/** The profile, made now if sign-up couldn't make it (G2). */
+export const ensureProfile = async () => check(await supabase.rpc('ensure_my_profile'));
+
+/** A note, a message or a call-back request, into the team's queue. */
+export const sendFeedback = async (kind: 'note' | 'chat' | 'call', body?: string) =>
+  check(await supabase.from('feedback').insert({ app: 'couple', kind, body: body || null }));

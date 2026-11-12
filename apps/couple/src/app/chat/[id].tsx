@@ -7,6 +7,7 @@ import { AppText } from '@/components/AppText';
 import { IconButton, PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Tika } from '@/components/decor';
 import { Icon, type IconName } from '@/components/Icon';
+import { canReview, ReviewSheet, Stars } from '@/components/reviews';
 import { DashedLine, LoktaPaper } from '@/components/LaganCard';
 import { Mark } from '@/components/Mark';
 import { Sheet } from '@/components/sheet';
@@ -47,6 +48,8 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
   const [draft, setDraft] = useState('');
   const [visit, setVisit] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const reviewable = canReview(bookedOn, p.reviewed[vendor.id]);
   const scroll = useRef<ScrollViewInstance>(null);
   const label = dateLabel(thread.dateKey);
   const status = bookedOn ? 'booked' : hold ? 'held' : availabilityFor(vendor, thread.dateKey);
@@ -216,6 +219,23 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
             </LoktaPaper>
           ) : null}
 
+          {reviewable ? (
+            <View style={styles.askReview}>
+              <AppText size={15} weight="bold">{`How was ${vendor.name}?`}</AppText>
+              <AppText size={13.5} lineHeight={19} color={colors.muted}>
+                Couples planning after you read these. It takes a minute.
+              </AppText>
+              <PrimaryButton label="Leave a review" height={46} onPress={() => setReviewing(true)} style={styles.askReviewBtn} />
+            </View>
+          ) : p.reviewed[vendor.id] ? (
+            <View style={styles.reviewed}>
+              <Stars value={p.reviewed[vendor.id]} size={13} />
+              <AppText size={13} color={colors.muted}>
+                Your review is on their listing
+              </AppText>
+            </View>
+          ) : null}
+
           {quick.length && lastFromVendor ? (
             <View style={styles.quick}>
               {quick.map((q) => (
@@ -273,6 +293,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
         )}
       </KeyboardAvoidingView>
 
+      {reviewing ? <ReviewSheet vendor={vendor} onClose={() => setReviewing(false)} /> : null}
       {visit ? (
         <VisitSheet
           vendor={vendor}
@@ -490,4 +511,7 @@ const styles = StyleSheet.create({
   note: { marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
   noChat: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 28 },
   noChatCta: { alignSelf: 'stretch', marginTop: 6 },
+  askReview: { marginTop: 14, padding: 16, borderRadius: radius.lg, backgroundColor: colors.tint, gap: 4 },
+  askReviewBtn: { marginTop: 10 },
+  reviewed: { marginTop: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

@@ -11,6 +11,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Mark } from '@/components/Mark';
 import { Sheet } from '@/components/sheet';
 import { SayapatriBadge } from '@/components/ui';
+import { PRIVACY, TERMS } from '@/data/legal';
 import { usePlanner } from '@/store/planner';
 import { colors } from '@/theme/tokens';
 
@@ -39,27 +40,8 @@ const COPY = {
 };
 const PROMISE_ICONS: IconName[] = ['checkmark-badge-01', 'calendar-heart', 'wallet-01'];
 
-/** SAMPLE ONLY — short summaries until the real terms are written. */
-const LEGAL = {
-  terms: {
-    title: 'Terms',
-    ne: 'सर्तहरू',
-    body: [
-      'Sayapatri connects you with wedding vendors. Each booking is an agreement between you and the vendor.',
-      'Nothing is booked until you and the vendor both confirm. Prices shown are the vendor’s own.',
-      'Mala, our AI planner, suggests vendors. It can make mistakes, so check details with each vendor.',
-    ],
-  },
-  privacy: {
-    title: 'Privacy Policy',
-    ne: 'गोपनीयता नीति',
-    body: [
-      'We keep your names, dates, city and phone number to show you vendors who are free.',
-      'Vendors see your request only when you send one. We never sell your details.',
-      'You can delete your account and everything in it from Settings at any time.',
-    ],
-  },
-};
+/** The short version on Welcome; the whole of each is on /legal. */
+const LEGAL = { terms: TERMS, privacy: PRIVACY };
 
 /** Opens like a wedding card: a tone-on-tone dhaka at the top, नमस्ते, the flower and three promises. */
 export default function WelcomeScreen() {
@@ -158,11 +140,21 @@ export default function WelcomeScreen() {
 
       {legal ? (
         <Sheet visible onClose={() => setLegal(null)} ne={LEGAL[legal].ne} title={LEGAL[legal].title} footer={<PrimaryButton label="Got it" onPress={() => setLegal(null)} style={styles.flex} />}>
-          {LEGAL[legal].body.map((p) => (
+          {LEGAL[legal].summary.map((p) => (
             <AppText key={p} size={15} lineHeight={22} style={styles.para}>
               {p}
             </AppText>
           ))}
+          <TextButton
+            label={`Read the whole ${legal === 'terms' ? 'terms' : 'policy'}`}
+            size={15}
+            color={colors.sindoor}
+            onPress={() => {
+              const doc = legal;
+              setLegal(null);
+              router.push({ pathname: '/onboarding/legal', params: { doc } });
+            }}
+          />
         </Sheet>
       ) : null}
     </SafeAreaView>

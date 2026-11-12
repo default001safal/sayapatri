@@ -15,7 +15,7 @@ function check<T>(result: { data: T; error: { message: string; code?: string } |
   if (result.error) {
     const m = result.error.message;
     // The database's own refusals are written for people already (see the integrity migration).
-    if (/^(That|This|Only|Ask|A quote|The vendor|Slow down|Nothing|Say what|Sign in|Approve)/.test(m)) throw new Error(m);
+    if (/^(That|This|Only|Ask|A quote|The vendor|Slow down|Nothing|Say |Sign in|Approve|You|Admins)/.test(m)) throw new Error(m);
     if (/network|fetch|Failed to/i.test(m)) throw new Error('No connection. Check your internet and try again.');
     if (/JWT|session|auth/i.test(m)) throw new Error('You’ve been signed out. Sign in again to carry on.');
     if (result.error.code === '23505' && /slug/.test(m)) throw new Error('That business name is taken. Try adding your area.');
@@ -47,24 +47,35 @@ export const photoPath = (url: string) => decodeURIComponent(url.split('/vendor-
 
 /** Everything about the signed-in vendor's business, or undefined if they haven't made one yet. */
 export async function loadBusiness(userId: string) {
-  const profile = check(await supabase.from('profiles').select('full_name, phone, notify_replies, notify_saait').eq('id', userId).maybeSingle());
+  // Made at sign-up; made here if sign-up couldn't (G2).
+  let profile = check(await supabase.from('profiles').select('full_name, phone, notify_replies, notify_saait').eq('id', userId).maybeSingle());
+  if (!profile) {
+    const made = check(await supabase.rpc('ensure_my_profile'));
+    profile = made ? { full_name: made.full_name, phone: made.phone, notify_replies: made.notify_replies, notify_saait: made.notify_saait } : null;
+  }
+  // Who owns a listing is private, even to its owner's queries; the database says which is theirs.
+  const vendorId = check(await supabase.rpc('my_vendor_id'));
+  if (!vendorId) return { profile, vendor: null };
   const vendor = check(
     await supabase
       .from('vendors')
-      .select('id, name, category, area, place, capacity, about, verified_in, published, country, currency, reach, ships_abroad, languages, ' +
+      .select('id, name, category, area, place, capacity, about, verified_in, published, country, currency, reach, ships_abroad, languages, rating, review_count, ' +
         'vendor_packages(id, name, price, unit, includes, popular, sort), vendor_prices(id, label, amount, unit, note, sort), ' +
         'vendor_photos(storage_path, sort), vendor_availability(date_bs, status), vendor_verifications(*)')
-      .eq('owner_id', userId)
-      .order('created_at')
-      .limit(1)
+      .eq('id', vendorId)
       .maybeSingle(),
   ) as unknown as VendorWorld | null;
   return { profile, vendor };
 }
 
+/** Claims a listing Sayapatri added, with the code they sent. Returns its id, or null if the code doesn't match. */
+export async function claimVendor(code: string): Promise<string | null> {
+  return check(await supabase.rpc('claim_vendor', { p_code: code })) ?? null;
+}
+
 type VendorWorld = {
   id: string; name: string; category: CategoryId; area: string; place: string | null; capacity: number | null; about: string | null;
-  verified_in: string | null; published: boolean;
+  verified_in: string | null; published: boolean; rating: number | null; review_count: number | null;
   country: string | null; currency: string | null; reach: string | null; ships_abroad: boolean | null; languages: string[] | null;
   vendor_packages: { id: string; name: string; price: number; unit: string; includes: string[]; popular: boolean; sort: number }[];
   vendor_prices: { id: string; label: string; amount: number; unit: string | null; note: string | null; sort: number }[];
@@ -88,6 +99,8 @@ export function toBusiness(v: VendorWorld, requests: CoupleRequest[]) {
     reach: (v.reach === 'country' || v.reach === 'abroad' ? v.reach : 'local') as Reach,
     shipsAbroad: Boolean(v.ships_abroad),
     languages: v.languages?.length ? v.languages : ['ne'],
+    rating: v.rating === null ? null : Number(v.rating),
+    reviewCount: v.review_count ?? 0,
     photos,
     packages: [...v.vendor_packages].sort(bySort).map<VendorPackage>((p) => ({ id: p.id, name: p.name, price: p.price, unit: toUnit(p.unit), includes: p.includes, popular: p.popular || undefined })),
     prices: [...v.vendor_prices].sort(bySort).map<PriceItem>((p) => ({ id: p.id, label: p.label, amount: p.amount, unit: toUnit(p.unit), note: p.note ?? undefined })),
@@ -288,3 +301,50 @@ export async function loadReviewQueue(): Promise<ReviewItem[]> {
 
 export const reviewVendor = async (vendorId: string, decision: 'approved' | 'needs_more' | 'rejected', note?: string, badge?: string) =>
   check(await supabase.rpc('review_vendor', { p_vendor: vendorId, p_decision: decision, p_note: note || undefined, p_badge: badge }));
+
+// ============================================================================================
+// Inviting vendors (admins only): add a listing for a business, send its owner the code
+// ============================================================================================
+
+export type OpenInvite = Database['public']['Functions']['open_invites']['Returns'][number];
+
+export async function addListing(fields: { name: string; category: CategoryId; area: string; place?: string; country: string; note?: string }) {
+  const rows = must(await supabase.rpc('admin_add_listing', {
+    p_name: fields.name, p_category: fields.category, p_area: fields.area, p_place: fields.place || undefined,
+    p_country: fields.country, p_note: fields.note || undefined,
+  }));
+  return rows[0] as { vendor_id: string; code: string };
+}
+export const openInvites = async (): Promise<OpenInvite[]> => must(await supabase.rpc('open_invites'));
+export const resendInvite = async (vendorId: string, note?: string): Promise<string> =>
+  must(await supabase.rpc('admin_invite', { p_vendor: vendorId, p_note: note || undefined }));
+
+// ============================================================================================
+// What couples said after the wedding, and the vendor's one reply to each
+// ============================================================================================
+
+export type CoupleReview = {
+  id: string; authorName: string; weddingMonth: string | null; rating: number; body: string | null;
+  reply: string | null; repliedAt: string | null; createdAt: string;
+};
+
+export async function loadReviews(vendorId: string): Promise<CoupleReview[]> {
+  const rows = check(await supabase.from('reviews')
+    .select('id, author_name, wedding_month, rating, body, reply, replied_at, created_at')
+    .eq('vendor_id', vendorId).eq('hidden', false).order('created_at', { ascending: false }).limit(100)) ?? [];
+  return rows.map((r) => ({
+    id: r.id, authorName: r.author_name, weddingMonth: r.wedding_month, rating: r.rating, body: r.body,
+    reply: r.reply, repliedAt: r.replied_at, createdAt: r.created_at,
+  }));
+}
+export const replyToReview = async (reviewId: string, reply: string) =>
+  check(await supabase.rpc('reply_to_review', { p_review: reviewId, p_reply: reply }));
+
+/** A message or a call-back request, into the team's queue. */
+export const sendFeedback = async (kind: 'note' | 'chat' | 'call', body?: string) =>
+  check(await supabase.from('feedback').insert({ app: 'vendor', kind, body: body || null }));
+
+export type HelpItem = Database['public']['Functions']['feedback_inbox']['Returns'][number];
+/** Admins: messages and call-back requests not yet dealt with, oldest first. */
+export const loadHelpQueue = async (): Promise<HelpItem[]> => must(await supabase.rpc('feedback_inbox'));
+export const helpDone = async (id: string) => check(await supabase.rpc('feedback_done', { p_id: id }));

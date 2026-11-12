@@ -44,7 +44,10 @@ What the schema covers:
 - **Celebrations**: a wedding can be in Nepal, where the couple lives abroad, or both (an engagement in Dallas, the big wedding in Kathmandu). Each celebration has its own place, date and guest count; requests and malas say which one they're for.
 - **Vendors abroad**: each vendor has a country, a currency (USD in the US, GBP in the UK…), how far they go (`local`, `country`, or `abroad`, which for a vendor abroad includes Nepal), whether they ship abroad (cards, outfits, jewellery, gifts), and languages. Places abroad are named metros ("Dallas–Fort Worth"), not coordinates.
 - **27 categories**, from the eight essentials to cards, video invites, return gifts, sangeet dance, mithai, the doli and reels. Cards and gifts can be priced per piece, counted one per family (guests ÷ 3).
-- **Exchange rates** in `fx_rates` (rupees per unit), approximate and editable by admins in the SQL editor; budgets and Mala's ordering compare everything in rupees.
+- **Exchange rates** in `fx_rates` (rupees per unit), refreshed daily by the `rates` function (below); budgets and Mala's ordering compare everything in rupees.
+- **Reviews** after the wedding, one per booking, with one public reply from the vendor. The average and count are on `vendors.rating` / `review_count`.
+- **Invites**: listings Sayapatri adds for businesses not on the app yet, each with a code its owner claims.
+- **Events** for the funnel, and a **help queue** for notes and call-back requests from both apps.
 - **Shortlist** and **malas**.
 - **Requests** with the package asked about, holds, visits and quotes.
 - **Messages** and **bookings**. Confirming a booking marks the vendor's date as booked.
@@ -141,8 +144,41 @@ The other two jobs — releasing lapsed holds every five minutes and reminding c
 ## Search, account deletion, admin
 
 - `search_vendors(query, category, dates, guests, area, country, city, ships)` — `country`/`city` keep vendors who serve that place; `ships` adds vendors anywhere who ship there. "photographer" picks the category; style words like "lawn", "cinematic" or "bridal" pick it and narrow it; anything else matches name, area and description. Each result says which of the given lagan dates the vendor is free on, and they come back free-on-the-most-dates first, then cheapest.
-- `delete_my_account()` — everything of yours goes; a vendor's listing goes dark rather than staying up with nobody to answer it; the other side keeps their half of every conversation.
+- `delete_my_account()` — everything of yours goes. A vendor's listing is archived and its open requests answered; couples keep their conversations with the business.
+- Who owns a listing (`vendors.owner_id`) is readable by nobody but Sayapatri; the vendor app asks `my_vendor_id()`. A new column on `vendors` needs its own `grant select (…)` (the tests fail until it has one).
+- Vendors couples have written to can't be deleted, only archived: `select public.archive_vendor('<id>', 'why');`. To bring one back, set `archived_at = null`, then approve it again.
 - `review_queue()` and `review_vendor(vendor, 'approved' | 'needs_more' | 'rejected', note, badge)` — admins only. Approving publishes the vendor and tells them; asking for more has to say what.
+- **Inviting vendors.** In the vendor app, an admin opens Review vendors › Invite vendors, adds the business (name, what they do, where) and sends the code it gives, by WhatsApp or text. The owner taps "I have an invite code" on the vendor app's Welcome, signs in, and the listing is theirs; it stays hidden until they add photos and prices and pass review. Many at once, from a spreadsheet (name, what they do, city or metro, neighbourhood, country, note), in the SQL editor:
+
+  ```sql
+  select * from public.import_listings($$
+  Himalayan Lens Studio	photo	Pokhara	Lakeside	NP	Sita, WhatsApp
+  Lokta Press	cards	Dallas–Fort Worth	Irving	US
+  $$);
+  ```
+
+  Copy the rows straight from Google Sheets or Excel (they paste as tab-separated). Each row comes back with its code, or why it was skipped.
+- **Reviews.** `leave_review(request, stars, words)` for the couple, from the day after the wedding; `reply_to_review(review, words)` for the vendor, once; `hide_review(review)` for admins. The morning after a wedding, `ask_for_reviews()` (daily, by cron) asks the couple.
+- **Help.** Notes and call-back requests from Help in both apps land in `feedback`; admins see them in the vendor app › Review vendors › Help, with the number to call, and mark them done.
+- **The funnel.** `select * from public.funnel('couple');` (or `'vendor'`, with dates: `funnel('couple', '2026-11-01', '2026-11-30')`) — how many devices reached each step, in order.
+
+## Exchange rates
+
+The [`rates`](supabase/functions/rates) function fetches the day's rates from a free public feed (no key, no sign-up) and hands them to `apply_fx_rates()`, which refuses any rate more than 15% from yesterday's and logs it in `audit_log`. One-time setup, using the same secret and vault entries as `notify`:
+
+```bash
+npx supabase functions deploy rates --no-verify-jwt
+```
+
+```sql
+select cron.schedule('sayapatri-rates', '20 0 * * *', $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/rates',
+    headers := jsonb_build_object('content-type', 'application/json',
+      'x-notify-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'notify_secret')),
+    body := '{}'::jsonb);
+$$);
+```
 
 ## Building for the stores
 
@@ -163,4 +199,4 @@ npx eas build --profile preview --platform android
 
 ## Database tests
 
-`supabase/tests` runs every migration on a fresh Postgres and tests who can see and change what — 93 tests, on every push — then runs the pasted migrations a second time and loads `seed.sql`, so both stay working. See its [README](supabase/tests/README.md).
+`supabase/tests` runs every migration on a fresh Postgres and tests who can see and change what — 123 tests, on every push — then runs the pasted migrations a second time and loads `seed.sql`, so both stay working. See its [README](supabase/tests/README.md).

@@ -9,6 +9,7 @@ import { create } from 'zustand';
 
 import * as api from '@/data/api';
 import { DEMO } from '@/lib/mode';
+import { track } from '@/lib/track';
 import { registerForPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { useBusiness } from '@/store/business';
@@ -112,11 +113,39 @@ export async function completeOnboarding(submit: boolean): Promise<boolean> {
     await Promise.all(b.prices.map((p, i) => api.savePrice(vendorId, p, i)));
     for (const [i, uri] of b.photos.entries()) await api.uploadPhoto(vendorId, uri, i).catch(() => undefined);
     await api.saveVerification(vendorId, b.verification, submit);
+    track('business_saved', { category: b.category, abroad: b.country !== 'NP' });
+    if (submit) track('verification_sent');
     await loadEverything();
     return Boolean(useBusiness.getState().vendorId);
   } catch (err) {
     toast(err);
     return false;
+  }
+}
+
+/**
+ * Claims a listing Sayapatri added, with the code they were sent, and loads it. 'nomatch' when the
+ * code doesn't fit any listing; anything else the database refuses is said in a toast.
+ */
+export async function claimListing(code: string): Promise<'ok' | 'nomatch' | 'error'> {
+  if (DEMO) {
+    useBusiness.getState().finishOnboarding();
+    useBusiness.getState().showToast({ text: 'Your listing is yours. Check it, add photos, then send it for review.', icon: 'checkmark-badge-01' });
+    return 'ok';
+  }
+  try {
+    await loadEverything();   // the load that signing in started, so this one isn't skipped
+    const id = await api.claimVendor(code);
+    if (!id) return 'nomatch';
+    await loadEverything();
+    const b = useBusiness.getState();
+    if (!b.vendorId) return 'error';
+    track('listing_claimed');
+    b.showToast({ text: `${b.name} is yours. Check it, add photos, then send it for review.`, icon: 'checkmark-badge-01' });
+    return 'ok';
+  } catch (err) {
+    toast(err);
+    return 'error';
   }
 }
 

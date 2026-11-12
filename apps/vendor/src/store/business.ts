@@ -6,6 +6,7 @@ import type { CategoryId } from '@/data/categories';
 import * as api from '@/data/api';
 import type { DateKey } from '@/lib/bs-calendar';
 import { DEMO } from '@/lib/mode';
+import { track } from '@/lib/track';
 import { money, type Reach } from '@/data/world';
 import { defaultHoldUntil, sayDay, usesAD } from '@/data/pricing';
 
@@ -90,6 +91,9 @@ type BusinessState = {
   languages: string[];
   capacity: number;
   about: string;
+  /** What couples said after their weddings: the average, out of 5, and how many. */
+  rating: number | null;
+  reviewCount: number;
   photos: string[];
   packages: VendorPackage[];
   prices: PriceItem[];
@@ -196,6 +200,8 @@ const DEMO_START: Data = {
   languages: ['ne', 'en'],
   capacity: 600,
   about: 'A walled garden lawn with a covered hall. Mandap setups, a bridal room and parking for 80 cars.',
+  rating: 4.7,
+  reviewCount: 3,
   photos: [],
   // Same three tiers the couple app shows for this venue (apps/couple/src/data/vendors.ts).
   packages: [
@@ -217,7 +223,7 @@ const DEMO_START: Data = {
 /** A new vendor: nothing yet but what they tell us. */
 const BLANK_START: Data = {
   ...DEMO_START,
-  owner: '', phone: '', name: '', area: 'Kathmandu', place: '', country: 'NP', currency: 'NPR', reach: 'local', shipsAbroad: false, languages: ['ne'], capacity: 0, about: '',
+  owner: '', phone: '', name: '', area: 'Kathmandu', place: '', country: 'NP', currency: 'NPR', reach: 'local', shipsAbroad: false, languages: ['ne'], capacity: 0, about: '', rating: null, reviewCount: 0,
   packages: [], prices: [], calendar: {}, requests: [],
 };
 
@@ -315,6 +321,7 @@ export const useBusiness = create<BusinessState>()(
           remote(async () => {
             await api.holdDate(id);
             await api.sendMessage(id, text);
+            track('quote_sent');
           }, undo);
         },
         sendQuote: (id, quote) => {
@@ -436,7 +443,7 @@ export const useBusiness = create<BusinessState>()(
           const before = get().verification;
           clearTimeout(verifyTimer);
           set({ verification: { ...before, status: 'submitted', note: undefined } });
-          withVendor((vid) => api.saveVerification(vid, before, true), () => set({ verification: before }));
+          withVendor((vid) => api.saveVerification(vid, before, true).then(() => track('verification_sent')), () => set({ verification: before }));
         },
         approveVerification: (badge) => set((s) => ({ verification: { ...s.verification, status: 'approved', badge } })),
         toggleNotify: (key) => {

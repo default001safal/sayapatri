@@ -137,6 +137,9 @@ export type Vendor = {
   shipsAbroad?: boolean;
   /** Languages they work in, e.g. ['ne', 'en']. */
   languages?: string[];
+  /** What couples said after their weddings: the average out of 5, and how many reviews. */
+  rating?: number;
+  reviewCount?: number;
 };
 
 export const vendorCurrency = (v: Pick<Vendor, 'currency'>) => v.currency ?? 'NPR';
@@ -185,6 +188,8 @@ export const SAMPLE_VENDORS: Vendor[] = [
     photo: 'lawn',
     about: 'A walled garden lawn with a covered hall. Mandap setups, a bridal room and parking for 80 cars. Catering is included in the per-plate price.',
     availability: { [FALGUN_11]: 'booked', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
+    rating: 4.7,
+    reviewCount: 3,
   },
   {
     id: 'candid-cinematic',

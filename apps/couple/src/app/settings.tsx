@@ -63,6 +63,8 @@ export default function SettingsScreen() {
           <ListRow first icon="call-02" label="Phone" value={`${dial} ${p.phone}`} />
           <ListRow icon="globe-02" label="Planning from" value={p.abroad ? p.livesIn : 'Nepal'} onPress={() => setSheet('country')} />
           <ListRow icon="help-circle" label="Help and feedback" onPress={() => router.push('/help')} />
+          <ListRow icon="file-01" label="Terms" onPress={() => router.push({ pathname: '/legal', params: { doc: 'terms' } })} />
+          <ListRow icon="lock-key" label="Privacy" onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })} />
         </ListCard>
 
         <Pressable accessibilityRole="button" onPress={() => setSheet('signout')} style={({ pressed }) => [styles.signOut, pressed && { opacity: 0.6 }]}>

@@ -12,7 +12,7 @@ import { colors, fonts, radius } from '@/theme/tokens';
 
 /** Step 3: the number requests arrive on. Also the sign-in for a returning vendor. */
 export default function PhoneStep() {
-  const { returning } = useLocalSearchParams<{ returning?: string }>();
+  const { returning, claim } = useLocalSearchParams<{ returning?: string; claim?: string }>();
   const { phone, update } = useBusiness();
   // Vendors are in Nepal.
   const [dial, setDial] = useState(() => Math.max(0, DIAL_CODES.findIndex((d) => d.id === 'NP')));
@@ -29,15 +29,21 @@ export default function PhoneStep() {
     const result = await sendCode(e164);
     setSending(false);
     if (!result.ok) return setError(result.message);
-    router.push({ pathname: '/onboarding/code', params: { to: `${d.code} ${phone}`, e164, returning } });
+    router.push({ pathname: '/onboarding/code', params: { to: `${d.code} ${phone}`, e164, returning, claim } });
   };
 
   return (
     <OnboardingScreen
-      step={returning ? 1 : 4}
+      step={claim ? 2 : returning ? 1 : 4}
       eyebrow={returning ? 'फेरि स्वागत छ' : 'तपाईंको नम्बर'}
       title={returning ? 'Welcome back' : 'Where should requests go?'}
-      lead={returning ? 'Enter the number you signed up with. We’ll text you a code.' : 'We’ll text you a code to sign in, and tell you here when a couple asks for your date.'}
+      lead={
+        returning
+          ? 'Enter the number you signed up with. We’ll text you a code.'
+          : claim
+            ? 'The number couples’ requests should come to. We’ll text you a code to sign in.'
+            : 'We’ll text you a code to sign in, and tell you here when a couple asks for your date.'
+      }
       cta={sending ? 'Sending…' : 'Send code'}
       ctaDisabled={digits.length < 7 || sending}
       onNext={next}>

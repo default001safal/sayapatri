@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { ToastHost } from '@/components/Toast';
+import { track } from '@/lib/track';
 import { startSession, useSession } from '@/data/sync';
 import { goToTab } from '@/lib/navigation';
 import { onNotificationTap } from '@/lib/push';
@@ -40,6 +41,7 @@ export default function RootLayout() {
   const ready = (loaded || !!error) && session !== 'loading';
 
   useEffect(() => startSession(), []);
+  useEffect(() => track('app_open', {}, true), []);
   // A tapped notification opens the conversation it's about, or the inbox.
   useEffect(
     () =>
@@ -47,6 +49,7 @@ export default function RootLayout() {
         const ids = usePlanner.getState().requestIds;
         const vendorId = Object.keys(ids).find((v) => ids[v] === data.request_id);
         if (vendorId) router.push({ pathname: '/chat/[id]', params: { id: vendorId } });
+        else if (typeof data.vendor_id === 'string') router.push({ pathname: '/vendor/[id]', params: { id: data.vendor_id } });
         else goToTab('/inbox');
       }),
     [],
@@ -82,6 +85,7 @@ export default function RootLayout() {
             <Stack.Screen name="booked/[id]" options={{ gestureEnabled: false, contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="settings" />
             <Stack.Screen name="help" />
+            <Stack.Screen name="legal" />
           </Stack.Protected>
         </Stack>
         <ToastHost />

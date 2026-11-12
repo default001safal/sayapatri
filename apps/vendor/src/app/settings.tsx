@@ -4,11 +4,12 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
-import { PrimaryButton, SecondaryButton } from '@/components/buttons';
+import { PrimaryButton, SecondaryButton, TextButton } from '@/components/buttons';
 import { Toggle } from '@/components/controls';
+import { TextField } from '@/components/fields';
 import { Dialog, Sheet } from '@/components/sheet';
 import { BackHeader, ListCard, ListRow } from '@/components/ui';
-import { deleteAccount } from '@/data/api';
+import { deleteAccount, sendFeedback } from '@/data/api';
 import { useSession } from '@/data/sync';
 import { DEMO } from '@/lib/mode';
 import { useBusiness } from '@/store/business';
@@ -20,6 +21,38 @@ const FAQ = [
   { q: 'Can I change my prices?', a: 'Any time, from Business › Packages and prices. Couples see the change straight away. Quotes you’ve already sent keep their price.' },
   { q: 'What does it cost?', a: 'Listing on Sayapatri is free. Couples pay you directly for now.' },
 ];
+
+/** A message, or a call back, into the team's queue with the number to reach them on. */
+function TalkToUs() {
+  const showToast = useBusiness((s) => s.showToast);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const send = async (kind: 'chat' | 'call') => {
+    setBusy(true);
+    try {
+      if (!DEMO) await sendFeedback(kind, kind === 'chat' ? text.trim() : undefined);
+      if (kind === 'chat') setText('');
+      showToast({
+        text: kind === 'call' ? 'Got it. Someone from our team will call you, 9 to 6 Nepal time.' : 'Sent. Someone from our team will get back to you on your number.',
+        icon: kind === 'call' ? 'call-02' : 'bubble-chat',
+      });
+    } catch (err) {
+      showToast({ text: err instanceof Error ? err.message : 'That didn’t send. Try again.', icon: 'information-circle' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={styles.talk}>
+      <AppText size={16} weight="bold">
+        Talk to a person
+      </AppText>
+      <TextField label="Write to us" value={text} onChangeText={(t) => setText(t.slice(0, 2000))} multiline placeholder="What do you need help with?" />
+      <PrimaryButton label={busy ? 'Sending…' : 'Send'} height={48} disabled={!text.trim() || busy} onPress={() => send('chat')} />
+      <TextButton label="Or ask us to call you" size={14} color={colors.sindoor} onPress={() => !busy && send('call')} />
+    </View>
+  );
+}
 
 /** Notifications, your number, help, and signing out. */
 export default function SettingsScreen() {
@@ -52,6 +85,8 @@ export default function SettingsScreen() {
           <ListRow first icon="user-group" label="Owner" value={b.owner} />
           <ListRow icon="call-02" label="Phone" value={b.phone} />
           <ListRow icon="help-circle" label="Help" onPress={() => setHelp(true)} />
+          <ListRow icon="file-01" label="Terms" onPress={() => router.push({ pathname: '/legal', params: { doc: 'terms' } })} />
+          <ListRow icon="lock-key" label="Privacy" onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })} />
           {admin ? <ListRow icon="checkmark-badge-01" label="Review vendors" sub="Approve new listings" onPress={() => router.push('/admin')} /> : null}
           <ListRow icon="logout-03" label="Sign out" onPress={() => setSignOut(true)} />
           <ListRow icon="delete-02" label="Delete my account" onPress={() => setRemove(true)} />
@@ -72,6 +107,7 @@ export default function SettingsScreen() {
               </View>
             ))}
           </ListCard>
+          <TalkToUs />
         </Sheet>
       ) : null}
 
@@ -125,4 +161,5 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: layout.gutter, paddingBottom: 40 },
   section: { marginTop: 18, marginBottom: 8 },
   answer: { paddingHorizontal: 14, paddingBottom: 14 },
+  talk: { marginTop: 18, gap: 10 },
 });

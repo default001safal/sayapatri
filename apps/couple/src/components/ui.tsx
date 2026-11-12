@@ -140,7 +140,7 @@ export function ListRow({ icon, iconNode, label, sub, value, right, onPress, fir
         ) : null}
       </View>
       {value ? (
-        <AppText size={14} color={colors.muted}>
+        <AppText size={14} color={colors.muted} numberOfLines={1} style={styles.rowValue}>
           {value}
         </AppText>
       ) : null}
@@ -187,7 +187,7 @@ export function BottomBar({ children, bottom }: { children: ReactNode; bottom: n
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   tabTitle: { minHeight: 56, marginTop: 6, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  backHeader: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  backHeader: { minHeight: 56, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 4 },
   back: { marginLeft: -10 },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 6 },
   chipOn: { paddingLeft: 12, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
@@ -199,6 +199,8 @@ const styles = StyleSheet.create({
   listCard: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, backgroundColor: colors.white, overflow: 'hidden' },
   row: { minHeight: 54, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowRule: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
+  // A long value gives way to the label, never the other way round.
+  rowValue: { flexShrink: 1, maxWidth: '40%', textAlign: 'right' },
   rowWell: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
   badgeIcon: { zIndex: 1 },
   bottomBar: { paddingHorizontal: layout.gutter, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white, flexDirection: 'row', gap: 10 },

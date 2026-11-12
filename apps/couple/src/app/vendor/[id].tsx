@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,9 +10,12 @@ import { Icon } from '@/components/Icon';
 import { LoktaPaper } from '@/components/LaganCard';
 import { Mark } from '@/components/Mark';
 import { RequestSheet } from '@/components/RequestSheet';
+import { ratingText, ReviewCard } from '@/components/reviews';
 import { NeEyebrow } from '@/components/ui';
 import { FilmBadge, galleryFor, HeartButton, VendorPhoto } from '@/components/vendors';
 import { AREA_NE, defaultPackage, getCategory, getPackage, getVendor, vendorCurrency, weddingsFor, type Availability, type Vendor } from '@/data/vendors';
+import * as api from '@/data/api';
+import { SAMPLE_REVIEWS } from '@/data/reviews';
 import { countryByCode, money } from '@/data/world';
 import { availabilityFor } from '@/lib/availability';
 import { adChipLabel, adLongLabel, adShort, dateLabel, fromKey, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
@@ -20,6 +23,8 @@ import { priceValue } from '@/lib/format';
 import { placeLine, priceForCouple, usePlace } from '@/lib/place';
 import { priceFor } from '@/lib/mala';
 import { goBack, goToTab } from '@/lib/navigation';
+import { DEMO } from '@/lib/mode';
+import { track } from '@/lib/track';
 import { usePlanner } from '@/store/planner';
 import { colors, layout, radius } from '@/theme/tokens';
 
@@ -46,6 +51,8 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
   const abroadVendor = (vendor.country ?? 'NP') !== 'NP';
   const [requesting, setRequesting] = useState(false);
   const [pkgId, setPkgId] = useState(defaultPackage(vendor, place.celebration?.kind)?.id);
+  const reviews = useVendorReviews(vendor);
+  useEffect(() => track('vendor_viewed', { category: vendor.category }), [vendor.id, vendor.category]);
   const cat = getCategory(vendor.category);
   const firstFree = laganDates.find((k) => availabilityFor(vendor, k) === 'free');
   const thread = threads[vendor.id];
@@ -103,6 +110,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
                 </AppText>
               </View>
             ) : null}
+            {vendor.reviewCount && vendor.rating ? <Badge text={ratingText(vendor.rating, vendor.reviewCount)} icon="star" gold /> : null}
             {abroadVendor && vendor.languages?.includes('ne') ? <Badge text="Nepali-speaking" /> : null}
             {vendor.reach === 'abroad' ? <Badge text={abroadVendor ? 'Travels to Nepal' : 'Travels abroad'} icon="airplane-01" gold /> : null}
             {vendor.reach === 'country' ? <Badge text={`Anywhere in ${abroadVendor ? countryByCode(vendor.country).name : 'Nepal'}`} /> : null}
@@ -213,6 +221,19 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
           <AppText size={14.5} lineHeight={22} style={styles.about}>
             {about}
           </AppText>
+
+          {reviews.length ? (
+            <>
+              <AppText font="display" size={19} lineHeight={24} accessibilityRole="header" style={styles.section}>
+                {`What couples said${vendor.reviewCount && vendor.reviewCount > reviews.length ? ` · ${vendor.reviewCount}` : ''}`}
+              </AppText>
+              <View style={styles.reviews}>
+                {reviews.map((r) => (
+                  <ReviewCard key={r.id} review={r} vendorName={vendor.name} />
+                ))}
+              </View>
+            </>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -242,7 +263,26 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
   );
 }
 
-function Badge({ text, icon, gold }: { text: string; icon?: 'airplane-01' | 'ship'; gold?: boolean }) {
+/** The latest few reviews: sample ones in demo mode, the database's otherwise. */
+function useVendorReviews(vendor: Vendor): api.VendorReview[] {
+  const [loaded, setLoaded] = useState<{ id: string; list: api.VendorReview[] }>({ id: '', list: [] });
+  const want = !DEMO && Boolean(vendor.reviewCount);
+  useEffect(() => {
+    if (!want) return;
+    let live = true;
+    api.loadVendorReviews(vendor.id).then(
+      (list) => live && setLoaded({ id: vendor.id, list }),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [vendor.id, want]);
+  if (DEMO) return SAMPLE_REVIEWS[vendor.id] ?? [];
+  return loaded.id === vendor.id ? loaded.list : [];
+}
+
+function Badge({ text, icon, gold }: { text: string; icon?: 'airplane-01' | 'ship' | 'star'; gold?: boolean }) {
   return (
     <View style={[styles.badge, gold ? styles.badgeGold : styles.badgeLokta]}>
       {icon ? <Icon name={icon} size={13} color={gold ? '#8A4B0F' : colors.ink} strokeWidth={1.8} /> : null}
@@ -384,4 +424,5 @@ const styles = StyleSheet.create({
   green: { backgroundColor: colors.green },
   notFound: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: layout.gutter },
   notFoundCta: { alignSelf: 'stretch', marginTop: 8 },
+  reviews: { marginTop: 4, gap: 10 },
 });

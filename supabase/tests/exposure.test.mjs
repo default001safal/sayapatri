@@ -8,8 +8,10 @@ const CALLABLE_SIGNED_OUT = [
 ];
 const CALLABLE_SIGNED_IN = [
   ...CALLABLE_SIGNED_OUT,
-  'cancel_request', 'confirm_booking', 'decline_request', 'delete_my_account', 'hold_date', 'mala_candidates',
-  'my_requests', 'review_queue', 'review_vendor', 'send_quote', 'set_visit',
+  'admin_add_listing', 'admin_invite', 'archive_vendor', 'cancel_request', 'claim_vendor', 'confirm_booking',
+  'decline_request', 'delete_my_account', 'ensure_my_profile', 'feedback_done', 'feedback_inbox', 'funnel', 'hide_review', 'hold_date', 'leave_review',
+  'mala_candidates', 'my_requests', 'my_vendor_id', 'open_invites', 'reply_to_review', 'review_queue', 'review_vendor',
+  'send_quote', 'set_visit',
 ].sort();
 
 const callable = (t, role) => t.q(`

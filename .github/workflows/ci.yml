@@ -52,6 +52,7 @@ jobs:
       # what the model sends back, and the fallback.
       - run: npx -y tsx@4 supabase/functions/mala/mala.test.ts
       - run: npx -y tsx@4 supabase/functions/notify/notify.test.ts
+      - run: npx -y tsx@4 supabase/functions/rates/rates.test.ts
 
   database:
     runs-on: ubuntu-latest

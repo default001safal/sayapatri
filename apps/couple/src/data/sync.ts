@@ -13,6 +13,7 @@ import { setVendors, useCatalog } from '@/data/vendors';
 import type { DateKey } from '@/lib/bs-calendar';
 import { FX } from '@/data/world';
 import { DEMO } from '@/lib/mode';
+import { track } from '@/lib/track';
 import { useRates } from '@/lib/rates';
 import { registerForPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
@@ -89,6 +90,7 @@ export function loadEverything(): Promise<void> {
   loading ??= (async () => {
     const userId = useSession.getState().userId;
     if (!userId) return;
+    await api.ensureProfile();
     const planner = usePlanner.getState();
     const wedding = await api.loadWedding();
     if (!wedding) {
@@ -108,9 +110,14 @@ export function loadEverything(): Promise<void> {
     ]);
     setVendors(vendors);
     if (rates) useRates.setState({ rates: { ...FX, ...rates } });
+    const threads = api.toThreads(requests, userId);
+    // Which bookings they've already reviewed, so the app stops asking.
+    const bookedRequests = Object.keys(threads.booked).map((v) => threads.requestIds[v]).filter(Boolean);
+    const mine = await api.loadMyReviews(bookedRequests).catch((): Record<string, number> => ({}));
     usePlanner.getState().hydrate({
       shortlist,
-      ...api.toThreads(requests, userId),
+      ...threads,
+      reviewed: Object.fromEntries(Object.entries(threads.requestIds).filter(([, r]) => mine[r]).map(([v, r]) => [v, mine[r]])),
       requests: groupRequests(requests),
       malas: (malas ?? []).map(toSavedMala),
     });
@@ -149,6 +156,7 @@ export async function completeOnboarding(): Promise<boolean> {
       swapCelebrationIds,
     );
     planner.hydrate({ weddingId: id, onboarded: true });
+    track('onboarding_done', { abroad: planner.abroad, celebrations: planner.celebrations.length });
     loadEverything();
     return true;
   } catch (err) {

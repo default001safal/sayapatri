@@ -12,6 +12,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ToastHost } from '@/components/Toast';
 import { startSession, useSession } from '@/data/sync';
 import { DEMO } from '@/lib/mode';
+import { track } from '@/lib/track';
 import { onNotificationTap } from '@/lib/push';
 import { useBusiness } from '@/store/business';
 import { colors, layout } from '@/theme/tokens';
@@ -45,11 +46,13 @@ export default function RootLayout() {
   }, [adminOnly]);
 
   useEffect(() => startSession(), []);
+  useEffect(() => track('app_open', {}, true), []);
   // A tapped notification about a request opens it.
   useEffect(
     () =>
       onNotificationTap((data) => {
         if (typeof data.request_id === 'string') router.push({ pathname: '/request/[id]', params: { id: data.request_id } });
+        else if (typeof data.review_id === 'string') router.push('/reviews');
       }),
     [],
   );
@@ -77,6 +80,8 @@ export default function RootLayout() {
             <Stack.Screen name="preview" />
             <Stack.Screen name="settings" />
             <Stack.Screen name="where" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
+            <Stack.Screen name="reviews" />
+            <Stack.Screen name="legal" />
           </Stack.Protected>
           <Stack.Protected guard={admin}>
             <Stack.Screen name="admin" />

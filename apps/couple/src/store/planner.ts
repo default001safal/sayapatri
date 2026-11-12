@@ -9,6 +9,7 @@ import { dateLabel, type DateKey } from '@/lib/bs-calendar';
 import { packageFrom, type MalaRequest, type MalaTurn } from '@/lib/mala';
 import { DEMO } from '@/lib/mode';
 import * as api from '@/data/api';
+import { track } from '@/lib/track';
 
 export const ROLES = ['Bride', 'Groom', 'Parent', 'Sibling', 'Other relative', 'Friend or planner'] as const;
 export type Role = (typeof ROLES)[number];
@@ -102,6 +103,8 @@ type PlannerState = {
   holds: Record<string, Hold>;
   /** Confirmed bookings: vendor id → date. */
   booked: Record<string, DateKey>;
+  /** Reviews written after the wedding: vendor id → stars given. */
+  reviewed: Record<string, number>;
   /** Every mala Mala has strung, newest first. */
   malas: SavedMala[];
   /** The open Mala conversation. Kept here so it survives leaving the tab. */
@@ -134,6 +137,8 @@ type PlannerState = {
   setVisit: (vendorId: string, visit: string) => void;
   /** Resolves true once it's booked; false (with a toast saying why) if the vendor's day is gone. */
   confirmBooking: (vendorId: string) => Promise<boolean>;
+  /** After the wedding: one to five stars and a few words. Resolves false (with a toast) if it didn't save. */
+  leaveReview: (vendorId: string, rating: number, body: string) => Promise<boolean>;
   setMalaTurns: (fn: (turns: MalaTurn[]) => MalaTurn[]) => void;
   setMalaDraft: (text: string) => void;
   /** Adds a mala to the history, or updates it if it's already there. */
@@ -230,6 +235,7 @@ const DEMO_START: StartingPoint = {
   threads: SAMPLE_THREADS,
   holds: {},
   booked: {},
+  reviewed: {},
   malas: SAMPLE_MALAS,
   malaTurns: [],
   malaDraft: '',
@@ -259,6 +265,7 @@ const BLANK_START: StartingPoint = {
   threads: {},
   holds: {},
   booked: {},
+  reviewed: {},
   malas: [],
 };
 
@@ -374,6 +381,7 @@ export const usePlanner = create<PlannerState>()(
     const before = get().shortlist;
     const on = !before.includes(vendorId);
     set({ shortlist: on ? [...before, vendorId] : before.filter((id) => id !== vendorId) });
+    if (on) track('shortlisted');
     const weddingId = get().weddingId;
     if (weddingId) remote(() => api.setShortlisted(weddingId, vendorId, on), () => set({ shortlist: before }));
   },
@@ -413,6 +421,7 @@ export const usePlanner = create<PlannerState>()(
       remote(async () => {
         const ids = await api.sendRequests({ weddingId, dateKey, vendorIds, guests: guests ?? get().guests, source: from, message: text, packageId });
         set((s) => ({ requestIds: { ...s.requestIds, ...ids } }));
+        track('request_sent', { vendors: vendorIds.length });
       });
     }
   },
@@ -458,6 +467,22 @@ export const usePlanner = create<PlannerState>()(
       }
     }
     set({ booked: { ...before, [vendorId]: dateKey } });
+    track('booked');
+    return true;
+  },
+  leaveReview: async (vendorId, rating, body) => {
+    const requestId = get().requestIds[vendorId];
+    if (!DEMO) {
+      try {
+        if (!requestId) throw new Error('This booking isn’t saved yet. Try again in a moment.');
+        await api.leaveReview(requestId, rating, body.trim());
+      } catch (err) {
+        get().showToast({ text: err instanceof Error ? err.message : 'That didn’t save. Try again.', icon: 'information-circle' });
+        return false;
+      }
+    }
+    set((s) => ({ reviewed: { ...s.reviewed, [vendorId]: rating } }));
+    track('review_left', { rating });
     return true;
   },
   setMalaTurns: (fn) => set((s) => ({ malaTurns: fn(s.malaTurns) })),

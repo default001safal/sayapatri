@@ -10,7 +10,7 @@ import type { Celebration } from '@/data/celebrations';
 import type { BookingRequest, Hold, Message, SavedMala, Thread } from '@/store/planner';
 
 export type VendorRow = Pick<Tables<'vendors'>, 'id' | 'slug' | 'name' | 'category' | 'area' | 'place' | 'kind' | 'capacity' | 'about' | 'film' | 'verified_in' | 'reply_minutes'> &
-  Partial<Pick<Tables<'vendors'>, 'country' | 'currency' | 'reach' | 'ships_abroad' | 'languages'>> & {
+  Partial<Pick<Tables<'vendors'>, 'country' | 'currency' | 'reach' | 'ships_abroad' | 'languages' | 'rating' | 'review_count'>> & {
   vendor_packages: Pick<Tables<'vendor_packages'>, 'id' | 'name' | 'price' | 'unit' | 'includes' | 'popular' | 'sort'>[];
   vendor_prices: Pick<Tables<'vendor_prices'>, 'label' | 'amount' | 'unit' | 'sort'>[];
   vendor_photos: Pick<Tables<'vendor_photos'>, 'storage_path' | 'sort'>[];
@@ -46,6 +46,8 @@ export function toVendor(row: VendorRow, photoUrl: (path: string) => string): Ve
     currency: row.currency && row.currency !== 'NPR' ? row.currency : undefined,
     shipsAbroad: row.ships_abroad || undefined,
     languages: row.languages?.length ? row.languages : undefined,
+    rating: row.review_count ? Number(row.rating) : undefined,
+    reviewCount: row.review_count || undefined,
   };
 }
 

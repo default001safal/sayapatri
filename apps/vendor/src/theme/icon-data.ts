@@ -103,6 +103,7 @@ export const ICONS = {
   "cat-reels": { vb: "0 0 24 24", body: "<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\" d=\"M3 6h13v12H3zM16 10l5-3v10l-5-3\"/>" },
   "ship": { vb: "0 0 24 24", body: "<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\" d=\"M3 7h11v9H3zM14 10h4l3 3v3h-7M7.5 18.5a1.5 1.5 0 1 1-3 0a1.5 1.5 0 0 1 3 0M18.5 18.5a1.5 1.5 0 1 1-3 0a1.5 1.5 0 0 1 3 0\"/>" },
   "grid-all": { vb: "0 0 24 24", body: "<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\" d=\"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z\"/>" },
+  "star": { vb: "0 0 24 24", body: "<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\" d=\"M12.00 2.90L14.53 9.42L21.51 9.81L16.09 14.23L17.88 20.99L12.00 17.20L6.12 20.99L7.91 14.23L2.49 9.81L9.47 9.42Z\"/>" },
 } as const;
 
 export type IconName = keyof typeof ICONS;

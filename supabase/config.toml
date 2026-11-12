@@ -39,3 +39,7 @@ verify_jwt = true
 [functions.notify]
 # Called by pg_cron with a shared secret, not by users, so no JWT.
 verify_jwt = false
+
+[functions.rates]
+# Refreshes fx_rates daily. Called by pg_cron with the same shared secret as notify.
+verify_jwt = false

@@ -51,3 +51,9 @@ export function joinList(items: string[]): string {
   if (items.length <= 1) return items.join('');
   return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
+
+/** An invite code as they type it: "k7qm29xd" → "K7QM-29XD". */
+export const formatInvite = (t: string) => {
+  const c = t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  return c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
+};

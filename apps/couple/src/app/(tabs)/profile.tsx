@@ -9,6 +9,7 @@ import { LaganCard } from '@/components/LaganCard';
 import { Icon } from '@/components/Icon';
 import { MalaMark } from '@/components/MalaMark';
 import { CitySheet, DetailsSheet } from '@/components/planSheets';
+import { canReview, ReviewSheet, Stars } from '@/components/reviews';
 import { TeamBeads } from '@/components/team';
 import { ListCard, ListRow, TabTitle } from '@/components/ui';
 import { getCategory, getVendor, type Vendor } from '@/data/vendors';
@@ -25,6 +26,7 @@ export default function ProfileScreen() {
   const initials = names.map((n) => n[0]?.toUpperCase()).join('');
   const budget = getBudget(p.budget);
   const [sheet, setSheet] = useState<null | 'details' | 'city'>(null);
+  const [reviewing, setReviewing] = useState<Vendor | null>(null);
   const team = Object.entries(p.booked)
     .map(([id, dateKey]) => ({ vendor: getVendor(id), dateKey }))
     .filter((x): x is { vendor: Vendor; dateKey: string } => !!x.vendor);
@@ -104,16 +106,29 @@ export default function ProfileScreen() {
               <TeamBeads needs={p.needs} booked={team.map((t) => t.vendor.category)} size={34} />
             </View>
             <ListCard style={styles.card}>
-              {team.map(({ vendor, dateKey }, i) => (
-                <ListRow
-                  key={vendor.id}
-                  first={i === 0}
-                  icon={getCategory(vendor.category).icon}
-                  label={vendor.name}
-                  sub={`Booked for ${say(dateKey)}`}
-                  onPress={() => router.push({ pathname: '/chat/[id]', params: { id: vendor.id } })}
-                />
-              ))}
+              {team.map(({ vendor, dateKey }, i) => {
+                const stars = p.reviewed[vendor.id];
+                const ask = canReview(dateKey, stars);
+                return (
+                  <ListRow
+                    key={vendor.id}
+                    first={i === 0}
+                    icon={getCategory(vendor.category).icon}
+                    label={vendor.name}
+                    sub={`Booked for ${say(dateKey)}`}
+                    right={
+                      ask ? (
+                        <AppText size={14} weight="bold" color={colors.sindoor}>
+                          Review
+                        </AppText>
+                      ) : stars ? (
+                        <Stars value={stars} size={11} />
+                      ) : undefined
+                    }
+                    onPress={() => (ask ? setReviewing(vendor) : router.push({ pathname: '/chat/[id]', params: { id: vendor.id } }))}
+                  />
+                );
+              })}
             </ListCard>
           </>
         ) : null}
@@ -133,6 +148,7 @@ export default function ProfileScreen() {
       </ScrollView>
       {sheet === 'details' ? <DetailsSheet onClose={() => setSheet(null)} onCity={() => setSheet('city')} /> : null}
       {sheet === 'city' ? <CitySheet onClose={() => setSheet(null)} /> : null}
+      {reviewing ? <ReviewSheet vendor={reviewing} onClose={() => setReviewing(null)} /> : null}
     </SafeAreaView>
   );
 }

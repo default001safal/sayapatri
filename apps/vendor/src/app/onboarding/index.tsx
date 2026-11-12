@@ -8,6 +8,7 @@ import { PrimaryButton, TextButton } from '@/components/buttons';
 import { useColumnWidth } from '@/components/decor';
 import { Mark } from '@/components/Mark';
 import { SayapatriBadge } from '@/components/ui';
+import { track } from '@/lib/track';
 import { colors } from '@/theme/tokens';
 
 const DHAKA = require('../../../assets/images/dhaka-tone.png');
@@ -66,8 +67,26 @@ export default function VendorWelcome() {
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 22 }]}>
-        <PrimaryButton label="List my business" onPress={() => router.push('/onboarding/business')} />
+        <PrimaryButton
+          label="List my business"
+          onPress={() => {
+            track('signup_started');
+            router.push('/onboarding/business');
+          }}
+        />
         <TextButton label="I already have an account" onPress={() => router.push({ pathname: '/onboarding/phone', params: { returning: '1' } })} />
+        <TextButton label="I have an invite code" size={14} color={colors.muted} onPress={() => router.push('/onboarding/claim')} />
+        <AppText size={12} lineHeight={17} color={colors.muted} align="center">
+          By continuing, you agree to our{' '}
+          <AppText size={12} color={colors.ink} style={styles.link} accessibilityRole="link" onPress={() => router.push({ pathname: '/onboarding/legal', params: { doc: 'terms' } })}>
+            Terms
+          </AppText>{' '}
+          and{' '}
+          <AppText size={12} color={colors.ink} style={styles.link} accessibilityRole="link" onPress={() => router.push({ pathname: '/onboarding/legal', params: { doc: 'privacy' } })}>
+            Privacy Policy
+          </AppText>
+          .
+        </AppText>
       </View>
     </SafeAreaView>
   );
@@ -87,4 +106,5 @@ const styles = StyleSheet.create({
   promises: { marginTop: 28, flexDirection: 'row', alignSelf: 'stretch', gap: 8 },
   promise: { flex: 1, alignItems: 'center', gap: 8 },
   footer: { paddingHorizontal: 20, paddingTop: 12, gap: 6 },
+  link: { textDecorationLine: 'underline' },
 });

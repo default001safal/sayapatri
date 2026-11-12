@@ -36,6 +36,10 @@ const real = toVendor(vendorRow({ slug: 'someone-new', vendor_photos: [{ storage
 ok('a new vendor gets the plain placeholder', typeof real.photo === 'object');
 ok('their uploads come cover first', real.photoUrls?.join() === 'https://cdn/uuid-1/a.jpg,https://cdn/uuid-1/b.jpg', real.photoUrls);
 ok('no packages: packages undefined, not empty', toVendor(vendorRow({ vendor_packages: [] }), url).packages === undefined);
+const rated = toVendor(vendorRow({ rating: 4.7, review_count: 3 }), url);
+ok('reviews: the average and how many', rated.rating === 4.7 && rated.reviewCount === 3, rated);
+const unrated = toVendor(vendorRow({ rating: null, review_count: 0 }), url);
+ok('no reviews yet: no rating shown', unrated.rating === undefined && unrated.reviewCount === undefined, unrated);
 
 console.log('\nConversations');
 const ME = 'me', VENDOR = 'them';

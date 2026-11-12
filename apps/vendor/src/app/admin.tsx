@@ -1,14 +1,15 @@
 import { Image } from 'expo-image';
-import { useCallback, useEffect, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Linking, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
-import { PrimaryButton, SecondaryButton, TextButton } from '@/components/buttons';
+import { Chip, PrimaryButton, SecondaryButton, TextButton } from '@/components/buttons';
 import { TextField } from '@/components/fields';
 import { Dialog } from '@/components/sheet';
-import { BackHeader, ListCard } from '@/components/ui';
-import { CATEGORIES } from '@/data/categories';
+import { BackHeader, ListCard, TikaChip } from '@/components/ui';
+import { AREAS, CATEGORIES, type CategoryId } from '@/data/categories';
+import { ALL_COUNTRIES, countryByCode } from '@/data/world';
 import * as api from '@/data/api';
 import { monthLabel, todayBs } from '@/lib/bs-calendar';
 import { useBusiness, type PastWedding } from '@/store/business';
@@ -21,7 +22,81 @@ type Decision = { item: api.ReviewItem; kind: 'needs_more' | 'rejected' };
  * this month's badge), ask for more (say what), or reject. Only admins get here; the database
  * refuses everyone else regardless.
  */
-export default function ReviewScreen() {
+export default function AdminScreen() {
+  const [tab, setTab] = useState<Tab>('queue');
+  const tabs = <Tabs tab={tab} onTab={setTab} />;
+  return tab === 'queue' ? <ReviewQueue tabs={tabs} /> : tab === 'invites' ? <Invites tabs={tabs} /> : <HelpQueue tabs={tabs} />;
+}
+
+type Tab = 'queue' | 'invites' | 'help';
+function Tabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hscroll} contentContainerStyle={[styles.hrow, styles.tabs]}>
+      <TikaChip label="Verification" on={tab === 'queue'} onPress={() => onTab('queue')} />
+      <TikaChip label="Invite vendors" on={tab === 'invites'} onPress={() => onTab('invites')} />
+      <TikaChip label="Help" on={tab === 'help'} onPress={() => onTab('help')} />
+    </ScrollView>
+  );
+}
+
+/** Messages and call-back requests from Help in both apps, oldest first, with the number to call. */
+function HelpQueue({ tabs }: { tabs: ReactNode }) {
+  const toast = useBusiness((s) => s.showToast);
+  const [items, setItems] = useState<api.HelpItem[] | null>(null);
+  const fetchItems = useCallback(
+    () =>
+      api.loadHelpQueue().catch((err: unknown) => {
+        toast({ text: err instanceof Error ? err.message : 'Couldn’t load messages.', icon: 'information-circle' });
+        return [];
+      }),
+    [toast],
+  );
+  const load = useCallback(() => fetchItems().then(setItems), [fetchItems]);
+  useEffect(() => {
+    fetchItems().then(setItems);
+  }, [fetchItems]);
+  const done = async (id: string) => {
+    try {
+      await api.helpDone(id);
+      await load();
+    } catch (err) {
+      toast({ text: err instanceof Error ? err.message : 'That didn’t save.', icon: 'information-circle' });
+    }
+  };
+  const KIND = { call: 'Call me back', chat: 'Message', note: 'Feedback' } as Record<string, string>;
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={styles.head}>
+        <BackHeader title="Help" ne="सहयोग" sub={items ? `${items.length} waiting` : 'Loading…'} right={<TextButton label="Refresh" onPress={load} size={14} />} />
+        {tabs}
+      </View>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {items?.length === 0 ? (
+          <AppText size={15} color={colors.muted} align="center" style={styles.empty}>
+            Nothing waiting. Messages from Help in both apps show up here.
+          </AppText>
+        ) : null}
+        {items?.map((i) => (
+          <ListCard key={i.id}>
+            <View style={styles.invite}>
+              <AppText size={13} weight="bold" color={i.kind === 'call' ? colors.sindoor : colors.muted}>
+                {`${KIND[i.kind ?? 'note'] ?? i.kind} · ${i.app === 'vendor' ? 'Vendor' : 'Couple'} · ${new Date(i.at!).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`}
+              </AppText>
+              <AppText size={16} weight="bold">{i.name || 'No name yet'}</AppText>
+              {i.body ? <AppText size={14.5} lineHeight={21}>{i.body}</AppText> : null}
+              <View style={styles.inviteActions}>
+                {i.phone ? <TextButton label={`Call ${i.phone}`} size={14} color={colors.sindoor} onPress={() => Linking.openURL(`tel:${i.phone}`)} /> : null}
+                <TextButton label="Done" size={14} color={colors.muted} onPress={() => done(i.id!)} />
+              </View>
+            </View>
+          </ListCard>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function ReviewQueue({ tabs }: { tabs: ReactNode }) {
   const toast = useBusiness((s) => s.showToast);
   const [items, setItems] = useState<api.ReviewItem[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -60,6 +135,7 @@ export default function ReviewScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.head}>
         <BackHeader title="Review vendors" ne="जाँच" sub={items ? `${items.length} waiting` : 'Loading…'} right={<TextButton label="Refresh" onPress={load} size={14} />} />
+        {tabs}
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {items?.length === 0 ? (
@@ -76,7 +152,7 @@ export default function ReviewScreen() {
               <View style={styles.pad}>
                 <AppText size={17} weight="bold">{item.vendor_name}</AppText>
                 <AppText size={13.5} color={colors.muted}>
-                  {`${cat} · ${item.area}${item.owner_phone ? ` · ${item.owner_phone}` : ''}`}
+                  {`${cat} · ${item.area}${item.country && item.country !== 'NP' ? `, ${countryByCode(item.country).name}` : ''}${item.owner_phone ? ` · ${item.owner_phone}` : ''}`}
                 </AppText>
                 {item.status === 'needs_more' ? (
                   <AppText size={13} color={colors.sindoor} style={styles.gap}>{`Waiting on them: ${item.reviewer_note ?? ''}`}</AppText>
@@ -138,6 +214,147 @@ export default function ReviewScreen() {
   );
 }
 
+/** What we send a vendor: what Sayapatri is, and how to claim their listing. */
+const inviteMessage = (name: string, code: string) =>
+  `Namaste! We’ve added ${name} to Sayapatri, the app where couples find wedding vendors and ask for their lagan dates. ` +
+  `To make the listing yours: install “Sayapatri for vendors”, tap “I have an invite code”, and enter ${code}. ` +
+  `Then add your photos and prices, and we’ll verify you.`;
+
+const share = (name: string, code: string) => Share.share({ message: inviteMessage(name, code) }).catch(() => undefined);
+
+/**
+ * Adding the first vendors by hand: a listing for a business that isn't on the app yet, hidden
+ * until its owner claims it with the code and passes review. Codes last 60 days; a new one
+ * replaces the old.
+ */
+function Invites({ tabs }: { tabs: ReactNode }) {
+  const toast = useBusiness((s) => s.showToast);
+  const [open, setOpen] = useState<api.OpenInvite[] | null>(null);
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState<CategoryId>('venue');
+  const [country, setCountry] = useState('NP');
+  const [area, setArea] = useState('Kathmandu');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [made, setMade] = useState<{ name: string; code: string } | null>(null);
+  const areas = country === 'NP' ? AREAS : countryByCode(country).metros;
+
+  const load = useCallback(
+    () =>
+      api.openInvites().then(setOpen, (err: unknown) => {
+        toast({ text: err instanceof Error ? err.message : 'Couldn’t load invites.', icon: 'information-circle' });
+        setOpen([]);
+      }),
+    [toast],
+  );
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const add = async () => {
+    setBusy(true);
+    try {
+      const { code } = await api.addListing({ name: name.trim(), category, area, country, note: note.trim() });
+      setMade({ name: name.trim(), code });
+      setName('');
+      setNote('');
+      await load();
+    } catch (err) {
+      toast({ text: err instanceof Error ? err.message : 'That didn’t save. Try again.', icon: 'information-circle' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const resend = async (i: api.OpenInvite) => {
+    try {
+      const code = await api.resendInvite(i.vendor_id!, i.note ?? undefined);
+      setMade({ name: i.vendor_name ?? '', code });
+      await load();
+    } catch (err) {
+      toast({ text: err instanceof Error ? err.message : 'That didn’t work. Try again.', icon: 'information-circle' });
+    }
+  };
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={styles.head}>
+        <BackHeader title="Invite vendors" ne="निम्तो" sub={open ? `${open.length} codes not used yet` : 'Loading…'} />
+        {tabs}
+      </View>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ListCard>
+          <View style={styles.pad}>
+            <AppText size={17} weight="bold">Add a business</AppText>
+            <AppText size={13.5} lineHeight={19} color={colors.muted}>
+              It stays hidden. Send the owner the code; they claim it, add photos and prices, and it comes to the queue like any other.
+            </AppText>
+            <TextField label="Business name" value={name} onChangeText={setName} placeholder="e.g. Himalayan Lens Studio" style={styles.gap} />
+            <AppText size={14} weight="semibold" style={styles.label}>What they do</AppText>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hscroll} contentContainerStyle={styles.hrow}>
+              {CATEGORIES.map((c) => (
+                <Chip key={c.id} label={c.label} selected={category === c.id} height={36} size={13.5} onPress={() => setCategory(c.id)} />
+              ))}
+            </ScrollView>
+            <AppText size={14} weight="semibold" style={styles.label}>Country</AppText>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hscroll} contentContainerStyle={styles.hrow}>
+              {ALL_COUNTRIES.map((c) => (
+                <Chip
+                  key={c.code}
+                  label={c.name}
+                  selected={country === c.code}
+                  height={36}
+                  size={13.5}
+                  onPress={() => {
+                    setCountry(c.code);
+                    setArea(c.code === 'NP' ? 'Kathmandu' : c.metros[0] ?? '');
+                  }}
+                />
+              ))}
+            </ScrollView>
+            <AppText size={14} weight="semibold" style={styles.label}>{country === 'NP' ? 'City' : 'Metro'}</AppText>
+            <View style={styles.chips}>
+              {areas.map((a) => (
+                <Chip key={a} label={a} selected={area === a} height={36} size={13.5} onPress={() => setArea(a)} />
+              ))}
+            </View>
+            <TextField label="Note for us (optional)" value={note} onChangeText={setNote} placeholder="Who it’s for, how you’ll send it" style={styles.gap} />
+            <View style={styles.actions}>
+              <PrimaryButton label={busy ? 'Adding…' : 'Add and get a code'} disabled={!name.trim() || !area || busy} onPress={add} />
+            </View>
+          </View>
+        </ListCard>
+
+        {open?.map((i) => (
+          <ListCard key={i.code}>
+            <View style={styles.invite}>
+              <AppText size={16} weight="bold">{i.vendor_name}</AppText>
+              <AppText size={13} color={colors.muted}>
+                {`${CATEGORIES.find((c) => c.id === i.category)?.label ?? i.category} · ${i.area}${i.country && i.country !== 'NP' ? `, ${i.country}` : ''}${i.note ? ` · ${i.note}` : ''}`}
+              </AppText>
+              <AppText size={18} weight="bold" style={{ letterSpacing: 2 }}>{i.code}</AppText>
+              <AppText size={12.5} color={colors.muted}>{`Works until ${new Date(i.expires_at!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`}</AppText>
+              <View style={styles.inviteActions}>
+                <TextButton label="Send" size={14} color={colors.sindoor} onPress={() => share(i.vendor_name ?? '', i.code!)} />
+                <TextButton label="New code" size={14} color={colors.muted} onPress={() => resend(i)} />
+              </View>
+            </View>
+          </ListCard>
+        ))}
+      </ScrollView>
+
+      <Dialog visible={made !== null} onClose={() => setMade(null)} title={`${made?.name ?? ''} is added`} body="Send them this code. It works once, for 60 days.">
+        <View style={styles.code}>
+          <AppText size={28} weight="bold" style={{ letterSpacing: 4 }} accessibilityLabel={`Invite code ${made?.code ?? ''}`}>
+            {made?.code ?? ''}
+          </AppText>
+        </View>
+        <PrimaryButton label="Send the invite" onPress={() => made && share(made.name, made.code)} />
+        <SecondaryButton label="Done" onPress={() => setMade(null)} />
+      </Dialog>
+    </SafeAreaView>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   head: { paddingHorizontal: layout.gutter },
@@ -149,4 +366,12 @@ const styles = StyleSheet.create({
   photos: { marginVertical: 10 },
   photo: { width: 84, height: 84, borderRadius: radius.md, marginRight: 6, backgroundColor: colors.lokta },
   actions: { marginTop: 16, gap: 8 },
+  tabs: { flexDirection: 'row', gap: 8, paddingBottom: 12 },
+  label: { marginTop: 14, marginBottom: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  hscroll: { marginHorizontal: -layout.gutter },
+  hrow: { paddingHorizontal: layout.gutter, gap: 6 },
+  code: { marginTop: 6, paddingVertical: 14, borderRadius: radius.md, backgroundColor: colors.lokta, alignItems: 'center' },
+  invite: { padding: 16, gap: 4 },
+  inviteActions: { flexDirection: 'row', gap: 18, marginTop: 6 },
 });

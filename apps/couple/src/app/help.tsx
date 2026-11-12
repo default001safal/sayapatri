@@ -8,6 +8,8 @@ import { Icon, type IconName } from '@/components/Icon';
 import { LoktaPaper } from '@/components/LaganCard';
 import { Sheet } from '@/components/sheet';
 import { BackHeader } from '@/components/ui';
+import * as api from '@/data/api';
+import { DEMO } from '@/lib/mode';
 import { usePlanner } from '@/store/planner';
 import { colors, fonts, layout, radius } from '@/theme/tokens';
 
@@ -26,11 +28,26 @@ export default function HelpScreen() {
   const [feedback, setFeedback] = useState(false);
   const [note, setNote] = useState('');
 
-  const contact = (how: 'chat' | 'call') =>
-    showToast({
-      text: how === 'chat' ? 'Our team will message you in Inbox within the hour.' : 'We’ll call you back within the hour, 9 to 6 Nepal time.',
-      icon: how === 'chat' ? 'bubble-chat' : 'call-02',
-    });
+  const [kind, setKind] = useState<'note' | 'chat'>('note');
+  const [sending, setSending] = useState(false);
+
+  /** Into the team's queue (feedback_inbox), with the number to reach you on. */
+  const send = async (how: 'note' | 'chat' | 'call', body?: string) => {
+    setSending(true);
+    try {
+      if (!DEMO) await api.sendFeedback(how, body);
+      showToast({
+        text: how === 'call' ? 'Got it. Someone from our team will call you, 9 to 6 Nepal time.' : how === 'chat' ? 'Sent. Someone from our team will get back to you on your number.' : 'Thank you. We read every note.',
+        icon: how === 'call' ? 'call-02' : how === 'chat' ? 'bubble-chat' : 'favourite',
+      });
+      return true;
+    } catch (err) {
+      showToast({ text: err instanceof Error ? err.message : 'That didn’t send. Try again.', icon: 'information-circle' });
+      return false;
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -50,8 +67,15 @@ export default function HelpScreen() {
             .
           </AppText>
           <View style={styles.talkBtns}>
-            <ContactButton icon="bubble-chat" label="Chat" onPress={() => contact('chat')} />
-            <ContactButton icon="call-02" label="Call" onPress={() => contact('call')} />
+            <ContactButton
+              icon="bubble-chat"
+              label="Write to us"
+              onPress={() => {
+                setKind('chat');
+                setFeedback(true);
+              }}
+            />
+            <ContactButton icon="call-02" label="Call me back" onPress={() => !sending && send('call')} />
           </View>
         </LoktaPaper>
 
@@ -79,7 +103,13 @@ export default function HelpScreen() {
           })}
         </View>
 
-        <Pressable accessibilityRole="button" onPress={() => setFeedback(true)} style={({ pressed }) => [styles.feedback, pressed && { opacity: 0.6 }]}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            setKind('note');
+            setFeedback(true);
+          }}
+          style={({ pressed }) => [styles.feedback, pressed && { opacity: 0.6 }]}>
           <Icon name="sparkles" size={17} color={colors.marigoldDeep} strokeWidth={1.8} />
           <AppText size={15} weight="semibold">
             Send us feedback
@@ -91,22 +121,22 @@ export default function HelpScreen() {
         <Sheet
           visible
           onClose={() => setFeedback(false)}
-          ne="तपाईंको सुझाव"
-          title="Send us feedback"
-          sub="What’s working, what isn’t, what you wish we had"
+          ne={kind === 'chat' ? 'हामीलाई लेख्नुहोस्' : 'तपाईंको सुझाव'}
+          title={kind === 'chat' ? 'Write to us' : 'Send us feedback'}
+          sub={kind === 'chat' ? 'A person reads it and gets back to you on your number' : 'What’s working, what isn’t, what you wish we had'}
           footer={
             <PrimaryButton
-              label="Send"
-              disabled={!note.trim()}
-              onPress={() => {
+              label={sending ? 'Sending…' : 'Send'}
+              disabled={!note.trim() || sending}
+              onPress={async () => {
+                if (!(await send(kind, note.trim()))) return;
                 setFeedback(false);
                 setNote('');
-                showToast({ text: 'Thank you. We read every note.', icon: 'favourite' });
               }}
               style={styles.flex}
             />
           }>
-          <TextInput value={note} onChangeText={setNote} multiline autoFocus placeholder="Write to the Sayapatri team…" placeholderTextColor={colors.placeholder} accessibilityLabel="Feedback" style={styles.input} />
+          <TextInput value={note} onChangeText={(t) => setNote(t.slice(0, 2000))} multiline autoFocus placeholder="Write to the Sayapatri team…" placeholderTextColor={colors.placeholder} accessibilityLabel={kind === 'chat' ? 'Your message' : 'Feedback'} style={styles.input} />
         </Sheet>
       ) : null}
     </SafeAreaView>

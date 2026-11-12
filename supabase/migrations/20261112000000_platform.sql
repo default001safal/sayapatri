@@ -317,6 +317,8 @@ revoke execute on function public.remind_expiring_holds(), public.expire_holds(u
 -- D4 · the admin side of verification
 -- ============================================================================================
 
+-- A later migration adds a column to what this returns; dropping first keeps this re-runnable.
+drop function if exists public.review_queue();
 create or replace function public.review_queue()
 returns table (
   vendor_id uuid, vendor_name text, category public.category, area text, owner_phone text,

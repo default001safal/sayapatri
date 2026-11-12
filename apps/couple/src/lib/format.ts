@@ -16,7 +16,7 @@ export function groupLakh(amount: number): string {
   return `${groups.join(',')},${lastThree}`;
 }
 
-export const formatNpr = (amount: number) => `Rs ${groupLakh(amount)}`;
+export const formatNpr = (amount: number) => `Rs\u00A0${groupLakh(amount)}`;
 
 /** Any amount in its currency: "Rs 5,40,000", "$1,200". */
 export const formatMoney = (amount: number, currency = 'NPR') => money(amount, currency);

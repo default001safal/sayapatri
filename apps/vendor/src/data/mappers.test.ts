@@ -44,10 +44,10 @@ ok('no celebration: the wedding city', toRequest(row(), [], ME).celebration === 
 console.log('prices and days');
 const cards = { id: 'c', name: 'Lokta cards', price: 180, unit: 'piece' as const, includes: [] };
 ok('cards: one per family', packageTotal(cards, 300) === 18000, packageTotal(cards, 300));
-ok('per piece on the card', fromLabel([cards], []) === 'From Rs 180 / piece', fromLabel([cards], []));
+ok('per piece on the card', fromLabel([cards], []) === 'From Rs\u00A0180 / piece', fromLabel([cards], []));
 ok('per family note, in dollars', timesNote('piece', 4, 300, 'USD') === '$4 × 100 families', timesNote('piece', 4, 300, 'USD'));
 ok('a rupee budget read in dollars', budgetIn('Rs 20–35 lakh', 'USD') === 'Rs 20–35 lakh, about $13,000–$23,000', budgetIn('Rs 20–35 lakh', 'USD'));
-ok('short, for the request card', budgetIn('Rs 20–35 lakh', 'USD', true) === '≈ $13,000–$23,000', budgetIn('Rs 20–35 lakh', 'USD', true));
+ok('short, for the request card', budgetIn('Rs 20–35 lakh', 'USD', true) === '≈\u00A0$13,000–$23,000', budgetIn('Rs 20–35 lakh', 'USD', true));
 ok('a rupee budget at home stays', budgetIn('Rs 20–35 lakh', 'NPR') === 'Rs 20–35 lakh');
 ok('a vendor abroad says Jan 9', sayDay('2083-09-25', usesAD('US')) === 'Jan 9', sayDay('2083-09-25', usesAD('US')));
 ok('at home, Poush 25', sayDay('2083-09-25', usesAD('NP')) === 'Poush 25', sayDay('2083-09-25', usesAD('NP')));

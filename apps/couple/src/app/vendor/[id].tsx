@@ -37,6 +37,10 @@ export default function VendorScreen() {
 const STATUS: Record<Availability, string> = { free: 'Free', booked: 'Booked', pending: 'Ask' };
 /** The line beside a package estimate. */
 const x0 = (v: Vendor, guests: number) => (v.category === 'venue' || v.category === 'catering' ? `For your ${guests} guests` : 'For your wedding');
+/** The page height of the photo, before the safe area. */
+const PHOTO = 280;
+/** "Request Classic · Falgun 16", or just the date when the package name would wrap the button. */
+const requestLabel = (pkg: string | undefined, day: string) => (pkg && `${pkg} · ${day}`.length <= 22 ? `Request ${pkg} · ${day}` : `Request ${day}`);
 const openChat = (id: string) => router.push({ pathname: '/chat/[id]', params: { id } });
 
 /** Photo, then a rounded sheet: who they are, prices upfront, your lagan dates on lokta, and the request. */
@@ -50,6 +54,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
   const day = (k: DateKey) => (place.usesLagan ? dateLabel(k) : adChipLabel(k));
   const abroadVendor = (vendor.country ?? 'NP') !== 'NP';
   const [requesting, setRequesting] = useState(false);
+  const [pastPhoto, setPastPhoto] = useState(false);
   const [pkgId, setPkgId] = useState(defaultPackage(vendor, place.celebration?.kind)?.id);
   const reviews = useVendorReviews(vendor);
   useEffect(() => track('vendor_viewed', { category: vendor.category }), [vendor.id, vendor.category]);
@@ -72,9 +77,13 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={32}
+        onScroll={(e) => setPastPhoto(e.nativeEvent.contentOffset.y > PHOTO + insets.top - 72)}>
         <Pressable accessibilityRole="button" accessibilityLabel="Open photos" onPress={() => router.push({ pathname: '/gallery/[id]', params: { id: vendor.id } })}>
-          <VendorPhoto vendor={vendor} height={280 + insets.top} rounded={0} />
+          <VendorPhoto vendor={vendor} height={PHOTO + insets.top} rounded={0} />
           {vendor.film ? <FilmBadge length={vendor.film} style={styles.film} /> : null}
           {galleryFor(vendor).length > 1 ? (
             <View style={styles.photos}>
@@ -164,7 +173,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
                   {x0(vendor, guests)}
                 </AppText>
                 <AppText size={15} weight="bold" style={styles.estimateValue}>
-                  {`≈ ${priceForCouple(estimate.amount, vendor, place.homeCurrency)}`}
+                  {`≈\u00A0${priceForCouple(estimate.amount, vendor, place.homeCurrency)}`}
                 </AppText>
               </View>
             </>
@@ -185,7 +194,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
                 {vendor.category === 'venue' || vendor.category === 'catering' ? `For your ${guests} guests` : `For you · ${estimate.detail}`}
               </AppText>
               <AppText size={15} weight="bold" style={styles.estimateValue}>
-                {`≈ ${priceForCouple(estimate.amount, vendor, place.homeCurrency)}`}
+                {`≈\u00A0${priceForCouple(estimate.amount, vendor, place.homeCurrency)}`}
               </AppText>
             </View>
           </View>
@@ -237,6 +246,14 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
         </View>
       </ScrollView>
 
+      {pastPhoto ? (
+        // Past the photo, the buttons get a bar of their own so the text doesn't run under them.
+        <View style={[styles.solidBar, { height: insets.top + 64, paddingTop: insets.top }]} pointerEvents="none">
+          <AppText size={16} weight="bold" numberOfLines={1} style={styles.solidName}>
+            {vendor.name}
+          </AppText>
+        </View>
+      ) : null}
       <View style={[styles.topBar, { top: insets.top + 8 }]} pointerEvents="box-none">
         <IconButton icon="arrow-left-01" label="Back" background={colors.white} onPress={() => goBack()} />
         <View style={styles.topRight}>
@@ -250,9 +267,9 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
         {bookedOn ? (
           <PrimaryButton label={`Booked for ${day(bookedOn)}`} onPress={() => openChat(vendor.id)} style={[styles.flex, styles.green]} />
         ) : thread ? (
-          <PrimaryButton label={`Requested ${day(thread.dateKey)} · open chat`} onPress={() => openChat(vendor.id)} style={styles.flex} />
+          <PrimaryButton label={`Open chat · ${day(thread.dateKey)}`} accessibilityLabel={`Requested ${day(thread.dateKey)}. Open the chat`} onPress={() => openChat(vendor.id)} style={styles.flex} />
         ) : firstFree ? (
-          <PrimaryButton label={`Request ${getPackage(vendor, pkgId) ? `${getPackage(vendor, pkgId)!.name} · ` : ''}${day(firstFree)}`} onPress={() => setRequesting(true)} style={styles.flex} />
+          <PrimaryButton label={requestLabel(getPackage(vendor, pkgId)?.name, day(firstFree))} onPress={() => setRequesting(true)} style={styles.flex} />
         ) : (
           <PrimaryButton label="Ask Mala for someone free" onPress={() => goToTab('/mala')} style={styles.flex} />
         )}
@@ -410,6 +427,9 @@ const styles = StyleSheet.create({
   status: { height: 26, paddingHorizontal: 10, borderRadius: 13, flexDirection: 'row', alignItems: 'center', gap: 4 },
   addDates: { minHeight: 52, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.lokta, flexDirection: 'row', alignItems: 'center' },
   about: { color: colors.ink },
+  // Clear of the back button on the left and share and heart on the right.
+  solidBar: { position: 'absolute', top: 0, left: 0, right: 0, paddingLeft: 70, paddingRight: 120, backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.line, justifyContent: 'center' },
+  solidName: { textAlign: 'left' },
   topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bottomBar: {

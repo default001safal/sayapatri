@@ -95,7 +95,7 @@ ok('Lalitpur works a Kathmandu wedding', serves({ area: 'Lalitpur', category: 'v
 ok('Pokhara does not', !serves({ area: 'Pokhara', category: 'venue' }, 'NP', 'Kathmandu'));
 ok('video invites work anywhere', serves({ area: 'Kathmandu', category: 'video_invites' }, 'GB', 'London'));
 ok('cards that ship can be posted abroad', ships({ shipsAbroad: true, category: 'cards' }) && !ships({ shipsAbroad: true, category: 'venue' }));
-ok('dollars and rupees format their own way', money(1200, 'USD') === '$1,200' && money(540000) === 'Rs 5,40,000', [money(1200, 'USD'), money(540000)]);
+ok('dollars and rupees format their own way', money(1200, 'USD') === '$1,200' && money(540000) === 'Rs\u00A05,40,000', [money(1200, 'USD'), money(540000)]);
 ok('converting goes through rupees', Math.round(convert(1, 'USD', 'NPR')) === 150 && Math.round(convert(190, 'NPR', 'GBP')) === 1);
 const both = celebrationsFor('both', 'Kathmandu', 'US', 'Dallas–Fort Worth');
 ok('"both" is an engagement abroad and the wedding at home', both.map((c) => `${c.kind}@${c.country}`).join() === 'engagement@US,wedding@NP', both);

@@ -54,7 +54,7 @@ export const FX: Record<string, number> = {
 };
 
 const SYMBOL: Record<string, string> = {
-  NPR: 'Rs ', USD: '$', GBP: '£', EUR: '€', AUD: 'A$', CAD: 'C$', JPY: '¥', KRW: '₩', INR: '₹', QAR: 'QAR ', AED: 'AED ',
+  NPR: 'Rs\u00A0', USD: '$', GBP: '£', EUR: '€', AUD: 'A$', CAD: 'C$', JPY: '¥', KRW: '₩', INR: '₹', QAR: 'QAR\u00A0', AED: 'AED\u00A0',
 };
 
 /** Indian grouping for rupees (5,40,000), thousands elsewhere (1,200). */
@@ -66,8 +66,9 @@ export function groupAmount(n: number, currency = 'NPR'): string {
 }
 
 /** "Rs 5,40,000", "$1,200", "£950". */
-export const money = (n: number, currency = 'NPR') => `${SYMBOL[currency] ?? `${currency} `}${groupAmount(n, currency)}`;
-export const currencySymbol = (currency = 'NPR') => (SYMBOL[currency] ?? `${currency} `).trim();
+// A non-breaking space, so “Rs” never ends one line with the number on the next.
+export const money = (n: number, currency = 'NPR') => `${SYMBOL[currency] ?? `${currency}\u00A0`}${groupAmount(n, currency)}`;
+export const currencySymbol = (currency = 'NPR') => (SYMBOL[currency] ?? currency).trim();
 
 export function convert(n: number, from = 'NPR', to = 'NPR', rates: Record<string, number> = FX): number {
   if (from === to) return n;

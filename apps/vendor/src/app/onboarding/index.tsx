@@ -74,8 +74,11 @@ export default function VendorWelcome() {
             router.push('/onboarding/business');
           }}
         />
-        <TextButton label="I already have an account" onPress={() => router.push({ pathname: '/onboarding/phone', params: { returning: '1' } })} />
-        <TextButton label="I have an invite code" size={14} color={colors.muted} onPress={() => router.push('/onboarding/claim')} />
+        <View style={styles.links}>
+          <TextButton label="I have an account" size={14.5} onPress={() => router.push({ pathname: '/onboarding/phone', params: { returning: '1' } })} />
+          <View style={styles.dot} />
+          <TextButton label="I have an invite code" size={14.5} onPress={() => router.push('/onboarding/claim')} />
+        </View>
         <AppText size={12} lineHeight={17} color={colors.muted} align="center">
           By continuing, you agree to our{' '}
           <AppText size={12} color={colors.ink} style={styles.link} accessibilityRole="link" onPress={() => router.push({ pathname: '/onboarding/legal', params: { doc: 'terms' } })}>
@@ -95,7 +98,7 @@ export default function VendorWelcome() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.lokta },
   dhaka: { position: 'absolute', top: 0, left: 0 },
-  content: { paddingTop: 96, paddingHorizontal: 26, paddingBottom: 24, alignItems: 'center' },
+  content: { paddingTop: 80, paddingHorizontal: 26, paddingBottom: 24, alignItems: 'center' },
   namasteRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dash: { width: 12, height: 1, backgroundColor: '#D7C8B2', marginTop: -3 },
   mark: { marginTop: 16 },
@@ -107,4 +110,6 @@ const styles = StyleSheet.create({
   promise: { flex: 1, alignItems: 'center', gap: 8 },
   footer: { paddingHorizontal: 20, paddingTop: 12, gap: 6 },
   link: { textDecorationLine: 'underline' },
+  links: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', columnGap: 10 },
+  dot: { width: 3, height: 3, borderRadius: 1.5, backgroundColor: colors.lineStrong },
 });

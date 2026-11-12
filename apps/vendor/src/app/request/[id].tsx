@@ -134,7 +134,7 @@ function Request({ r }: { r: CoupleRequest }) {
                   <AppText size={13.5} weight="bold" color={colors.paperInk}>
                     {`${asked.name} package`}
                   </AppText>
-                  {` · ${money(asked.price, b.currency)}${perUnit(asked.unit)} · ≈ ${money(packageTotal(asked, r.guests), b.currency)}`}
+                  {` · ${money(asked.price, b.currency)}${perUnit(asked.unit)} · ≈\u00A0${money(packageTotal(asked, r.guests), b.currency)}`}
                 </AppText>
               </View>
             ) : null}

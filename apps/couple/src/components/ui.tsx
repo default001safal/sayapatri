@@ -49,7 +49,7 @@ export function BackHeader({ title, ne, sub, right, onBack }: { title: string; n
       <IconButton icon="arrow-left-01" label="Back" onPress={onBack ?? (() => goBack())} style={styles.back} />
       <View style={styles.flex}>
         {ne ? <NeEyebrow>{ne}</NeEyebrow> : null}
-        <AppText font="display" size={21} lineHeight={26} numberOfLines={1} accessibilityRole="header">
+        <AppText font="display" size={21} lineHeight={26} numberOfLines={2} accessibilityRole="header">
           {title}
         </AppText>
         {sub ? (
@@ -124,12 +124,16 @@ export function ListCard({ children, style }: { children: ReactNode; style?: Sty
   return <View style={[styles.listCard, style]}>{children}</View>;
 }
 
+/** Values longer than this go under the label, so neither gets squeezed on a narrow phone. */
+const SIDE_VALUE_MAX = 16;
+
 /** A row with a lokta icon well, a label, an optional value and chevron. */
 export function ListRow({ icon, iconNode, label, sub, value, right, onPress, first }: { icon?: IconName; iconNode?: ReactNode; label: string; sub?: string; value?: string; right?: ReactNode; onPress?: () => void; first?: boolean }) {
+  const below = Boolean(value && value.length > SIDE_VALUE_MAX);
   const body = (
     <>
       <View style={styles.rowWell}>{iconNode ?? (icon ? <Icon name={icon} size={18} color={colors.sindoor} strokeWidth={1.7} /> : null)}</View>
-      <View style={styles.flex}>
+      <View style={styles.rowText}>
         <AppText size={15} weight="semibold">
           {label}
         </AppText>
@@ -138,8 +142,13 @@ export function ListRow({ icon, iconNode, label, sub, value, right, onPress, fir
             {sub}
           </AppText>
         ) : null}
+        {below ? (
+          <AppText size={13} color={colors.muted} numberOfLines={1}>
+            {value}
+          </AppText>
+        ) : null}
       </View>
-      {value ? (
+      {value && !below ? (
         <AppText size={14} color={colors.muted} numberOfLines={1} style={styles.rowValue}>
           {value}
         </AppText>
@@ -199,8 +208,8 @@ const styles = StyleSheet.create({
   listCard: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, backgroundColor: colors.white, overflow: 'hidden' },
   row: { minHeight: 54, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowRule: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
-  // A long value gives way to the label, never the other way round.
-  rowValue: { flexShrink: 1, maxWidth: '40%', textAlign: 'right' },
+  rowText: { flex: 1, minWidth: 0 },
+  rowValue: { flexShrink: 0, maxWidth: 150, textAlign: 'right' },
   rowWell: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
   badgeIcon: { zIndex: 1 },
   bottomBar: { paddingHorizontal: layout.gutter, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white, flexDirection: 'row', gap: 10 },

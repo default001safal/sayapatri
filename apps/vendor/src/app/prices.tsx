@@ -114,7 +114,7 @@ export default function PricesScreen() {
           {example ? (
             <View style={[styles.seeRow, styles.rule]}>
               <AppText size={14} color={colors.muted}>{`${example.name}, ${guests} guests`}</AppText>
-              <AppText size={14} weight="bold">{`≈ ${money(packageTotal(example, guests), b.currency)}`}</AppText>
+              <AppText size={14} weight="bold">{`≈\u00A0${money(packageTotal(example, guests), b.currency)}`}</AppText>
             </View>
           ) : null}
         </View>

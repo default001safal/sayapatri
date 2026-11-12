@@ -16,7 +16,7 @@ export function groupLakh(amount: number): string {
   return `${groups.join(',')},${lastThree}`;
 }
 
-export const formatNpr = (amount: number) => `Rs ${groupLakh(amount)}`;
+export const formatNpr = (amount: number) => `Rs\u00A0${groupLakh(amount)}`;
 
 /** "From Rs 1,800 / plate" */
 export function fromPrice(price: Price): string {

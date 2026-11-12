@@ -41,7 +41,7 @@ export default function PhoneScreen() {
       step={7}
       eyebrow="योजना बचाऊँ"
       title="Save your plan"
-      lead="We’ll text you a code to sign in. Vendors only see your number after you send them a request."
+      lead="We’ll text you a code to sign in. Vendors never see your number unless you give it to them."
       cta={sending ? 'Sending…' : 'Send code'}
       ctaDisabled={digits.length < 7 || sending}
       onNext={next}>
@@ -73,7 +73,7 @@ export default function PhoneScreen() {
         <AppText size={14} color={colors.sindoor} accessibilityLiveRegion="polite" style={styles.hint}>
           {error}
         </AppText>
-      ) : (
+      ) : d.id === 'NP' ? null : (
         <AppText size={13} color={colors.muted} style={styles.hint}>
           Planning with a Nepal number? Choose +977.
         </AppText>

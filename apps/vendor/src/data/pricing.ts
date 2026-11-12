@@ -41,7 +41,7 @@ export function budgetIn(budget: string, currency: string, short = false): strin
   const lakh = (x: string) => roughly(convert(parseFloat(x) * 100000, 'NPR', currency), currency).replace('about ', '');
   const range = m[2] ? `${lakh(m[1])}–${lakh(m[2])}` : lakh(m[1]);
   // Short, where space is tight: just their money ("≈ $13,000–$23,000").
-  return short ? `≈ ${/under/i.test(budget) ? 'under ' : ''}${range}` : `${budget}, about ${range}`;
+  return short ? `≈\u00A0${/under/i.test(budget) ? 'under ' : ''}${range}` : `${budget}, about ${range}`;
 }
 
 /** The top of a couple's budget, in rupees: "Rs 20–35 lakh" → 35,00,000. */

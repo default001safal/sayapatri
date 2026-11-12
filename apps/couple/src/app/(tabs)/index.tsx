@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, NeWord } from '@/components/AppText';
+import { useColumnWidth } from '@/components/decor';
 import { SearchBox } from '@/components/fields';
 import { Icon } from '@/components/Icon';
 import { LaganCard } from '@/components/LaganCard';
@@ -23,6 +24,8 @@ import { colors, fonts, layout } from '@/theme/tokens';
 
 export default function HomeScreen() {
   const planner = usePlanner();
+  // Most phones in Nepal are 360 wide: the headline steps down a size there.
+  const narrow = useColumnWidth() < 380;
   const { shortlist, celebrations, setActiveCelebration } = planner;
   const place = usePlace();
   const city = place.city;
@@ -97,8 +100,8 @@ export default function HomeScreen() {
           </AppText>
           <AppText
             font="display"
-            size={28}
-            lineHeight={34}
+            size={narrow ? 24 : 28}
+            lineHeight={narrow ? 30 : 34}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}

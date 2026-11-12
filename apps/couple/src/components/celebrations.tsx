@@ -339,10 +339,16 @@ function Badge({ text, tone }: { text: string; tone: 'plain' | 'good' | 'warn' }
 }
 
 /** The Nepal city grid for the wedding at home (onboarding and settings). */
-export function HomeCityGrid({ value, onPick }: { value: string; onPick: (city: string) => void }) {
+/**
+ * The eight cities most weddings are in, and a last tile for anywhere else (the other cities, in a
+ * sheet). A city picked from the sheet shows on that tile, so the choice is always on screen.
+ */
+export function HomeCityGrid({ value, onPick, onMore }: { value: string; onPick: (city: string) => void; onMore?: () => void }) {
+  const top = CITIES.slice(0, 8);
+  const elsewhere = value && !top.some(([en]) => en === value) ? CITIES.find(([en]) => en === value) : undefined;
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="Cities" style={styles.cityGrid}>
-      {CITIES.slice(0, 8).map(([en, ne]) => {
+      {top.map(([en, ne]) => {
         const on = value === en;
         return (
           <Pressable
@@ -364,6 +370,30 @@ export function HomeCityGrid({ value, onPick }: { value: string; onPick: (city: 
           </Pressable>
         );
       })}
+      {onMore ? (
+        <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ checked: Boolean(elsewhere) }}
+          accessibilityLabel={elsewhere ? `${elsewhere[0]}. Change` : 'Another city'}
+          onPress={onMore}
+          style={[styles.cityTile, styles.cityWide, elsewhere ? styles.cityOn : styles.cityOff]}>
+          {elsewhere ? (
+            <View>
+              <AppText size={15} weight="bold" lineHeight={18}>
+                {elsewhere[0]}
+              </AppText>
+              <AppText font="neBody" size={13} lineHeight={17} color={colors.muted}>
+                {elsewhere[1]}
+              </AppText>
+            </View>
+          ) : (
+            <AppText size={15} weight="semibold" color={colors.muted}>
+              Another city
+            </AppText>
+          )}
+          {elsewhere ? <Tika size={9} /> : <Icon name="arrow-down-01" size={16} color={colors.muted} strokeWidth={2} />}
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -401,6 +431,7 @@ const styles = StyleSheet.create({
   addLabel: { marginTop: 6 },
   cityGrid: { marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cityTile: { width: '47%', flexGrow: 1, height: 56, paddingHorizontal: 14, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cityWide: { width: '100%' },
   cityOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
   cityOff: { borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg },
 });

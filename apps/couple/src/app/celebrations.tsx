@@ -11,7 +11,7 @@ export default function CelebrationsScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.head}>
-        <BackHeader ne="उत्सवहरू" title="Your celebrations" sub="Each one has its own place, date and money." />
+        <BackHeader ne="बिहेका कार्यक्रम" title="Your celebrations" sub="Each one has its own place, date and money." />
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <CelebrationList />

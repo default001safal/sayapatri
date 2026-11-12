@@ -7,7 +7,7 @@ import { Celebrate } from '@/components/Celebrate';
 import { TeamBeads } from '@/components/team';
 import { VendorPhoto } from '@/components/vendors';
 import { getCategory, getVendor, isVendor } from '@/data/vendors';
-import { dateLabel } from '@/lib/bs-calendar';
+import { useDay } from '@/lib/place';
 import { goToTab } from '@/lib/navigation';
 import { usePlanner } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
@@ -16,6 +16,7 @@ const NOUN: Record<string, string> = { venue: 'venue', photo: 'photographer', ma
 
 /** शुभ बुकिङ! A vendor joins the wedding team, and Mala is ready for the next one. */
 export default function BookedScreen() {
+  const say = useDay();
   const { id } = useLocalSearchParams<{ id: string }>();
   const vendor = getVendor(id);
   const booked = usePlanner((s) => s.booked);
@@ -34,7 +35,7 @@ export default function BookedScreen() {
           {`${vendor?.name ?? 'They'} ${vendor ? 'is' : 'are'} on your wedding team${date ? ' for ' : ''}`}
           {date ? (
             <AppText size={15} weight="bold">
-              {dateLabel(date)}
+              {say(date)}
             </AppText>
           ) : null}
           . A receipt is in your Inbox.

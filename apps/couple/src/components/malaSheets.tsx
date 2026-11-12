@@ -9,9 +9,9 @@ import { MalaMark } from '@/components/MalaMark';
 import { Sheet } from '@/components/sheet';
 import { VendorPhoto } from '@/components/vendors';
 import { getCategory, vendorCurrency } from '@/data/vendors';
-import { dateLabel } from '@/lib/bs-calendar';
 import { formatMoney } from '@/lib/format';
 import { priceFor, swapOptions, type MalaPackage } from '@/lib/mala';
+import { useDay } from '@/lib/place';
 import { colors, radius } from '@/theme/tokens';
 
 /** The noun in "Swap the …". */
@@ -28,6 +28,7 @@ const SWAP_NOUN: Record<string, string> = {
 
 /** Swap one bead of the mala for someone else in the same category who is free that day. */
 export function SwapSheet({ pkg, vendorId, guests, city, onClose, onPick }: { pkg: MalaPackage; vendorId: string; guests: number; city: string; onClose: () => void; onPick: (vendorId: string) => void }) {
+  const say = useDay();
   const options = swapOptions(pkg, vendorId);
   const current = options[0];
   const [pick, setPick] = useState(vendorId);
@@ -46,7 +47,7 @@ export function SwapSheet({ pkg, vendorId, guests, city, onClose, onPick }: { pk
         <View style={styles.subRow}>
           <MalaMark size={20} />
           <AppText size={13.5} lineHeight={18} color={colors.muted} style={styles.flex}>
-            {`Free on ${dateLabel(pkg.dateKey)} · for ${guests} guests · ${valley}`}
+            {`Free on ${say(pkg.dateKey)} · for ${guests} guests · ${valley}`}
           </AppText>
         </View>
       }

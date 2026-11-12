@@ -333,7 +333,7 @@ function QuoteSheet({ r, onClose }: { r: CoupleRequest; onClose: () => void }) {
     <Sheet
       visible
       onClose={onClose}
-      ne="मूल्य पठाउनुहोस्"
+      ne="रेट पठाउनुहोस्"
       title="Send a quote"
       sub={`${day} · ${r.guests} guests · ${budgetIn(r.budget, b.currency)}`}
       footer={<PrimaryButton label={`Send quote and hold ${day}`} disabled={!total} onPress={submit} style={styles.flex} />}>

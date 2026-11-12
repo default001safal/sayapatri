@@ -45,7 +45,7 @@ export default function RequestsScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <TabTitle
           title="Requests"
-          ne="अनुरोध"
+          ne="रिक्वेस्ट"
           right={<IconButton icon={searching ? 'cancel-01' : 'search-01'} label={searching ? 'Close search' : 'Search requests'} onPress={() => { setSearching(!searching); setQuery(''); }} style={styles.edge} />}
         />
         {searching ? (

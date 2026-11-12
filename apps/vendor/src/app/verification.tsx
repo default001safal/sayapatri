@@ -34,7 +34,7 @@ export default function VerificationScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.head}>
-        <BackHeader title="Verification" ne="प्रमाणीकरण" sub="Done online, no visit needed" />
+        <BackHeader title="Verification" ne="जाँच" sub="Done online, no visit needed" />
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={[styles.status, { backgroundColor: s.bg }]}>

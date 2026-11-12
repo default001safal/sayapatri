@@ -57,7 +57,7 @@ function DateCell({ dateKey, first }: { dateKey: DateKey; first: boolean }) {
 
 /**
  * Your lagan dates on lokta paper: a torn edge, a red dhago knotted down the side,
- * headed तपाईंले छान्नुभएका लगन in red.
+ * headed तपाईंका लगन in red.
  */
 export function LaganCard({ onPress }: { onPress?: () => void }) {
   const laganDates = usePlanner((s) => s.laganDates);
@@ -73,7 +73,7 @@ export function LaganCard({ onPress }: { onPress?: () => void }) {
       <View style={styles.content}>
         <View style={styles.top}>
           <AppText font="ne" weight="semibold" size={15} lineHeight={20} color={colors.sindoor}>
-            तपाईंले छान्नुभएका लगन
+            तपाईंका लगन
           </AppText>
           {onPress ? (
             <View style={styles.change}>

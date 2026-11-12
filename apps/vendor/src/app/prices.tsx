@@ -39,7 +39,7 @@ export default function PricesScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.head}>
-        <BackHeader title="Packages and prices" ne="प्याकेज र मूल्य" sub="Couples see these upfront" />
+        <BackHeader title="Packages and prices" ne="प्याकेज र रेट" sub="Couples see these upfront" />
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <AppText size={16} weight="bold" style={styles.section}>

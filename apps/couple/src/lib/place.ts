@@ -8,7 +8,7 @@ import type { Vendor } from '@/data/vendors';
 import { vendorCurrency } from '@/data/vendors';
 import { placeOf, type Place } from '@/data/celebrations';
 import { convert, countryByCode, money, roughly, serves, ships } from '@/data/world';
-import { adLongLabel } from '@/lib/bs-calendar';
+import { adChipLabel, adLongLabel, dateLabel, type DateKey } from '@/lib/bs-calendar';
 import { useRates } from '@/lib/rates';
 import { usePlanner, type Celebration } from '@/store/planner';
 
@@ -53,6 +53,31 @@ export const placeLine = (country: string, city: string) => (country === 'NP' ? 
 
 /** "Sat, Jan 9, 2027" for a date abroad, or the BS label at home. */
 export { adLongLabel };
+
+/**
+ * How to say one day, decided by the celebration it belongs to, not by whichever place the app
+ * is showing: a request for the Dallas engagement says "Jan 9" wherever it turns up.
+ */
+export const abroadDay = (key: DateKey, celebrations: Celebration[]) =>
+  celebrations.some((c) => c.dateKey === key && c.country !== 'NP');
+
+/** "Jan 9" for a day abroad, "Poush 25" at home. `long` gives "Sat, Jan 9, 2027". */
+export function dayOf(key: DateKey, celebrations: Celebration[], long = false): string {
+  if (!abroadDay(key, celebrations)) return dateLabel(key);
+  return long ? adLongLabel(key) : adChipLabel(key);
+}
+
+/** `dayOf` bound to the couple's celebrations. */
+export function useDay() {
+  const celebrations = usePlanner((s) => s.celebrations);
+  return useMemo(
+    () =>
+      Object.assign((key: DateKey, long = false) => dayOf(key, celebrations, long), {
+        abroad: (key: DateKey) => abroadDay(key, celebrations),
+      }),
+    [celebrations],
+  );
+}
 
 /**
  * A price for the couple: in the vendor's money, with the couple's own beside it when they

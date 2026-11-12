@@ -6,8 +6,9 @@ import { MalaMark } from '@/components/MalaMark';
 import { TeamBeads } from '@/components/team';
 import { BackHeader, DateNumeral } from '@/components/ui';
 import { getVendor, isVendor } from '@/data/vendors';
-import { dateLabel, fromKey, toNepaliDigits } from '@/lib/bs-calendar';
-import { formatNpr, plural } from '@/lib/format';
+import { fromKey, toNepaliDigits } from '@/lib/bs-calendar';
+import { formatMoney, plural } from '@/lib/format';
+import { useDay } from '@/lib/place';
 import { goToTab } from '@/lib/navigation';
 import { malaPackage, usePlanner, type SavedMala } from '@/store/planner';
 import { colors, layout, radius } from '@/theme/tokens';
@@ -16,6 +17,7 @@ const STATUS: Record<SavedMala['status'], string> = { sent: ' · sent', saved: '
 
 /** Every mala Mala has strung. Tap one to open it in Mala again. */
 export default function MalaHistoryScreen() {
+  const say = useDay();
   const p = usePlanner();
   const groups = (['Today', 'Earlier'] as const).map((when) => ({ when, list: p.malas.filter((m) => m.when === when) })).filter((g) => g.list.length);
 
@@ -28,7 +30,7 @@ export default function MalaHistoryScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.pad}>
-        <BackHeader ne="मालाहरू" title="Your malas" sub="Everything Mala has strung for you" />
+        <BackHeader ne="माला" title="Your malas" sub="Everything Mala has strung for you" />
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Pressable
@@ -53,7 +55,7 @@ export default function MalaHistoryScreen() {
               const pkg = malaPackage(m, p.guests);
               const cats = m.vendorIds.map(getVendor).filter(isVendor).map((v) => v.category);
               return (
-                <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={`${m.title}, ${dateLabel(m.dateKey)}, ${formatNpr(pkg.total)}. Open in Mala`} onPress={() => open(m)} style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
+                <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={`${m.title}, ${say(m.dateKey)}, ${formatMoney(pkg.total, pkg.currency)}. Open in Mala`} onPress={() => open(m)} style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
                   <View style={styles.cardHead}>
                     <DateNumeral size={26}>{toNepaliDigits(fromKey(m.dateKey).day)}</DateNumeral>
                     <View style={[styles.flex, styles.cardTitle]}>
@@ -61,11 +63,11 @@ export default function MalaHistoryScreen() {
                         {m.title}
                       </AppText>
                       <AppText size={12.5} color={colors.muted}>
-                        {`${dateLabel(m.dateKey)} · ${m.vendorIds.length} ${plural(m.vendorIds.length, 'vendor')}${STATUS[m.status]}`}
+                        {`${say(m.dateKey)} · ${m.vendorIds.length} ${plural(m.vendorIds.length, 'vendor')}${STATUS[m.status]}`}
                       </AppText>
                     </View>
                     <AppText size={14} weight="bold">
-                      {formatNpr(pkg.total)}
+                      {formatMoney(pkg.total, pkg.currency)}
                     </AppText>
                   </View>
                   <View style={styles.beads}>

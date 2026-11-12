@@ -27,7 +27,7 @@ function FlowerProgress({ step, total }: { step: number; total: number }) {
 
 type OnboardingScreenProps = {
   step: number;
-  /** Red Nepali line over the question, e.g. कसको बिहे? */
+  /** Red Nepali line over the question, e.g. तपाईं के गर्नुहुन्छ? */
   eyebrow: string;
   title: string;
   lead?: ReactNode;

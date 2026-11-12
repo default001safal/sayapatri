@@ -55,7 +55,7 @@ export default function BusinessStep() {
         </View>
       ))}
       <TextField label="Your name" labelNe="तपाईंको नाम" value={b.owner} onChangeText={(owner) => b.update({ owner })} placeholder="So couples know who they’re talking to" style={styles.field} />
-      <TextField label="Business name" labelNe="व्यवसायको नाम" value={b.name} onChangeText={(name) => b.update({ name })} style={styles.field} />
+      <TextField label="Business name" labelNe="बिजनेसको नाम" value={b.name} onChangeText={(name) => b.update({ name })} style={styles.field} />
     </OnboardingScreen>
   );
 }

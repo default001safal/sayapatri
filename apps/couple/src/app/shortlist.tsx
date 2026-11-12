@@ -10,11 +10,12 @@ import { BackHeader, NeEyebrow } from '@/components/ui';
 import { HeartIcon, openVendor, VendorPhoto } from '@/components/vendors';
 import { fromLabel, getCategory, vendorsByIds, type Availability, type Vendor } from '@/data/vendors';
 import { availabilityFor, compareDates } from '@/lib/availability';
-import { dateLabel, datesSentence, fromKey, toNepaliDigits, weekdayShort } from '@/lib/bs-calendar';
+import { datesSentence, fromKey, toAD, toNepaliDigits, weekdayShort } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
 import { goToTab } from '@/lib/navigation';
 import { firstReply } from '@/lib/replies';
 import { usePlanner } from '@/store/planner';
+import { servingPlace, useDay, usePlace } from '@/lib/place';
 import { colors, layout, radius } from '@/theme/tokens';
 
 const COL = 50;
@@ -45,8 +46,11 @@ function Cell({ status }: { status: Availability }) {
 export default function ShortlistScreen() {
   const insets = useSafeAreaInsets();
   const p = usePlanner();
-  const vendors = vendorsByIds(p.shortlist);
-  const dates = [...p.laganDates].sort();
+  const place = usePlace();
+  const say = useDay();
+  // The dates of the place being shown: the lagan dates at home, the one date abroad.
+  const vendors = servingPlace(vendorsByIds(p.shortlist), place);
+  const dates = [...place.dates].sort();
   const { best, everyoneFree } = compareDates(vendors, dates);
   const freeOnBest = best ? vendors.filter((v) => availabilityFor(v, best) === 'free') : [];
 
@@ -83,13 +87,19 @@ export default function ShortlistScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.pad}>
-        <BackHeader ne="मन परेका" title="Your shortlist" sub={`${vendors.length} ${plural(vendors.length, 'vendor')}${dates.length ? ` · checked for ${datesSentence(dates)}` : ''}`} />
+        <BackHeader ne="मन परेका" title="Your shortlist" sub={`${vendors.length} ${plural(vendors.length, 'vendor')}${dates.length ? ` · checked for ${place.usesLagan ? datesSentence(dates) : say(dates[0])}` : ''}`} />
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {dates.length ? (
           <View style={styles.compare}>
             <AppText font="display" size={18} lineHeight={23} style={styles.compareTitle}>
-              Compare your <NeWord>लगन</NeWord>
+              {place.usesLagan ? (
+                <>
+                  Compare your <NeWord>लगन</NeWord>
+                </>
+              ) : (
+                `Free on ${say(dates[0])}`
+              )}
             </AppText>
             <View style={styles.table}>
               <View style={styles.tr}>
@@ -99,8 +109,8 @@ export default function ShortlistScreen() {
                 {dates.map((k) => (
                   <View key={k} style={[styles.th, k === best && styles.colBest]}>
                     <View>
-                      <AppText font="ne" weight="semibold" size={18} lineHeight={22}>
-                        {toNepaliDigits(fromKey(k).day)}
+                      <AppText font={place.usesLagan ? 'ne' : undefined} weight="semibold" size={18} lineHeight={22}>
+                        {place.usesLagan ? toNepaliDigits(fromKey(k).day) : String(toAD(fromKey(k)).getDate())}
                       </AppText>
                       {k === best ? <Tika size={5} style={styles.thTika} /> : null}
                     </View>
@@ -132,7 +142,7 @@ export default function ShortlistScreen() {
               <View style={styles.verdict}>
                 <Icon name="checkmark-circle-02" size={16} color={colors.green} strokeWidth={1.8} />
                 <AppText size={13.5} weight="semibold" color={colors.green}>
-                  {everyoneFree.includes(best) ? `Everyone is free on ${dateLabel(best)}` : `${dateLabel(best)} has the most free: ${freeOnBest.length} of ${vendors.length}`}
+                  {everyoneFree.includes(best) ? `Everyone is free on ${say(best)}` : `${say(best)} has the most free: ${freeOnBest.length} of ${vendors.length}`}
                 </AppText>
               </View>
             ) : null}
@@ -162,7 +172,7 @@ export default function ShortlistScreen() {
       {best && freeOnBest.length ? (
         <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
           <PrimaryButton
-            label={`Send requests for ${dateLabel(best)}`}
+            label={`Send requests for ${say(best)}`}
             onPress={() => {
               const ids = freeOnBest.map((v) => v.id);
               p.sendRequests(best, ids, 'Shortlist');

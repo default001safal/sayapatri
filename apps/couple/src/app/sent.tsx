@@ -5,8 +5,8 @@ import { AppText } from '@/components/AppText';
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Celebrate } from '@/components/Celebrate';
 import { Mark } from '@/components/Mark';
-import { dateLabel } from '@/lib/bs-calendar';
 import { numberWord, plural } from '@/lib/format';
+import { useDay } from '@/lib/place';
 import { goToTab } from '@/lib/navigation';
 import { colors, radius } from '@/theme/tokens';
 
@@ -18,19 +18,20 @@ const STEPS = [
 
 /** After sending a mala's requests: what happens next, and Inbox one tap away. */
 export default function SentScreen() {
+  const say = useDay();
   const { title, date, n } = useLocalSearchParams<{ title?: string; date?: string; n?: string }>();
   const count = Number(n) || 1;
   return (
     <Celebrate
       art={<Mark size={84} full />}
-      ne="अनुरोध पठाइयो"
+      ne="सोधियो"
       title={`Sent to ${numberWord(count)} ${plural(count, 'vendor')}`}
       lead={
         <>
           {`${title?.startsWith('Your') ? title : `Your ${title ?? 'requests'}`}${date ? ' for ' : ''}`}
           {date ? (
             <AppText size={15} weight="bold">
-              {dateLabel(date)}
+              {say(date)}
             </AppText>
           ) : null}
           . Nothing is booked until you both confirm.

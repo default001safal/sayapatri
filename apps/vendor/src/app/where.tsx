@@ -10,7 +10,7 @@ export default function WhereScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.head}>
-        <BackHeader title="Where you work" ne="कार्यक्षेत्र" sub="Country, area, how far you go" />
+        <BackHeader title="Where you work" ne="काम गर्ने ठाउँ" sub="Country, area, how far you go" />
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <WhereForm />

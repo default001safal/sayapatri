@@ -181,7 +181,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
           {hold ? (
             <LoktaPaper style={styles.held}>
               <AppText font="ne" weight="semibold" size={15} lineHeight={20} color={colors.sindoor}>
-                {bookedOn ? 'बुक भयो' : 'तपाईंको लागि राखिएको'}
+                {bookedOn ? 'बुक भयो' : 'तपाईंको लागि राखेको'}
               </AppText>
               <View style={styles.heldTop}>
                 <View>

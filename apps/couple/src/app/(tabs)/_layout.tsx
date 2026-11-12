@@ -14,7 +14,7 @@ export default function TabsLayout() {
       <TabList asChild>
         <TabBar>
           <TabTrigger name="index" href="/" asChild>
-            <TabButton icon="house-simple" label={ne ? 'गृह' : 'Home'} ne={ne} />
+            <TabButton icon="house-simple" label={ne ? 'घर' : 'Home'} ne={ne} />
           </TabTrigger>
           <TabTrigger name="mala" href="/mala" asChild>
             <TabButton label={ne ? 'माला' : 'Mala'} ne={ne} />

@@ -103,8 +103,8 @@ export function buildPackage(req: MalaRequest, guests: number): MalaPackage {
 }
 
 /** A package from a list of vendor ids, e.g. a mala saved earlier. */
-export function packageFrom(title: string, dateKey: DateKey, vendorIds: string[], guests: number, place?: MalaPlace): MalaPackage {
-  const items = vendorsByIds(vendorIds).map((vendor) => ({ vendor, ...priceFor(vendor, guests) }));
+export function packageFrom(title: string, dateKey: DateKey, vendorIds: string[], guests: number, place?: MalaPlace, kind?: string): MalaPackage {
+  const items = vendorsByIds(vendorIds).map((vendor) => ({ vendor, ...priceFor(vendor, guests, undefined, kind) }));
   const currency = placeCurrency(place);
   return { title, dateKey, items, total: totalOf(items, currency), currency, place };
 }

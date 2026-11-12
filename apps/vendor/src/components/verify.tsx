@@ -84,7 +84,7 @@ function SocialSheet({ onClose }: { onClose: () => void }) {
   const [fb, setFb] = useState(v.facebook);
   const [tt, setTt] = useState(v.tiktok);
   return (
-    <Sheet visible onClose={onClose} ne="सामाजिक सञ्जाल" title="Social pages" sub="We check that the work there matches your photos" footer={<PrimaryButton label="Save" onPress={() => { setVerification({ instagram: ig.trim(), facebook: fb.trim(), tiktok: tt.trim() }); onClose(); }} style={styles.flex} />}>
+    <Sheet visible onClose={onClose} ne="सोसल मिडिया" title="Social pages" sub="We check that the work there matches your photos" footer={<PrimaryButton label="Save" onPress={() => { setVerification({ instagram: ig.trim(), facebook: fb.trim(), tiktok: tt.trim() }); onClose(); }} style={styles.flex} />}>
       <TextField label="Instagram" value={ig} onChangeText={setIg} placeholder="@gardenlawnbanquet" autoCapitalize="none" />
       <TextField label="Facebook" value={fb} onChangeText={setFb} placeholder="facebook.com/…" autoCapitalize="none" style={styles.field} />
       <TextField label="TikTok" value={tt} onChangeText={setTt} placeholder="@…" autoCapitalize="none" style={styles.field} />

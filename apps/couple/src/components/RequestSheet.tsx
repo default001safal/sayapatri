@@ -30,8 +30,9 @@ export function RequestSheet({ vendor, onClose, initialDate, initialPackage }: {
   const first = initialDate ?? dates.find((k) => availabilityFor(vendor, k) === 'free') ?? dates[0];
   const [date, setDate] = useState<DateKey | undefined>(first);
   const [guests, setGuests] = useState(place.celebration?.guests ?? p.guests);
-  const [pkgId, setPkgId] = useState<string | undefined>(getPackage(vendor, initialPackage)?.id);
-  const pkg = getPackage(vendor, pkgId);
+  const kind = place.celebration?.kind;
+  const [pkgId, setPkgId] = useState<string | undefined>(getPackage(vendor, initialPackage, kind)?.id);
+  const pkg = getPackage(vendor, pkgId, kind);
   const [message, setMessage] = useState<string | null>(null);
   const where = place.abroad || place.celebration?.kind !== 'wedding' ? ` It’s our ${place.title.toLowerCase()}.` : '';
   const text = message ?? (date ? `${requestMessage(say(date), guests)}${where}${pkg ? ` We’re interested in your ${pkg.name} package.` : ''}` : '');
@@ -52,7 +53,7 @@ export function RequestSheet({ vendor, onClose, initialDate, initialPackage }: {
     <Sheet
       visible
       onClose={onClose}
-      ne="अनुरोध पठाउनुहोस्"
+      ne="खाली छ?"
       title="Send a request"
       footer={<PrimaryButton label="Send request" disabled={!date} onPress={send} style={styles.flex} />}>
       <View style={styles.vendor}>

@@ -20,7 +20,7 @@ export default function CategoriesScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.head}>
         <BackHeader
-          ne="सबै सेवा"
+          ne="सबै किसिम"
           title="Everyone your wedding needs"
           sub={`${CATEGORIES.length} kinds of vendors · ${place.abroad ? `around ${place.city}` : place.city}`}
         />

@@ -12,14 +12,15 @@ import { CitySheet, DetailsSheet } from '@/components/planSheets';
 import { TeamBeads } from '@/components/team';
 import { ListCard, ListRow, TabTitle } from '@/components/ui';
 import { getCategory, getVendor, type Vendor } from '@/data/vendors';
-import { dateLabel } from '@/lib/bs-calendar';
-import { formatNpr } from '@/lib/format';
+import { formatMoney } from '@/lib/format';
+import { useDay } from '@/lib/place';
 import { getBudget, malaPackage, usePlanner } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
 
 /** Profile: who's planning, My lagan, the wedding details from onboarding, and what's saved. */
 export default function ProfileScreen() {
   const p = usePlanner();
+  const say = useDay();
   const names = [p.brideName.trim(), p.groomName.trim()].filter(Boolean);
   const initials = names.map((n) => n[0]?.toUpperCase()).join('');
   const budget = getBudget(p.budget);
@@ -109,7 +110,7 @@ export default function ProfileScreen() {
                   first={i === 0}
                   icon={getCategory(vendor.category).icon}
                   label={vendor.name}
-                  sub={`Booked for ${dateLabel(dateKey)}`}
+                  sub={`Booked for ${say(dateKey)}`}
                   onPress={() => router.push({ pathname: '/chat/[id]', params: { id: vendor.id } })}
                 />
               ))}
@@ -125,7 +126,7 @@ export default function ProfileScreen() {
           <ListRow
             iconNode={<MalaMark size={24} />}
             label={latest ? latest.title : 'Your malas'}
-            value={latest ? formatNpr(malaPackage(latest, p.guests).total) : 'None yet'}
+            value={latest ? formatMoney(malaPackage(latest, p.guests).total, malaPackage(latest, p.guests).currency) : 'None yet'}
             onPress={() => router.push('/mala-history')}
           />
         </ListCard>

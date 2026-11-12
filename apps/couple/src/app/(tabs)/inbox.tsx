@@ -10,9 +10,10 @@ import { MalaMark } from '@/components/MalaMark';
 import { Mark } from '@/components/Mark';
 import { LoktaGroup, LoktaWell, TabTitle, TikaChip } from '@/components/ui';
 import { getCategory, getVendor } from '@/data/vendors';
-import { dateLabel, fromKey, toNepaliDigits } from '@/lib/bs-calendar';
+import { fromKey, toAD, toNepaliDigits } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
 import { goToTab } from '@/lib/navigation';
+import { useDay } from '@/lib/place';
 import { usePlanner, type Thread } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
 
@@ -21,6 +22,7 @@ const replied = (t: Thread) => t.messages.some((m) => m.from === 'vendor');
 
 /** Requests and replies, grouped in a lokta card for the mala (or vendor) they came from. */
 export default function InboxScreen() {
+  const say = useDay();
   const requests = usePlanner((s) => s.requests);
   const threads = usePlanner((s) => s.threads);
   const [filter, setFilter] = useState<Filter>('all');
@@ -59,9 +61,9 @@ export default function InboxScreen() {
             {groups.map(({ r, items }) => (
               <LoktaGroup
                 key={r.id}
-                numeral={toNepaliDigits(fromKey(r.dateKey).day)}
+                numeral={say.abroad(r.dateKey) ? String(toAD(fromKey(r.dateKey)).getDate()) : toNepaliDigits(fromKey(r.dateKey).day)}
                 title={r.from}
-                sub={`${dateLabel(r.dateKey)} · ${r.vendorIds.length} ${plural(r.vendorIds.length, 'request')}`}
+                sub={`${say(r.dateKey)} · ${r.vendorIds.length} ${plural(r.vendorIds.length, 'request')}`}
                 right={
                   r.vendorIds.length > 1 ? (
                     <Pressable accessibilityRole="button" accessibilityLabel={`Open ${r.from} in Mala`} onPress={() => goToTab('/mala')} style={styles.malaBtn}>

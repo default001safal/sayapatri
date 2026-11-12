@@ -513,4 +513,6 @@ export const greetName = (s: Pick<PlannerState, 'role' | 'brideName' | 'groomNam
   (s.role === 'Groom' ? s.groomName : s.brideName).trim() || 'there';
 
 /** A saved mala as a package, priced for the current guest count. */
-export const malaPackage = (m: SavedMala, guests: number) => packageFrom(m.title, m.dateKey, m.vendorIds, guests);
+/** A saved mala, rebuilt at today's prices in the money of the place it was planned for. */
+export const malaPackage = (m: SavedMala, guests: number) =>
+  packageFrom(m.title, m.dateKey, m.vendorIds, guests, m.request.place, m.request.kind);

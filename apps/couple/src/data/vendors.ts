@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import type { IconName } from '@/components/Icon';
 import type { DateKey } from '@/lib/bs-calendar';
 import { DEMO } from '@/lib/mode';
+import { CITIES } from '@/data/places';
 import { money, type Reach } from '@/data/world';
 
 export type CategoryId =
@@ -75,7 +76,7 @@ export const NEW_CATEGORIES = new Set<CategoryId>(CATEGORIES.slice(8).map((c) =>
 export const getCategory = (id: CategoryId) => CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0];
 
 /** Areas as they're written in Nepali. */
-export const AREA_NE: Record<string, string> = { Kathmandu: 'काठमाडौं', Lalitpur: 'ललितपुर', Bhaktapur: 'भक्तपुर', Pokhara: 'पोखरा' };
+export const AREA_NE: Record<string, string> = Object.fromEntries(CITIES);
 export const categoryRank = (id: CategoryId) => CATEGORIES.findIndex((c) => c.id === id);
 
 /** free = can take the booking, booked = already taken, pending = hasn't confirmed yet. */
@@ -148,7 +149,6 @@ export const VENUE_KINDS = ['Party palace', 'Garden', 'Hotel', 'Heritage', 'Reso
 export type VenueKind = (typeof VENUE_KINDS)[number];
 
 /** Areas the filters offer, with their Nepali names. */
-export const AREAS = ['Kathmandu', 'Lalitpur', 'Bhaktapur', 'Pokhara'] as const;
 
 const FALGUN_11 = '2083-11-11';
 const FALGUN_16 = '2083-11-16';

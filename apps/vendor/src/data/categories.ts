@@ -54,7 +54,8 @@ export const CATEGORIES: Category[] = [
 
 export const getCategory = (id: CategoryId) => CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0];
 
-export const AREAS = ['Kathmandu', 'Lalitpur', 'Bhaktapur', 'Pokhara', 'Chitwan', 'Butwal', 'Biratnagar', 'Dharan'];
+/** Cities in Nepal a vendor can be based in: the same twelve couples can pick for their wedding. */
+export const AREAS = ['Kathmandu', 'Lalitpur', 'Bhaktapur', 'Pokhara', 'Chitwan', 'Butwal', 'Biratnagar', 'Dharan', 'Janakpur', 'Nepalgunj', 'Hetauda', 'Dhangadhi'];
 
 /** Languages a vendor can say they speak. Couples abroad look for Nepali. */
 export const LANGUAGES: { id: string; label: string }[] = [

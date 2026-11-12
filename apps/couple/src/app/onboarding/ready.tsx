@@ -11,10 +11,11 @@ import { useColumnWidth } from '@/components/decor';
 import { LaganCard } from '@/components/LaganCard';
 import { MalaMark } from '@/components/MalaMark';
 import { Mark } from '@/components/Mark';
-import { getCategory, useVendors } from '@/data/vendors';
+import { getCategory, useVendors, vendorCurrency } from '@/data/vendors';
+import { money } from '@/data/world';
 import { freeCount } from '@/lib/availability';
 import { dateLabel } from '@/lib/bs-calendar';
-import { formatNpr } from '@/lib/format';
+import { formatMoney } from '@/lib/format';
 import { buildPackage, readPrompt } from '@/lib/mala';
 import { servingPlace, usePlace } from '@/lib/place';
 import { completeOnboarding } from '@/data/sync';
@@ -106,14 +107,14 @@ export default function ReadyScreen() {
                     {vendor.name}
                   </AppText>
                   <AppText size={13.5} color={colors.muted}>
-                    {formatNpr(amount)}
+                    {money(amount, vendorCurrency(vendor))}
                   </AppText>
                 </View>
               ))}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Open your first mala, ${formatNpr(pkg.total)}`} onPress={openMala} style={styles.moreRow}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Open your first mala, ${formatMoney(pkg.total, pkg.currency)}`} onPress={openMala} style={styles.moreRow}>
               <AppText size={14} color={colors.muted} style={styles.flex}>
-                {`${more > 0 ? `+ ${more} more · ` : ''}${formatNpr(pkg.total)}`}
+                {`${more > 0 ? `+ ${more} more · ` : ''}${formatMoney(pkg.total, pkg.currency)}`}
               </AppText>
               <AppText size={14} weight="semibold">
                 Open mala

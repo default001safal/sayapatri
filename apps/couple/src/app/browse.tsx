@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { Mark } from '@/components/Mark';
 import { Sheet, SheetLabel } from '@/components/sheet';
 import { BackHeader, TikaChip } from '@/components/ui';
 import { VendorRow } from '@/components/vendors';
-import { AREAS, CATEGORIES, getCategory, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
+import { CATEGORIES, getCategory, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
 import { availabilityFor, freeCount } from '@/lib/availability';
 import { adChipLabel, dateLabel, datesSentence, type DateKey } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
@@ -79,7 +79,9 @@ export default function BrowseScreen() {
   const sized = base.some((v) => v.capacity !== undefined);
   const plated = base.some((v) => plateOf(v) !== undefined);
   const best = bestDate(laganDates);
-  const area = (AREAS as readonly string[]).includes(city) ? city : 'Lalitpur';
+  // "Only in Chitwan": worth offering only when some of these vendors are based somewhere else.
+  const area = city;
+  const areaNarrows = base.some((v) => v.area === area) && base.some((v) => v.area !== area);
   const vendors = base.filter((v) => matches(v, filters, laganDates)).sort((a, b) => freeCount(b, laganDates) - freeCount(a, laganDates));
   const noun = cat ? cat.label.toLowerCase() : 'vendors';
 
@@ -110,7 +112,7 @@ export default function BrowseScreen() {
               <TikaChip label={`Free on ${label(best)}`} on={filters.date === best} onPress={() => setFilters((f) => ({ ...f, date: f.date === best ? null : best }))} />
             ) : null}
         {sized ? <TikaChip label="300+ guests" on={filters.guests === '300'} onPress={() => setFilters((f) => ({ ...f, guests: f.guests === '300' ? null : '300' }))} /> : null}
-        {place.abroad ? null : (
+        {place.abroad || !areaNarrows ? null : (
           <TikaChip label={area} on={filters.areas.includes(area)} onPress={() => setFilters((f) => ({ ...f, areas: toggleIn(f.areas, area) }))} />
         )}
       </ScrollView>
@@ -128,12 +130,15 @@ export default function BrowseScreen() {
               भेटिएन
             </AppText>
             <AppText font="display" size={20} lineHeight={25} align="center">
-              {base.length ? 'Nothing matches these filters' : `No ${noun} yet`}
+              {base.length ? 'Nothing matches these filters' : `No ${noun} in ${city} yet`}
             </AppText>
             <AppText size={14} lineHeight={20} align="center" color={colors.muted}>
-              {base.length ? 'Loosen a filter, or let Mala look across every date.' : 'Mala can look further for you.'}
+              {base.length
+                ? 'Loosen a filter, or let Mala look across every date.'
+                : 'We’re adding vendors city by city. Tell us who you’d like to see here, or ask Mala about the rest of your team.'}
             </AppText>
             {base.length ? <PrimaryButton label="Clear filters" height={48} onPress={() => setFilters(NO_FILTERS)} style={styles.emptyCta} /> : null}
+            {base.length ? null : <PrimaryButton label="Tell us who to add" height={48} onPress={() => router.push('/help')} style={styles.emptyCta} />}
             <SecondaryButton label="Ask Mala" onPress={() => goToTab('/mala')} style={styles.emptyCta} />
           </View>
         }
@@ -178,6 +183,8 @@ function FiltersSheet({
   onApply: (f: Filters) => void;
 }) {
   const place = usePlace();
+  // Where the vendors on this list are based, their city first: any city, not a fixed few.
+  const areas = [...new Set(base.map((v) => v.area))].sort((a, b) => (a === place.city ? -1 : b === place.city ? 1 : a.localeCompare(b)));
   const laganDates = place.dates;
   const [f, setF] = useState(initial);
   const n = base.filter((v) => matches(v, f, laganDates)).length;
@@ -212,8 +219,12 @@ function FiltersSheet({
           <View style={styles.wrap}>{VENUE_KINDS.map((k) => chip(k, f.kinds.includes(k), () => setF({ ...f, kinds: toggleIn(f.kinds, k) })))}</View>
         </>
       ) : null}
-      <SheetLabel>Area</SheetLabel>
-      <View style={styles.wrap}>{AREAS.map((a) => chip(a, f.areas.includes(a), () => setF({ ...f, areas: toggleIn(f.areas, a) })))}</View>
+      {areas.length > 1 ? (
+        <>
+          <SheetLabel>Based in</SheetLabel>
+          <View style={styles.wrap}>{areas.map((a) => chip(a, f.areas.includes(a), () => setF({ ...f, areas: toggleIn(f.areas, a) })))}</View>
+        </>
+      ) : null}
       {plated ? (
         <>
           <SheetLabel>Per plate</SheetLabel>

@@ -88,6 +88,7 @@ export default function RootLayout() {
             <Stack.Screen name="settings" />
             <Stack.Screen name="help" />
             <Stack.Screen name="legal" />
+            <Stack.Screen name="paid" options={{ animation: 'none' }} />
           </Stack.Protected>
         </Stack>
         <ToastHost />

@@ -71,7 +71,9 @@ export default function MalaScreen() {
       ...(t.prompt ? [{ role: 'user' as const, content: t.prompt }] : []),
       ...(t.reply ? [{ role: 'assistant' as const, content: t.reply }] : []),
     ]);
-    stringMala(prompt, request, { weddingId: planner.weddingId, guests, history }).then((a) => {
+    const onProgress = (p: { vendors?: number; reply?: string }) =>
+      setTurns((all) => all.map((t) => (t.id === id ? { ...t, live: { ...t.live, ...p } } : t)));
+    stringMala(prompt, request, { weddingId: planner.weddingId, guests, history, onProgress }).then((a) => {
       if (a.fellBack) planner.showToast({ text: `${a.fellBack} Here’s a mala from what’s on your phone.`, icon: 'information-circle' });
       land(id, a.pkg, a.request, { reply: a.reply, notes: a.notes, malaId: a.malaId });
     });
@@ -231,7 +233,7 @@ export default function MalaScreen() {
                     ) : null}
                   </>
                 ) : (
-                  <Stringing request={turn.request} />
+                  <Stringing request={turn.request} live={turn.live} />
                 )}
               </View>
             ))
@@ -295,7 +297,7 @@ export default function MalaScreen() {
           onPick={(toId) => {
             const pkg = swapVendor(swapping.pkg!, sheet.vendorId, guests, toId);
             update(swapping.id, (t) => ({ ...t, pkg, sent: false }));
-            planner.rememberMala({ id: swapping.id, title: pkg.title, dateKey: pkg.dateKey, vendorIds: pkg.items.map((x) => x.vendor.id), request: swapping.request, status: 'draft', when: 'Today' });
+            planner.rememberMala({ id: swapping.malaId ?? swapping.id, title: pkg.title, dateKey: pkg.dateKey, vendorIds: pkg.items.map((x) => x.vendor.id), request: swapping.request, status: 'draft', when: 'Today', total: pkg.total });
             setSheet(null);
           }}
         />
@@ -305,7 +307,7 @@ export default function MalaScreen() {
 }
 
 /** While Mala works: one bead per category, filled as vendors are found. */
-function Stringing({ request }: { request: MalaRequest }) {
+function Stringing({ request, live }: { request: MalaRequest; live?: MalaTurn['live'] }) {
   const [found, setFound] = useState(0);
   const total = request.categories.length;
   useEffect(() => {
@@ -326,9 +328,15 @@ function Stringing({ request }: { request: MalaRequest }) {
           </View>
         ))}
       </View>
-      <AppText size={12.5} color={colors.muted} style={styles.beadNote}>
-        {`Checking ${freeOn(request.dateKey).length} vendors free on ${dateLabel(request.dateKey)} · ${found} of ${total} found`}
-      </AppText>
+      {live?.reply ? (
+        <AppText size={15} lineHeight={22} style={styles.beadNote}>
+          {live.reply}
+        </AppText>
+      ) : (
+        <AppText size={12.5} color={colors.muted} style={styles.beadNote}>
+          {`Checking ${live?.vendors ?? freeOn(request.dateKey).length} vendors free on ${dateLabel(request.dateKey)} · ${found} of ${total} found`}
+        </AppText>
+      )}
     </View>
   );
 }

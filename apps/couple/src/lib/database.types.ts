@@ -557,6 +557,150 @@ export type Database = {
           },
         ];
       };
+      payments: {
+        Row: {
+          id: string;
+          booking_id: string;
+          request_id: string;
+          wedding_id: string;
+          vendor_id: string;
+          payer_id: string | null;
+          purpose: string;
+          amount: number;
+          currency: string;
+          provider: Database['public']['Enums']['payment_provider'];
+          status: Database['public']['Enums']['payment_status'];
+          test: boolean;
+          provider_ref: string | null;
+          provider_txn: string | null;
+          detail: Json | null;
+          created_at: string;
+          updated_at: string;
+          completed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          request_id: string;
+          wedding_id: string;
+          vendor_id: string;
+          payer_id?: string | null;
+          purpose?: string;
+          amount: number;
+          currency?: string;
+          provider: Database['public']['Enums']['payment_provider'];
+          status?: Database['public']['Enums']['payment_status'];
+          test?: boolean;
+          provider_ref?: string | null;
+          provider_txn?: string | null;
+          detail?: Json | null;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          request_id?: string;
+          wedding_id?: string;
+          vendor_id?: string;
+          payer_id?: string | null;
+          purpose?: string;
+          amount?: number;
+          currency?: string;
+          provider?: Database['public']['Enums']['payment_provider'];
+          status?: Database['public']['Enums']['payment_status'];
+          test?: boolean;
+          provider_ref?: string | null;
+          provider_txn?: string | null;
+          detail?: Json | null;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payments_booking_id_fkey';
+            columns: ['booking_id'];
+            isOneToOne: true;
+            referencedRelation: 'bookings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payments_payer_id_fkey';
+            columns: ['payer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payments_request_id_fkey';
+            columns: ['request_id'];
+            isOneToOne: false;
+            referencedRelation: 'requests';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payments_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payments_wedding_id_fkey';
+            columns: ['wedding_id'];
+            isOneToOne: false;
+            referencedRelation: 'weddings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      payouts: {
+        Row: {
+          id: string;
+          vendor_id: string;
+          payment_id: string | null;
+          amount: number;
+          note: string | null;
+          paid_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          vendor_id: string;
+          payment_id?: string | null;
+          amount: number;
+          note?: string | null;
+          paid_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          vendor_id?: string;
+          payment_id?: string | null;
+          amount?: number;
+          note?: string | null;
+          paid_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payouts_payment_id_fkey';
+            columns: ['payment_id'];
+            isOneToOne: false;
+            referencedRelation: 'payments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payouts_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           id: string;
@@ -1295,6 +1439,7 @@ export type Database = {
       admin_add_listing: { Args: { p_name: string; p_category: Database['public']['Enums']['category']; p_area: string; p_place?: string; p_country?: string; p_note?: string }; Returns: { vendor_id: string | null; code: string | null }[] };
       admin_invite: { Args: { p_vendor: string; p_note?: string }; Returns: string };
       archive_vendor: { Args: { p_vendor: string; p_reason: string }; Returns: undefined };
+      booking_payment: { Args: { p_request: string }; Returns: { booking_id: string | null; amount: number | null; advance: number | null; currency: string | null; paid_at: string | null; paid_with: string | null; payable: boolean | null }[] };
       bs_label: { Args: { p_date_bs: string }; Returns: string };
       can_see_request: { Args: { req: string }; Returns: boolean };
       cancel_request: { Args: { p_request: string }; Returns: Database['public']['Tables']['requests']['Row'] };
@@ -1314,6 +1459,7 @@ export type Database = {
       is_wedding_member: { Args: { w: string }; Returns: boolean };
       leave_review: { Args: { p_request: string; p_rating: number; p_body?: string }; Returns: Database['public']['Tables']['reviews']['Row'] };
       mala_candidates: { Args: { p_wedding: string; p_date_bs: string; p_per_category?: number; p_celebration?: string }; Returns: Json };
+      mark_advance_paid: { Args: { p_request: string; p_method?: Database['public']['Enums']['payment_provider'] }; Returns: Database['public']['Tables']['bookings']['Row'] };
       my_requests: { Args: Record<PropertyKey, never>; Returns: { id: string | null; vendor_id: string | null; date_bs: string | null; guests: number | null; status: Database['public']['Enums']['request_status'] | null; source: string | null; package_id: string | null; quote: Json | null; quote_amount: number | null; hold_until: string | null; visit_at: string | null; created_at: string | null; updated_at: string | null; bride_name: string | null; groom_name: string | null; planner_role: string | null; city: string | null; abroad: boolean | null; lives_in: string | null; budget: string | null; plan: string | null; lives_city: string | null; celebration_kind: string | null; celebration_country: string | null; celebration_city: string | null }[] };
       my_vendor_id: { Args: Record<PropertyKey, never>; Returns: string };
       open_invites: { Args: Record<PropertyKey, never>; Returns: { code: string | null; vendor_id: string | null; vendor_name: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; country: string | null; note: string | null; created_at: string | null; expires_at: string | null }[] };
@@ -1323,6 +1469,7 @@ export type Database = {
       search_vendors: { Args: { p_query?: string; p_category?: Database['public']['Enums']['category']; p_dates?: string[]; p_guests?: number; p_area?: string; p_limit?: number; p_country?: string; p_city?: string; p_ships?: boolean }; Returns: { id: string | null; slug: string | null; name: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; place: string | null; kind: string | null; capacity: number | null; verified_in: string | null; film: string | null; reply_minutes: number | null; from_amount: number | null; free_dates: string[] | null; free_count: number | null; cover_path: string | null; country: string | null; currency: string | null; reach: string | null; ships_abroad: boolean | null; languages: string[] | null }[] };
       send_quote: { Args: { p_request: string; p_quote: Json }; Returns: Database['public']['Tables']['requests']['Row'] };
       set_visit: { Args: { p_request: string; p_at: string }; Returns: Database['public']['Tables']['requests']['Row'] };
+      start_payment: { Args: { p_request: string; p_provider: Database['public']['Enums']['payment_provider']; p_test?: boolean }; Returns: Database['public']['Tables']['payments']['Row'] };
       try_uuid: { Args: { t: string }; Returns: string };
       vendor_free_on: { Args: { p_vendor: string; p_date_bs: string }; Returns: boolean };
       vendor_from_amount: { Args: { p_vendor: string; p_guests: number }; Returns: number };
@@ -1335,6 +1482,8 @@ export type Database = {
       category: 'venue' | 'photo' | 'makeup' | 'mehendi' | 'catering' | 'decor' | 'pandit' | 'band' | 'planner' | 'astrologer' | 'mandap' | 'flowers' | 'bridal_wear' | 'groom_wear' | 'jewellery' | 'cards' | 'video_invites' | 'gifts' | 'dj' | 'singers' | 'choreography' | 'emcee' | 'sweets' | 'photo_booth' | 'transport' | 'stays' | 'reels';
       lagan_time: 'day' | 'night' | 'both';
       mala_status: 'draft' | 'saved' | 'sent';
+      payment_provider: 'khalti' | 'esewa' | 'cash' | 'bank';
+      payment_status: 'initiated' | 'pending' | 'completed' | 'failed' | 'refunded';
       request_status: 'waiting' | 'replied' | 'held' | 'booked' | 'declined' | 'cancelled';
       verification_status: 'draft' | 'submitted' | 'needs_more' | 'approved' | 'rejected';
     };

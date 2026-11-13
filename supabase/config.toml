@@ -40,6 +40,11 @@ verify_jwt = true
 # Called by pg_cron with a shared secret, not by users, so no JWT.
 verify_jwt = false
 
+[functions.pay]
+# The wallets send couples' browsers back here without a Supabase token; the signed-in calls
+# (start, check) verify the token themselves.
+verify_jwt = false
+
 [functions.rates]
 # Refreshes fx_rates daily. Called by pg_cron with the same shared secret as notify.
 verify_jwt = false

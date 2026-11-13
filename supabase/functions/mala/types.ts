@@ -53,6 +53,9 @@ export type Candidate = {
   reach?: string;
   packages: Package[];
   prices: Price[];
+  /** What couples thought, out of 5, and how many said. */
+  rating?: number | null;
+  review_count?: number | null;
 };
 
 export type LaganDate = { date_bs: string; label: string };

@@ -348,3 +348,20 @@ export type HelpItem = Database['public']['Functions']['feedback_inbox']['Return
 /** Admins: messages and call-back requests not yet dealt with, oldest first. */
 export const loadHelpQueue = async (): Promise<HelpItem[]> => must(await supabase.rpc('feedback_inbox'));
 export const helpDone = async (id: string) => check(await supabase.rpc('feedback_done', { p_id: id }));
+
+// ============================================================================================
+// The advance: paid through a wallet, or received another way
+// ============================================================================================
+
+export type AdvanceInfo = { advance: number; currency: string; paidAt: string | null; paidWith: string | null };
+
+export async function bookingPayment(requestId: string): Promise<AdvanceInfo | null> {
+  const rows = check(await supabase.rpc('booking_payment', { p_request: requestId }));
+  const r = rows?.[0];
+  return r ? { advance: r.advance ?? 0, currency: r.currency ?? 'NPR', paidAt: r.paid_at, paidWith: r.paid_with } : null;
+}
+
+/** The couple paid the advance in cash or by bank, not in the app. */
+export const markAdvancePaid = async (requestId: string, method: 'cash' | 'bank') =>
+  check(await supabase.rpc('mark_advance_paid', { p_request: requestId, p_method: method }));
+

@@ -15,37 +15,52 @@ import { CATEGORIES, getCategory, type CategoryId, type Vendor } from '@/data/ve
 
 /** Other words couples use for each kind of vendor. */
 export const ALSO: Record<CategoryId, string> = {
-  venue: 'venue hall banquet party palace lawn garden hotel resort',
-  photo: 'photographer photography photo video videographer film cinematic',
-  makeup: 'makeup make-up bridal beauty hair parlour parlor',
-  mehendi: 'mehendi mehndi henna',
-  catering: 'catering caterer food bhoj feast',
-  decor: 'decor decoration decorator flowers mandap stage',
-  pandit: 'pandit priest puja purohit',
-  band: 'band panche baja naumati dhime',
-  planner: 'planner coordinator organiser organizer',
-  astrologer: 'astrologer jyotish kundali chinna saait lagan',
-  mandap: 'mandap tent pandal canopy',
-  flowers: 'flowers florist garland mala phool',
-  bridal_wear: 'bridal wear lehenga saree sari gown choli',
-  groom_wear: 'groom daura suruwal suit sherwani topi dhaka',
-  jewellery: 'jewellery jewelry gold tilahari pote ring necklace',
-  cards: 'cards card invitation nimto printing print',
+  venue: 'venue hall banquet party palace lawn garden hotel resort bhawan पार्टी प्यालेस ब्याङ्क्वेट हल भवन होटल रिसोर्ट बगैंचा',
+  photo: 'photographer photography photo video videographer film cinematic photoshoot prewedding drone फोटो फोटोग्राफर फोटोग्राफी भिडियो भिडियोग्राफर क्यामेरा',
+  makeup: 'makeup make-up bridal beauty hair parlour parlor मेकअप ब्युटी ब्यूटी पार्लर',
+  mehendi: 'mehendi mehndi henna मेहन्दी मेंहदी',
+  catering: 'catering caterer food bhoj bhojan feast khana khanpan भोज भोजन खाना खानपान क्याटरिङ',
+  decor: 'decor decoration decorator flowers mandap stage sajawat सजावट डेकोरेसन',
+  pandit: 'pandit priest puja purohit pujari guruji पण्डित पंडित पुरोहित पुजारी पूजा',
+  band: 'band panche baja naumati dhime पञ्चे पन्चे बाजा नौमती धिमे',
+  planner: 'planner coordinator organiser organizer प्लानर',
+  astrologer: 'astrologer jyotish jyotishi kundali chinna saait lagan ज्योतिष ज्योतिषी चिना कुण्डली साइत लगन',
+  mandap: 'mandap tent pandal canopy मण्डप मंडप टेन्ट',
+  flowers: 'flowers florist garland mala phool फूल माला',
+  bridal_wear: 'bridal wear lehenga saree sari gown choli लेहेंगा साडी चोलो चोली',
+  groom_wear: 'groom daura suruwal suit sherwani topi dhaka दौरा सुरुवाल टोपी ढाका',
+  jewellery: 'jewellery jewelry gold gahana tilahari pote ring necklace गहना सुन तिलहरी पोते औंठी',
+  cards: 'cards card invitation nimto printing print निम्तो कार्ड',
   video_invites: 'video invite invites ecard digital',
-  gifts: 'gifts gift koseli favours favors hamper',
-  dj: 'dj sound speakers lights lighting',
-  singers: 'singer singers live music dohori ghazal',
-  choreography: 'choreographer choreography sangeet dance dancers',
-  emcee: 'emcee mc host anchor presenter',
-  sweets: 'cake cakes mithai sweets dessert sel roti',
+  gifts: 'gifts gift koseli favours favors hamper कोसेली उपहार',
+  dj: 'dj sound speakers lights lighting डीजे डिजे',
+  singers: 'singer singers live music dohori ghazal गायक गायिका दोहोरी गजल',
+  choreography: 'choreographer choreography sangeet dance dancers नाच नृत्य डान्स',
+  emcee: 'emcee mc host anchor presenter एमसी उद्घोषक',
+  sweets: 'cake cakes mithai sweets dessert sel roti मिठाई केक सेलरोटी',
   photo_booth: 'photo booth photobooth',
-  transport: 'car cars doli horse transport limo',
-  stays: 'stay stays rooms homestay accommodation hotel',
+  transport: 'car cars doli horse transport limo gaadi gadi गाडी कार डोली घोडा',
+  stays: 'stay stays rooms homestay accommodation hotel होमस्टे कोठा',
   reels: 'reels reel tiktok creator content',
 };
 
-/** Lowercase words, in any script. "Daura-Suruwal" → ["daura", "suruwal"]. */
-export const words = (text: string) => text.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+/** Lowercase words, in any script. "Daura-Suruwal" → ["daura", "suruwal"]. Joiners inside Devanagari don't split a word. */
+export const words = (text: string) =>
+  text.normalize('NFC').replace(/[\u200c\u200d]/g, '').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+
+/** Words that say nothing about which vendor: "a wedding photographer in Pokhara" is about the photographer in Pokhara. */
+const FILLER = new Set(
+  'a an the and or for in at near of with to my our me best good nice wedding weddings biha bihe vendor vendors service services nepali nepalese ko ka ki lagi ma ra बिहे बिहा विवाह को का की लागि मा र राम्रो'.split(' '),
+);
+
+/** What a couple types, without the filler, unless filler is all there is. */
+export function meaningful(query: string): string[] {
+  const all = words(query);
+  const kept = all.filter((w) => !FILLER.has(w));
+  return kept.length ? kept : all;
+}
+
+const LANGUAGE: Record<string, string> = { ne: 'nepali नेपाली', en: 'english', hi: 'hindi हिन्दी', mai: 'maithili मैथिली', new: 'newari nepal bhasa नेवारी', bho: 'bhojpuri' };
 
 /** Edits between two words (insert, delete, change, swap two letters), stopping past `max`. */
 export function distance(a: string, b: string, max = 2): number {
@@ -85,7 +100,9 @@ export function wordMatch(typed: string, word: string): number {
   return 0;
 }
 
-const FIELD = { name: 3, category: 2.5, also: 2, place: 1.5 } as const;
+// The vendor's own words (about, languages, packages) count least, and only for whole words that
+// don't name a kind of vendor: "Newari" or "drone" find them; "car" doesn't find "parking for 80 cars".
+const FIELD = { name: 3, category: 2.5, also: 2, place: 1.5, text: 1 } as const;
 type Field = keyof typeof FIELD;
 
 function fieldsOf(v: Vendor): [Field, string[]][] {
@@ -95,17 +112,18 @@ function fieldsOf(v: Vendor): [Field, string[]][] {
     ['category', words(`${c.label} ${c.short ?? ''} ${c.ne}`)],
     ['also', words(ALSO[v.category])],
     ['place', words(`${v.area} ${v.place ?? ''} ${v.kind ?? ''}`)],
+    ['text', words([v.about ?? '', ...(v.languages ?? []).map((l) => LANGUAGE[l] ?? l), ...(v.packages ?? []).flatMap((p) => [p.name, ...p.includes])].join(' '))],
   ];
 }
 
 /** The best a typed word does against a vendor: its score, and whether it was a whole-word match. */
-function best(typed: string, fields: [Field, string[]][]) {
+function best(typed: string, fields: [Field, string[]][], namesKind: boolean) {
   let score = 0;
   let whole = false;
   for (const [field, list] of fields) {
     for (const w of list) {
       const m = wordMatch(typed, w);
-      if (!m) continue;
+      if (!m || (field === 'text' && (m !== 1 || namesKind))) continue;
       score = Math.max(score, m * FIELD[field]);
       if (m === 1) whole = true;
     }
@@ -129,17 +147,18 @@ export type SearchResult = {
 };
 
 export function searchVendors(vendors: Vendor[], query: string, freeOn: (v: Vendor) => number): SearchResult {
-  const typed = words(query);
+  const typed = meaningful(query);
   const empty: SearchResult = { groups: [], missing: [], nearMisses: false };
   if (!typed.length) return empty;
+  const named = typed.map(categoriesNamed);
 
   const scored = vendors.map((vendor) => {
     const fields = fieldsOf(vendor);
-    return { vendor, per: typed.map((t) => best(t, fields)) };
+    return { vendor, per: typed.map((t, i) => best(t, fields, named[i].length > 0)) };
   });
 
   // A word that names something exactly, in a vendor or a kind of vendor, drops looser matches.
-  const exact = typed.map((t, i) => scored.some((s) => s.per[i].whole) || categoriesNamed(t).length > 0);
+  const exact = typed.map((t, i) => scored.some((s) => s.per[i].whole) || named[i].length > 0);
   const hits: Hit[] = scored
     .filter((s) => s.per.every((p, i) => p.score > 0 && (!exact[i] || p.whole)))
     .map((s) => {
@@ -160,7 +179,6 @@ export function searchVendors(vendors: Vendor[], query: string, freeOn: (v: Vend
     .sort((a, b) => order(a.hits[0], b.hits[0]));
 
   // Every typed word names this kind, and nobody here does it yet.
-  const named = typed.map(categoriesNamed);
   const missing = CATEGORIES.map((c) => c.id).filter((id) => named.every((list) => list.includes(id)) && !groups.some((g) => g.category === id));
 
   const nearMisses = hits.length > 0 && !exact.some(Boolean) && scored.every((s) => s.per.every((p) => p.score === 0 || !p.whole));
@@ -168,4 +186,4 @@ export function searchVendors(vendors: Vendor[], query: string, freeOn: (v: Vend
 }
 
 /** Every kind of vendor a sentence names: "a photographer and makeup on Falgun 11" → photo, makeup. */
-export const namedCategories = (text: string): CategoryId[] => [...new Set(words(text).flatMap(categoriesNamed))];
+export const namedCategories = (text: string): CategoryId[] => [...new Set(meaningful(text).flatMap(categoriesNamed))];

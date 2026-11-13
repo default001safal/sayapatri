@@ -180,6 +180,26 @@ select cron.schedule('sayapatri-rates', '20 0 * * *', $$
 $$);
 ```
 
+## Paying the advance
+
+Couples pay a booking's advance from the chat, with Khalti or eSewa; the vendor sees it paid on the
+request. Advances paid in cash or by bank, the vendor marks received. The amount is always the
+booking's own (`bookings.advance`), and a payment only counts once the wallet itself says so: the
+`pay` function asks Khalti's lookup or eSewa's status check, never the couple's browser. Money lands
+in Sayapatri's merchant account; `payouts` lists what each vendor is owed (paid out by hand for now).
+
+It's off until switched on. To try it with test money:
+
+```sh
+supabase secrets set PAYMENTS_MODE=test KHALTI_SECRET_KEY=<live_secret_key from test-admin.khalti.com>
+supabase functions deploy pay --no-verify-jwt
+```
+
+eSewa's test merchant (`EPAYTEST`) needs nothing. Test payments are kept (`payments.test`) but never
+mark an advance paid. For real money: a registered business, merchant accounts with both wallets,
+then `PAYMENTS_MODE=live`, Khalti's live key, `ESEWA_PRODUCT_CODE` and `ESEWA_SECRET_KEY`. Vendors
+abroad (dollars, pounds…) are paid directly for now; wallets only take rupees.
+
 ## Building for the stores
 
 Each app has an `eas.json` with two profiles: `apk` (the installable APK, on the `main` update

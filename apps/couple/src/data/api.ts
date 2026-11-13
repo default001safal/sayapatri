@@ -7,7 +7,9 @@ import { toCelebrations, toThreads, toVendor, type CelebrationRow, type RequestR
 import type { CategoryId, Vendor } from '@/data/vendors';
 import { fromKey, toAD, type DateKey } from '@/lib/bs-calendar';
 import type { Celebration, Plan } from '@/store/planner';
-import { supabase } from '@/lib/supabase';
+import { fetch as streamingFetch } from 'expo/fetch';
+
+import { supabase, SUPABASE_KEY, SUPABASE_URL } from '@/lib/supabase';
 
 /** Turns a Supabase error into something worth showing, and stops the caller. */
 function check<T>(result: { data: T; error: { message: string; code?: string } | null }): T {
@@ -84,7 +86,7 @@ export type WeddingFields = {
   guests: number; budget: string; needs: CategoryId[]; laganDates: DateKey[];
 };
 
-const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+export const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 const isoDate = (k: DateKey) => {
   const d = toAD(fromKey(k));
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -237,26 +239,123 @@ export type MalaReply = {
   mala_id: string | null;
 };
 
-/** Ask the Mala function. History is the last few turns, so "try Falgun 20 instead" makes sense. */
-export async function askMala(args: { weddingId: string; celebrationId?: string; prompt: string; dateKey?: DateKey; history: { role: 'user' | 'assistant'; content: string }[] }): Promise<MalaReply> {
-  const { data, error } = await supabase.functions.invoke<MalaReply>('mala', {
-    body: { wedding_id: args.weddingId, celebration_id: isUuid(args.celebrationId ?? '') ? args.celebrationId : undefined, prompt: args.prompt, date_bs: args.dateKey, history: args.history },
-  });
+/** What Mala lets the app know while she works: who's free, then her words as she writes them. */
+export type MalaProgress = { vendors?: number; reply?: string };
+
+const MALA_DOWN = 'Mala couldn’t answer just now. Try again in a moment.';
+
+/**
+ * Ask the Mala function. History is the last few turns, so "try Falgun 20 instead" makes sense.
+ * With `onProgress` the answer streams: the app hears how many vendors are free, then her reply
+ * as it's written, then the mala.
+ */
+export async function askMala(
+  args: { weddingId: string; celebrationId?: string; prompt: string; dateKey?: DateKey; history: { role: 'user' | 'assistant'; content: string }[] },
+  onProgress?: (p: MalaProgress) => void,
+): Promise<MalaReply> {
+  const body = { wedding_id: args.weddingId, celebration_id: isUuid(args.celebrationId ?? '') ? args.celebrationId : undefined, prompt: args.prompt, date_bs: args.dateKey, history: args.history };
+  if (onProgress) return askMalaStreaming(body, onProgress);
+  const { data, error } = await supabase.functions.invoke<MalaReply>('mala', { body });
   if (error || !data) {
-    let message = 'Mala couldn’t answer just now. Try again in a moment.';
+    let message = MALA_DOWN;
     try {
-      const body = await (error as { context?: Response })?.context?.json?.();
-      if (body?.error) message = body.error;
+      const reply = await (error as { context?: Response })?.context?.json?.();
+      if (reply?.error) message = reply.error;
     } catch {}
     throw new Error(message);
   }
   return data;
 }
 
+async function askMalaStreaming(body: object, onProgress: (p: MalaProgress) => void): Promise<MalaReply> {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error('Sign in first');
+  const res = await streamingFetch(`${SUPABASE_URL}/functions/v1/mala`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session.access_token}`, apikey: SUPABASE_KEY },
+    body: JSON.stringify({ ...body, stream: true }),
+  });
+  if (!res.ok) {
+    const reply = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(reply?.error ?? MALA_DOWN);
+  }
+  // A Mala function from before streaming answers in one piece.
+  if (!(res.headers.get('content-type') ?? '').includes('ndjson') || !res.body) return (await res.json()) as MalaReply;
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (value) buffer += decoder.decode(value, { stream: !done });
+    let end;
+    while ((end = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, end).trim();
+      buffer = buffer.slice(end + 1);
+      if (!line) continue;
+      const event = JSON.parse(line) as { type: string; vendors?: number; text?: string; error?: string } & MalaReply;
+      if (event.type === 'found') onProgress({ vendors: event.vendors });
+      else if (event.type === 'reply') onProgress({ reply: event.text });
+      else if (event.type === 'done') return event;
+      else if (event.type === 'error') throw new Error(event.error ?? MALA_DOWN);
+    }
+    if (done) break;
+  }
+  throw new Error(MALA_DOWN);
+}
+
+// ============================================================================================
+// Paying the advance (the pay function talks to Khalti and eSewa)
+// ============================================================================================
+
+export type Wallet = 'khalti' | 'esewa';
+export type AdvanceInfo = { advance: number; currency: string; paidAt: string | null; paidWith: string | null; payable: boolean };
+
+async function functionError(error: unknown, fallback: string): Promise<string> {
+  try {
+    const body = await (error as { context?: Response })?.context?.json?.();
+    if (body?.error) return body.error;
+  } catch {}
+  return fallback;
+}
+
+/** The booking's advance, and whether it's paid. Null when nothing is booked. */
+export async function bookingPayment(requestId: string): Promise<AdvanceInfo | null> {
+  const rows = check(await supabase.rpc('booking_payment', { p_request: requestId }));
+  const r = rows?.[0];
+  return r ? { advance: r.advance ?? 0, currency: r.currency ?? 'NPR', paidAt: r.paid_at, paidWith: r.paid_with, payable: Boolean(r.payable) } : null;
+}
+
+/** Which wallets are switched on, and whether it's test money. */
+export async function paymentOptions(): Promise<{ mode: 'off' | 'test' | 'live'; providers: Wallet[] }> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/pay/options`, { headers: { apikey: SUPABASE_KEY } });
+    if (res.ok) return (await res.json()) as { mode: 'off' | 'test' | 'live'; providers: Wallet[] };
+  } catch {}
+  return { mode: 'off', providers: [] };
+}
+
+/** Starts paying the advance: returns the wallet's page to open. */
+export async function startPayment(requestId: string, provider: Wallet): Promise<{ payment_id: string; url: string; test: boolean }> {
+  const { data, error } = await supabase.functions.invoke<{ payment_id: string; url: string; test: boolean }>('pay', { body: { request_id: requestId, provider } });
+  if (error || !data) throw new Error(await functionError(error, 'Couldn’t reach the wallet. Try again in a moment.'));
+  return data;
+}
+
+/** After the wallet's page closes: what the wallet itself says happened. */
+export async function checkPayment(paymentId: string): Promise<'completed' | 'pending' | 'failed' | 'refunded' | 'initiated'> {
+  const { data, error } = await supabase.functions.invoke<{ status: 'completed' | 'pending' | 'failed' | 'refunded' | 'initiated' }>('pay/check', { body: { payment_id: paymentId } });
+  if (error || !data) throw new Error(await functionError(error, 'Couldn’t check the payment. It will show here once the wallet confirms.'));
+  return data.status;
+}
+
 export async function loadMalas(weddingId: string) {
   return check(await supabase.from('malas').select('id, title, date_bs, vendor_ids, status, created_at, prompt, total, items').eq('wedding_id', weddingId).order('created_at', { ascending: false }).limit(50));
 }
 export const setMalaStatus = async (id: string, status: 'draft' | 'saved' | 'sent') => check(await supabase.from('malas').update({ status }).eq('id', id));
+/** A mala changed on the phone (a vendor swapped, saved, sent), so it reads the same everywhere. */
+export const saveMala = async (id: string, m: { title: string; date_bs: string; vendor_ids: string[]; status: 'draft' | 'saved' | 'sent'; total?: number }) =>
+  check(await supabase.from('malas').update(m).eq('id', id));
 
 // ============================================================================================
 // Notifications, devices, the account

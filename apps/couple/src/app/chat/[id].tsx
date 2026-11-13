@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AdvancePay } from '@/components/AdvancePay';
 import { AppText } from '@/components/AppText';
 import { IconButton, PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Tika } from '@/components/decor';
@@ -213,9 +214,13 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
                   {formatMoney(total, vendorCurrency(vendor))}
                 </AppText>
               </View>
-              <AppText size={12.5} color={colors.paperMuted}>
-                {`Advance to confirm: ${formatMoney(advanceFor(total), vendorCurrency(vendor))} · the rest on the day`}
-              </AppText>
+              {bookedOn ? (
+                <AdvancePay vendor={vendor} requestId={p.requestIds[vendor.id]} fallbackAdvance={advanceFor(total)} />
+              ) : (
+                <AppText size={12.5} color={colors.paperMuted}>
+                  {`Advance to confirm: ${formatMoney(advanceFor(total), vendorCurrency(vendor))} · the rest on the day`}
+                </AppText>
+              )}
             </LoktaPaper>
           ) : null}
 

@@ -17,6 +17,15 @@ const HINTS: Hint[] = [
   { test: /cheap|budget|afford|save|simple|small|सस्तो/i, title: 'Simple mala', cheapest: true },
 ];
 
+/** Couples' ratings, pulled toward 4 while there are only a few reviews (the same as mala_candidates). */
+export const reviewScore = (v: Candidate) => ((v.rating ?? 0) * (v.review_count ?? 0) + 8) / ((v.review_count ?? 0) + 2);
+
+/** Among those costing at most a fifth more than the cheapest, the best reviewed. `list` is cheapest first. */
+export function bestReviewed(list: Candidate[]): Candidate {
+  const near = list.filter((v) => v.from_amount <= list[0].from_amount * 1.2);
+  return [...near].sort((a, b) => reviewScore(b) - reviewScore(a))[0] ?? list[0];
+}
+
 /** A mala built without the model, in the same shape the model would have returned. */
 export function fallbackReply(wedding: Wedding, candidates: Candidate[], prompt: string, dateBs: string): ModelReply {
   const hints = HINTS.filter((h) => h.test.test(prompt));
@@ -26,7 +35,9 @@ export function fallbackReply(wedding: Wedding, candidates: Candidate[], prompt:
     const inCategory = candidates.filter((v) => v.category === category).sort((a, b) => a.from_amount - b.from_amount);
     if (!inCategory.length) return [];
     const preferred = hints.map((h) => h.prefer && inCategory.find(h.prefer)).find(Boolean);
-    const pick = preferred ?? inCategory[0];   // cheapest, unless a word in the prompt asked otherwise
+    // Cheapest when they asked for cheap; otherwise the best reviewed within a fifth of the cheapest.
+    const cheapest = hints.some((h) => h.cheapest);
+    const pick = preferred ?? (cheapest ? inCategory[0] : bestReviewed(inCategory));
     return [{ category, vendor_id: pick.id, package_id: null }];
   });
 

@@ -34,6 +34,13 @@ ok('"dj": nobody yet, and it says so', find('dj').groups.length === 0 && find('d
 ok('"tent" is not content creators', !cats('tent').includes('reels'), cats('tent'));
 ok('"bhaktapur": vendors there', find('bhaktapur').groups.length > 0 && find('bhaktapur').groups.every((g) => g.hits.every((h) => h.vendor.area === 'Bhaktapur')));
 ok('"xyzzy": nothing', find('xyzzy').groups.length === 0 && !find('xyzzy').missing.length);
+ok('"फोटोग्राफर" (Nepali) finds photographers', cats('फोटोग्राफर')[0] === 'photo', cats('फोटोग्राफर'));
+ok('"पण्डित" and "पंडित" both find pandits', cats('पण्डित')[0] === 'pandit' && cats('पंडित')[0] === 'pandit');
+ok('"bhoj" and "भोज" find caterers', cats('bhoj').includes('catering') && cats('भोज').includes('catering'));
+ok('"wedding photographer": filler words don\'t narrow it', names('wedding photographer').length === names('photographer').length, names('wedding photographer'));
+ok('"newari": from what vendors say about themselves', names('newari').includes('Heritage courtyard'), names('newari'));
+ok('"car" doesn\'t find a venue for its parking', !cats('car').includes('venue'), cats('car'));
+ok('"hindi": vendors who speak it', searchVendors(SAMPLE_VENDORS, 'hindi', () => 0).groups.flatMap((g) => g.hits).some((h) => h.vendor.name === 'Sabina Bridal Studio'));
 ok('free on more lagan dates first, among equals', (() => {
   const r = searchVendors(here, 'photographer', (v) => (v.name === 'Patan light studio' ? 3 : 1)).groups[0].hits;
   return r[0].vendor.name === 'Patan light studio';

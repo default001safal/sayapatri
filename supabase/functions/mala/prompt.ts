@@ -22,6 +22,7 @@ Hard rules:
 - Only use a date from the dates you are given for this celebration.
 - If no candidate fits a category, leave it out and say so in notes. Do not substitute another category.
 - When they ask for something cheap, simple, small or within a budget, take the lowest "from" price in every category.
+- Otherwise, between vendors who fit, prefer the one couples rated higher, unless it costs a lot more. When a rating is the reason, the why can say so ("rated 4.8 by 12 couples"). Never invent a rating.
 - Notes are only for what you could not do: a category with nobody free, or a total over their budget. Never explain your choices there.
 - Never promise that a date is held or booked. Vendors confirm every booking.
 - If the couple asks about anything other than planning their wedding, say that is not something you can help with and bring them back to the wedding.
@@ -59,6 +60,7 @@ function vendorLine(v: Candidate): string {
     v.country && v.country !== 'NP' ? ` | based abroad (${v.country})` : '',
     v.reach === 'abroad' ? ' | travels' : '',
     packages ? ` | packages: ${packages}` : extras ? ` | prices: ${extras}` : '',
+    v.review_count ? ` | rated ${v.rating} by ${v.review_count} ${v.review_count === 1 ? 'couple' : 'couples'}` : ' | no reviews yet',
     v.about ? ` | ${v.about}` : '',
   ].join('');
 }

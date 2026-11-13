@@ -24,6 +24,7 @@ jobs:
       - run: npx expo lint
       - run: npx tsx src/data/mappers.test.ts
       - run: npx tsx src/lib/search.test.ts
+      - run: npx tsx src/lib/mala.test.ts
 
   vendor-app:
     runs-on: ubuntu-latest
@@ -54,6 +55,7 @@ jobs:
       - run: npx -y tsx@4 supabase/functions/mala/mala.test.ts
       - run: npx -y tsx@4 supabase/functions/notify/notify.test.ts
       - run: npx -y tsx@4 supabase/functions/rates/rates.test.ts
+      - run: npx -y tsx@4 supabase/functions/pay/pay.test.ts
 
   database:
     runs-on: ubuntu-latest

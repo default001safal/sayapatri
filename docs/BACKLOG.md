@@ -19,6 +19,25 @@ listings), E6 (staging project), E7 (Pro plan), F1 (redeploy `mala`), F6 (OpenRo
 
 **Still open:** C7 · D10 · E8 · F4 · F5 · F7 · G1 · G6 · G7 (B6, C10, D5, D9, G2 and G5 done 12 Nov).
 
+## Search, Mala and payments — 13 Nov 2026
+
+**Done in code** (live once `20261116000000_mala_reviews` and `20261116000100_payments` are applied
+and `mala` and `pay` are deployed):
+- **Search** reads Nepali script and romanized words ("फोटोग्राफर", "पंडित", "bhoj", "gaadi"),
+  ignores filler ("a wedding photographer in Pokhara"), and searches what vendors say about
+  themselves, their languages and packages ("Newari", "drone", "Hindi").
+- **Mala** prefers well-reviewed vendors (ratings pulled toward 4 while there are few reviews) and can
+  say why; the best reviewed two per category always reach her candidate list.
+- **Budgets** ("under 10 lakh", "$20k", "१० लाख") are read on the phone too: the mala trades down
+  until it fits, and says how it went.
+- **F4** Swaps, saves and sends on a server mala are written back, so they survive a reload.
+- **F5** Mala streams: the app hears how many vendors are free, then her reply as she writes it.
+- **D1 (started)** Advances by Khalti or eSewa, or marked received by the vendor; off until switched
+  on (README › Paying the advance). Payouts to vendors are a ledger, paid by hand.
+
+**Open:** search in the database once a place has a few thousand vendors (the phone does it today);
+refunds; payouts screen for admins; Stripe for couples abroad.
+
 ## Launch prep — 12 Nov 2026
 
 **Done in code** (live once `20261115000000_launch_prep` is applied and `rates` is deployed with

@@ -49,6 +49,8 @@ export type MalaRequest = {
   place?: MalaPlace;
   /** "engagement", "mehendi"…: a vendor's package named for it is chosen first. */
   kind?: string;
+  /** "Under 10 lakh", "within $20k": the most the whole team should come to. */
+  budget?: { amount: number; currency: string };
 };
 
 /** What one vendor costs in this package, with the line that explains it. */
@@ -89,18 +91,91 @@ function priceIn(vendor: Vendor, guests: number, packageId?: string, kind?: stri
 const isFree = (v: Vendor, key: DateKey) => availabilityFor(v, key) === 'free';
 
 /** One vendor per category, free on the date, from those who work the celebration's place. */
+/**
+ * How well couples rate a vendor, pulled toward 4 when there are only a few reviews, so one
+ * five-star review doesn't beat forty at 4.8, and a vendor with none isn't buried.
+ */
+export const reviewScore = (v: Vendor) => ((v.rating ?? 0) * (v.reviewCount ?? 0) + 4 * 2) / ((v.reviewCount ?? 0) + 2);
+
 export function buildPackage(req: MalaRequest, guests: number): MalaPackage {
   const items: PackageItem[] = [];
+  const cost = (v: Vendor) => convert(priceFor(v, guests, undefined, req.kind).amount, vendorCurrency(v), 'NPR', useRates.getState().rates);
   for (const cat of CATEGORIES.map((c) => c.id).filter((id) => req.categories.includes(id))) {
     const free = allVendors().filter((v) => v.category === cat && inPlace(v, req.place) && isFree(v, req.dateKey));
     if (!free.length) continue;
     const pick = req.cheaper.includes(cat)
-      ? [...free].sort((a, b) => priceFor(a, guests).amount - priceFor(b, guests).amount)[0]
-      : (req.prefer.map((id) => free.find((v) => v.id === id)).find(Boolean) ?? free[0]);
+      ? [...free].sort((a, b) => cost(a) - cost(b))[0]
+      : (req.prefer.map((id) => free.find((v) => v.id === id)).find(Boolean) ?? [...free].sort((a, b) => reviewScore(b) - reviewScore(a))[0]);
     items.push({ vendor: pick, ...priceFor(pick, guests, undefined, req.kind) });
   }
   const currency = placeCurrency(req.place);
-  return { title: req.title, dateKey: req.dateKey, items, total: totalOf(items, currency), currency, place: req.place };
+  const pkg = { title: req.title, dateKey: req.dateKey, items, total: totalOf(items, currency), currency, place: req.place };
+  return req.budget ? fitBudget(pkg, req, guests) : pkg;
+}
+
+/** The budget in the mala's own money. */
+const budgetIn = (req: MalaRequest, currency: string) => (req.budget ? Math.round(convert(req.budget.amount, req.budget.currency, currency, useRates.getState().rates)) : undefined);
+
+/**
+ * Over budget: swap whoever saves the most for the cheapest person free that day in the same
+ * kind of work, and again, until it fits or there's nobody cheaper.
+ */
+function fitBudget(pkg: MalaPackage, req: MalaRequest, guests: number): MalaPackage {
+  const cap = budgetIn(req, pkg.currency) ?? Infinity;
+  let current = pkg;
+  for (let round = 0; round < 30 && current.total > cap; round++) {
+    let bestSwap: { index: number; item: PackageItem; saves: number } | undefined;
+    current.items.forEach((item, index) => {
+      const now = totalOf([item], pkg.currency);
+      for (const v of allVendors()) {
+        if (v.category !== item.vendor.category || v.id === item.vendor.id || !inPlace(v, pkg.place) || !isFree(v, pkg.dateKey)) continue;
+        const next = { vendor: v, ...priceFor(v, guests, undefined, req.kind) };
+        const saves = now - totalOf([next], pkg.currency);
+        if (saves > 0 && (!bestSwap || saves > bestSwap.saves)) bestSwap = { index, item: next, saves };
+      }
+    });
+    if (!bestSwap) break;
+    const items = current.items.map((it, i) => (i === bestSwap!.index ? bestSwap!.item : it));
+    current = { ...current, items, total: totalOf(items, pkg.currency) };
+  }
+  return current;
+}
+
+/** What Mala says about the budget, when one was asked for. */
+export function budgetNote(pkg: MalaPackage, req: MalaRequest): string | undefined {
+  const cap = budgetIn(req, pkg.currency);
+  if (!cap || !pkg.items.length) return undefined;
+  return pkg.total <= cap
+    ? `That’s inside your ${money(cap, pkg.currency)}, with ${money(cap - pkg.total, pkg.currency)} to spare.`
+    : `That’s ${money(pkg.total - cap, pkg.currency)} over your ${money(cap, pkg.currency)}, even with the most affordable people free that day. Drop a category, or try another date.`;
+}
+
+const DEVANAGARI_DIGITS = '०१२३४५६७८९';
+const CURRENCY_WORDS: [RegExp, string][] = [
+  [/\$|usd|dollars?/, 'USD'],
+  [/£|gbp|pounds?/, 'GBP'],
+  [/€|eur|euros?/, 'EUR'],
+  [/aud/, 'AUD'],
+  [/cad/, 'CAD'],
+];
+
+/** "Under 10 lakh", "15 lakhs", "Rs 8,00,000", "$20k", "१० लाख". Only amounts with money words count. */
+export function readBudget(text: string, fallbackCurrency = 'NPR'): MalaRequest['budget'] {
+  const t = text.toLowerCase().replace(/[०-९]/g, (d) => String(DEVANAGARI_DIGITS.indexOf(d)));
+  const lakh = /(\d+(?:\.\d+)?)\s*(lakhs?|lacs?|लाख)/.exec(t);
+  if (lakh) return { amount: Math.round(Number(lakh[1]) * 100000), currency: 'NPR' };
+  const crore = /(\d+(?:\.\d+)?)\s*(crores?|करोड)/.exec(t);
+  if (crore) return { amount: Math.round(Number(crore[1]) * 10000000), currency: 'NPR' };
+  const rupees = /(?:rs\.?|npr|रु\.?)\s*(\d[\d,]*)|(\d[\d,]*)\s*(?:rupees|rs\b|रुपैयाँ)/.exec(t);
+  if (rupees) return { amount: Number((rupees[1] ?? rupees[2]).replace(/,/g, '')), currency: 'NPR' };
+  const foreign = /(\$|£|€|usd|gbp|eur|aud|cad)\s*(\d[\d,.]*)\s*(k)?\b|(\d[\d,.]*)\s*(k)?\s*(usd|dollars?|gbp|pounds?|eur|euros?|aud|cad)\b/.exec(t);
+  if (foreign) {
+    const n = Number((foreign[2] ?? foreign[4]).replace(/,/g, '')) * (foreign[3] || foreign[5] ? 1000 : 1);
+    const word = foreign[1] ?? foreign[6];
+    const currency = CURRENCY_WORDS.find(([re]) => re.test(word))?.[1] ?? fallbackCurrency;
+    if (n > 0) return { amount: Math.round(n), currency: word === '$' && fallbackCurrency !== 'NPR' ? fallbackCurrency : currency };
+  }
+  return undefined;
 }
 
 /** A package from a list of vendor ids, e.g. a mala saved earlier. */
@@ -181,12 +256,15 @@ export function readPrompt(text: string, laganDates: DateKey[], needs: CategoryI
   }
   if (/cinematic|film/.test(lower)) prefer.push('candid-cinematic');
   if (/simple|minimal/.test(lower)) prefer.push('mandap-floral');
-  if (/cheap|budget|under|save/.test(lower)) cheaper.push(...CATEGORIES.map((c) => c.id));
+  const budget = readBudget(text, placeCurrency(at?.place));
+  // "Cheap" with no amount: the cheapest free person in every category. With an amount, Mala
+  // keeps her usual picks and only trades down as far as the budget needs.
+  if (!budget && /cheap|budget|under|save|afford|सस्तो/.test(lower)) cheaper.push(...CATEGORIES.map((c) => c.id));
   if (/lake|pokhara/.test(lower)) prefer.unshift('lakeside-resort');
 
   const dateKey = findDate(text, laganDates) ?? bestDate(laganDates) ?? '2083-11-16';
 
-  return { dateKey, categories: [...categories], prefer, cheaper, title, celebrationId: at?.celebrationId, place: at?.place, kind: at?.kind };
+  return { dateKey, categories: [...categories], prefer, cheaper, title, celebrationId: at?.celebrationId, place: at?.place, kind: at?.kind, budget };
 }
 
 /** Follow-ups under a package. */
@@ -220,4 +298,6 @@ export type MalaTurn = {
   notes?: string[];
   /** The mala as the database saved it. */
   malaId?: string;
+  /** While she works: how many vendors are free, and her reply as she writes it. */
+  live?: { vendors?: number; reply?: string };
 };

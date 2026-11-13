@@ -33,6 +33,7 @@ export function MalaInline({ prompt, onClose }: { prompt: string; onClose: () =>
   );
   const [answer, setAnswer] = useState<MalaAnswer | null>(null);
   const [found, setFound] = useState(0);
+  const [liveText, setLiveText] = useState<{ vendors?: number; reply?: string }>({});
   const id = useRef('');
   const weddingId = planner.weddingId;
   const { rememberMala, showToast } = planner;
@@ -42,7 +43,7 @@ export function MalaInline({ prompt, onClose }: { prompt: string; onClose: () =>
     id.current ||= `search-${Date.now()}`;
     const t = setInterval(() => setFound((n) => n + 1), STRING_MS);
     track('mala_asked', { from: 'search' });
-    stringMala(prompt, request, { weddingId, guests }).then((a) => {
+    stringMala(prompt, request, { weddingId, guests, onProgress: (p) => live && setLiveText((l) => ({ ...l, ...p })) }).then((a) => {
       clearInterval(t);
       if (!live) return;
       setAnswer(a);
@@ -114,9 +115,15 @@ export function MalaInline({ prompt, onClose }: { prompt: string; onClose: () =>
               );
             })}
           </View>
-          <AppText size={12.5} color={colors.muted}>
-            {`Stringing your mala · checking ${freeOn(request.dateKey).length} vendors free on ${day(request.dateKey)}`}
-          </AppText>
+          {liveText.reply ? (
+            <AppText size={15} lineHeight={21} weight="semibold">
+              {liveText.reply}
+            </AppText>
+          ) : (
+            <AppText size={12.5} color={colors.muted}>
+              {`Stringing your mala · checking ${liveText.vendors ?? freeOn(request.dateKey).length} vendors free on ${day(request.dateKey)}`}
+            </AppText>
+          )}
         </View>
       ) : pkg.items.length ? (
         <>

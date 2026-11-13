@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AdvanceStatus } from '@/components/AdvanceStatus';
 import { AppText } from '@/components/AppText';
 import { IconButton, PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Toggle } from '@/components/controls';
@@ -187,6 +188,7 @@ function Request({ r }: { r: CoupleRequest }) {
               <AppText size={13} lineHeight={18} color={colors.paperMuted}>
                 {r.quote ? `${money(r.quote.total, b.currency)} · advance ${money(Math.round((r.quote.total * r.quote.advancePct) / 100), b.currency)}` : 'It shows as taken to every couple.'}
               </AppText>
+              <AdvanceStatus requestId={r.id} advance={r.quote ? Math.round((r.quote.total * r.quote.advancePct) / 100) : 0} currency={b.currency} />
             </LoktaPaper>
           ) : null}
           {r.status === 'declined' ? (

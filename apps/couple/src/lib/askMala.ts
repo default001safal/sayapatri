@@ -3,9 +3,9 @@
  * when there's a wedding on the server, the rules on the phone otherwise or when the service can't
  * answer. Either way the answer is a mala of real vendors free on the date.
  */
-import { askMala } from '@/data/api';
+import { askMala, type MalaProgress } from '@/data/api';
 import { getVendor, isVendor } from '@/data/vendors';
-import { buildPackage, totalOf, type MalaPackage, type MalaRequest } from '@/lib/mala';
+import { budgetNote, buildPackage, totalOf, type MalaPackage, type MalaRequest } from '@/lib/mala';
 import { DEMO } from '@/lib/mode';
 
 /** How long Mala takes to find each bead of the mala, on screen. */
@@ -24,20 +24,27 @@ export type MalaAnswer = {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+export type { MalaProgress };
+
 export async function stringMala(
   prompt: string,
   request: MalaRequest,
-  ctx: { weddingId?: string; guests: number; history?: { role: 'user' | 'assistant'; content: string }[] },
+  ctx: { weddingId?: string; guests: number; history?: { role: 'user' | 'assistant'; content: string }[]; onProgress?: (p: MalaProgress) => void },
 ): Promise<MalaAnswer> {
   // The beads string one by one: at least this long, however fast the answer comes.
   const stringing = wait(STRING_MS * (request.categories.length + 1));
+  const onPhone = (fellBack?: string): MalaAnswer => {
+    const pkg = buildPackage(request, ctx.guests);
+    const note = budgetNote(pkg, request);
+    return { pkg, request, notes: note ? [note] : undefined, fellBack };
+  };
   if (DEMO || !ctx.weddingId) {
     await stringing;
-    return { pkg: buildPackage(request, ctx.guests), request };
+    return onPhone();
   }
   try {
     const [{ mala, mala_id }] = await Promise.all([
-      askMala({ weddingId: ctx.weddingId, celebrationId: request.celebrationId, prompt, dateKey: request.dateKey, history: (ctx.history ?? []).slice(-6) }),
+      askMala({ weddingId: ctx.weddingId, celebrationId: request.celebrationId, prompt, dateKey: request.dateKey, history: (ctx.history ?? []).slice(-6) }, ctx.onProgress),
       stringing,
     ]);
     const items = mala.items
@@ -53,6 +60,6 @@ export async function stringMala(
   } catch (err) {
     // No connection, or the service is down: the rules on the phone still find a team.
     await stringing;
-    return { pkg: buildPackage(request, ctx.guests), request, fellBack: err instanceof Error ? err.message : 'Mala couldn’t answer just now.' };
+    return onPhone(err instanceof Error ? err.message : 'Mala couldn’t answer just now.');
   }
 }

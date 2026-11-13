@@ -2,8 +2,8 @@
 // checks on what the model sends back, and the fallback. From the repo root:  npx -y tsx supabase/functions/mala/mala.test.ts
 import { priceFor, rupees } from './pricing.ts';
 import { buildMala, cleanReply } from './validate.ts';
-import { fallbackReply } from './fallback.ts';
-import { parseJson } from './model.ts';
+import { bestReviewed, fallbackReply } from './fallback.ts';
+import { parseJson, partialReply } from './model.ts';
 import { findDate, label } from './dates.ts';
 import { money, convert } from './money.ts';
 import { buildMessages } from './prompt.ts';
@@ -160,6 +160,20 @@ ok('a date key reads as a label', label('2083-11-16') === 'Falgun 16', label('20
 ok('"Falgun 20" is found in a sentence', findDate('try falgun 20 instead', WEDDING.lagan.map((d) => d.date_bs)) === '2083-11-20');
 ok('a bare "the 11th" is found', findDate('what about the 11th?', WEDDING.lagan.map((d) => d.date_bs)) === '2083-11-11');
 ok('no date named means no guess', findDate('something cheaper please', WEDDING.lagan.map((d) => d.date_bs)) === undefined);
+
+// Streaming: Mala's words out of half-written JSON.
+ok('reply so far, mid-word', partialReply('{"title":"Garden mala","date_bs":"2083-11-16","reply":"Here is a te') === 'Here is a te');
+ok('reply with an escaped quote', partialReply('{"reply":"A \\"simple\\" one') === 'A "simple" one', partialReply('{"reply":"A \\"simple\\" one'));
+ok('reply cut mid-escape', partialReply('{"reply":"Falgun 16\\') === 'Falgun 16');
+ok('no reply yet', partialReply('{"title":"Garden') === undefined);
+
+// Reviews: the best reviewed within a fifth of the cheapest.
+const cheap = vendor({ id: 'a', name: 'A', category: 'photo', from_amount: 50000 });
+const loved = vendor({ id: 'b', name: 'B', category: 'photo', from_amount: 58000, rating: 4.9, review_count: 30 });
+const pricey = vendor({ id: 'c', name: 'C', category: 'photo', from_amount: 90000, rating: 5, review_count: 50 });
+ok('a much-loved vendor a little dearer wins', bestReviewed([cheap, loved, pricey]).id === 'b');
+ok('but not one far dearer', bestReviewed([cheap, pricey]).id === 'a');
+ok('the prompt shows ratings', buildMessages(WEDDING, [loved], 'photos', [], '2083-11-16').some((m) => m.content.includes('rated 4.9 by 30 couples')));
 
 console.log(failures ? `\n${failures} failing\n` : '\nall passing\n');
 process.exit(failures ? 1 : 0);

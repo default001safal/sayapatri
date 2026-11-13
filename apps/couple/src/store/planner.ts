@@ -52,6 +52,8 @@ export type SavedMala = {
   request: MalaRequest;
   status: 'sent' | 'saved' | 'draft';
   when: 'Today' | 'Earlier';
+  /** In the celebration's money, when known. */
+  total?: number;
 };
 
 export type Toast = { id: number; text: string; icon?: IconName; action?: { label: string; onPress: () => void } };
@@ -487,8 +489,16 @@ export const usePlanner = create<PlannerState>()(
   },
   setMalaTurns: (fn) => set((s) => ({ malaTurns: fn(s.malaTurns) })),
   setMalaDraft: (malaDraft) => set({ malaDraft }),
-  rememberMala: (mala) =>
-    set((s) => ({ malas: [mala, ...s.malas.filter((m) => m.id !== mala.id)] })),
+  rememberMala: (mala) => {
+    const before = get().malas.find((m) => m.id === mala.id);
+    set((s) => ({ malas: [mala, ...s.malas.filter((m) => m.id !== mala.id)] }));
+    // Malas Mala strung on the server are kept there too: a swap or a send survives a reload and
+    // shows on the other phone. Ones strung on the phone have no server copy to update.
+    const changed = before && (before.vendorIds.join() !== mala.vendorIds.join() || before.status !== mala.status || before.title !== mala.title || before.dateKey !== mala.dateKey);
+    if (changed && api.isUuid(mala.id)) {
+      remote(() => api.saveMala(mala.id, { title: mala.title, date_bs: mala.dateKey, vendor_ids: mala.vendorIds, status: mala.status, total: mala.total }));
+    }
+  },
   setLang: (lang) => set({ lang }),
   toggleNotify: (key) => {
     const before = get().notify;

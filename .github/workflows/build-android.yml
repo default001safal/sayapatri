@@ -1,0 +1,100 @@
+name: Build Android
+
+# Builds an installable APK (or a Play Store bundle) on Expo's servers, from GitHub, so nobody
+# needs the code or a terminal. Run it from Actions › Build Android › Run workflow.
+#
+# Needs one repository secret, EXPO_TOKEN: an access token from expo.dev › Account settings ›
+# Access tokens. The first run creates the two projects on that account and their signing keys.
+#
+#   demo        sample data, no sign-in: for showing people. Works today.
+#   preview     the real backend. Needs phone sign-in on, and the two public Supabase values
+#               set in the project's environment variables on expo.dev (see the README).
+#   production  a Play Store bundle (.aab), not an APK.
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which app
+        type: choice
+        options: [both, couple, vendor]
+        default: both
+      profile:
+        description: Which build
+        type: choice
+        options: [demo, preview, production]
+        default: demo
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [couple, vendor]
+    runs-on: ubuntu-latest
+    # Free accounts can wait in Expo's queue a while; the build itself takes 10 to 20 minutes.
+    timeout-minutes: 120
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - name: Skip the app that wasn't asked for
+        id: want
+        working-directory: .
+        run: echo "go=${{ inputs.app == 'both' || inputs.app == matrix.app }}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.want.outputs.go == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.want.outputs.go == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
+
+      - uses: expo/expo-github-action@v8
+        if: steps.want.outputs.go == 'true'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Check the token is there
+        if: steps.want.outputs.go == 'true'
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN secret first: expo.dev › Account settings › Access tokens, then GitHub › Settings › Secrets and variables › Actions."
+            exit 1
+          fi
+          eas whoami
+
+      - if: steps.want.outputs.go == 'true'
+        run: npm ci
+
+      - name: Link the Expo project (made on the first run)
+        if: steps.want.outputs.go == 'true'
+        run: |
+          if node -e "process.exit(require('./app.json').expo.extra?.eas?.projectId ? 0 : 1)"; then
+            echo "Linked to $(node -p "require('./app.json').expo.extra.eas.projectId")"
+          else
+            eas init --non-interactive --force
+            id=$(node -p "require('./app.json').expo.extra.eas.projectId")
+            echo "::notice title=${{ matrix.app }} project id::$id (commit this into apps/${{ matrix.app }}/app.json as expo.extra.eas.projectId)"
+            echo "New Expo project for **${{ matrix.app }}**: \`$id\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build on Expo's servers
+        if: steps.want.outputs.go == 'true'
+        run: |
+          eas build --platform android --profile "${{ inputs.profile }}" --non-interactive --wait --json > build.json
+          node -e '
+            const [b] = [].concat(require("./build.json"));
+            const url = b.artifacts?.buildUrl ?? b.artifacts?.applicationArchiveUrl;
+            const owner = b.project?.ownerAccount?.name;
+            const page = owner ? `https://expo.dev/accounts/${owner}/projects/${b.project.slug}/builds/${b.id}` : "https://expo.dev";
+            const line = `**${{ matrix.app }}** (${{ inputs.profile }}, ${b.status}): ${url ? `[download the file](${url}) · ` : ""}[build page](${page})`;
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + "\n");
+            console.log(line);
+          '

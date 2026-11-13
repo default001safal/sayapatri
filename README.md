@@ -187,7 +187,17 @@ people), `preview` (internal builds against the real project) and `production`. 
 `com.sayapatri.app` and `com.sayapatri.vendor` — change them before the first store upload if
 you want something else; they can't change afterwards.
 
-`.env` isn't uploaded to EAS, so set the two public values there once per app:
+**Android, from GitHub (no terminal).** Add a repository secret `EXPO_TOKEN` (an access token from
+expo.dev › Account settings › Access tokens), then Actions › **Build Android** › Run workflow, and
+pick the app and the profile. The first run makes both projects on that Expo account, with their
+signing keys; the run's summary has the download link for each APK. Put the two project ids it
+prints into each `app.json` (`expo.extra.eas.projectId`) so later runs, and push notifications, use
+the same projects.
+
+For `preview` and `production`, the two public values have to be on the Expo project: expo.dev ›
+the project › Environment variables, for the preview and production environments
+(`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). Or from a terminal:
+
 
 ```sh
 cd apps/couple   # then again in apps/vendor

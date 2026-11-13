@@ -46,7 +46,7 @@ export function payConfig(env: (name: string) => string | undefined, publicUrl: 
           }
         : undefined,
     publicUrl: (env('PAY_PUBLIC_URL') ?? publicUrl).replace(/\/$/, ''),
-    websiteUrl: env('PAY_WEBSITE_URL') ?? 'https://sayapatri.app',
+    websiteUrl: env('PAY_WEBSITE_URL') ?? 'https://sayapatri-teal.vercel.app',
     appReturn: env('PAY_APP_RETURN') ?? 'sayapatri://paid',
   };
 }

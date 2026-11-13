@@ -39,18 +39,25 @@ jobs:
           npx -y tsx@4 supabase/functions/rates/rates.test.ts
           npx -y tsx@4 supabase/functions/pay/pay.test.ts
 
+      # Without the token there's nothing to deploy with. A push says so and moves on; running it
+      # by hand fails, so the missing secret is hard to miss.
       - name: Check the token is there
+        id: token
         run: |
           if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
-            echo "::error::Add the SUPABASE_ACCESS_TOKEN secret: a personal access token from supabase.com › Account › Access Tokens, in GitHub › Settings › Secrets and variables › Actions."
-            exit 1
+            msg="Add the SUPABASE_ACCESS_TOKEN secret (supabase.com › Account › Access Tokens) in GitHub › Settings › Secrets and variables › Actions, then run this again."
+            if [ "${{ github.event_name }}" = workflow_dispatch ]; then echo "::error::$msg"; exit 1; fi
+            echo "::warning::Functions not deployed. $msg"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: supabase/setup-cli@v1
+        if: steps.token.outputs.skip != 'true'
         with:
           version: latest
 
       - name: Deploy every function
+        if: steps.token.outputs.skip != 'true'
         run: |
           supabase functions deploy --project-ref "$PROJECT_REF"
           echo "Deployed: $(ls supabase/functions | grep -v '^_' | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"

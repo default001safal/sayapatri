@@ -262,6 +262,13 @@ npx eas env:create --name EXPO_PUBLIC_SUPABASE_URL --value https://rfkuqjxmykgim
 npx eas env:create --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value <publishable key> --environment preview --environment production --visibility plaintext
 ```
 
+## Health check
+
+`supabase/checks/health.sql` reads the live project and lists what's set up: the database update,
+scheduled jobs, vault secrets, recent calls to `notify` and `rates`, when rates last changed, phones
+registered for push, mala answers by source, accounts by sign-in, admins, sample vendors still
+live, and photo buckets. Paste it into the SQL editor and run it; it changes nothing.
+
 ## Database tests
 
 `supabase/tests` runs every migration on a fresh Postgres and tests who can see and change what — 123 tests, on every push — then runs the pasted migrations a second time and loads `seed.sql`, so both stay working. See its [README](supabase/tests/README.md).

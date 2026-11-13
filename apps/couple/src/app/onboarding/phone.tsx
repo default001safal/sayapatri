@@ -8,7 +8,7 @@ import { Icon } from '@/components/Icon';
 import { OnboardingScreen } from '@/components/onboarding';
 import { DIAL_CODES } from '@/data/places';
 import { loadEverything } from '@/data/sync';
-import { isEmail, sendCode, sendEmailCode, SIGN_IN, signInWithGoogle, toE164 } from '@/lib/auth';
+import { isEmail, sendCode, sendEmailCode, SIGN_IN, signInWithGoogle, toE164, useGoogleSignIn } from '@/lib/auth';
 import { track } from '@/lib/track';
 import { usePlanner } from '@/store/planner';
 import { colors, fonts, radius } from '@/theme/tokens';
@@ -34,6 +34,7 @@ export default function PhoneScreen() {
   const [google, setGoogle] = useState(false);
   const [error, setError] = useState('');
   const both = SIGN_IN.email && SIGN_IN.phone;
+  const googleOn = useGoogleSignIn();
   const ready = by === 'email' ? isEmail(email) : digits.length >= 7;
 
   const next = async () => {
@@ -79,7 +80,7 @@ export default function PhoneScreen() {
       cta={sending ? 'Sending…' : 'Send code'}
       ctaDisabled={!ready || sending || google}
       onNext={next}>
-      {SIGN_IN.google ? (
+      {googleOn ? (
         <>
           <SecondaryButton label={google ? 'Opening Google…' : 'Continue with Google'} icon="google" onPress={google ? undefined : withGoogle} style={styles.google} />
           <View style={styles.or} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

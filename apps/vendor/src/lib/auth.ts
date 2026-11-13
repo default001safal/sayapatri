@@ -1,5 +1,6 @@
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
+import { useEffect, useState } from 'react';
 
 import { DEMO } from '@/lib/mode';
 import { supabase } from '@/lib/supabase';
@@ -16,6 +17,35 @@ export const SIGN_IN = {
   email: DEMO || LISTED.includes('email'),
   phone: DEMO || LISTED.includes('phone'),
 };
+
+/**
+ * Whether Google is switched on in Supabase (Authentication › Sign In / Providers), from the
+ * project's public auth settings. Until it is, the button stays hidden instead of failing.
+ */
+let googleOn: Promise<boolean> | undefined;
+function googleEnabled(): Promise<boolean> {
+  if (DEMO) return Promise.resolve(SIGN_IN.google);
+  googleOn ??= fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '' } })
+    .then((r) => r.json())
+    .then((settings: { external?: { google?: boolean } }) => SIGN_IN.google && Boolean(settings?.external?.google))
+    .catch(() => {
+      googleOn = undefined;
+      return false;
+    });
+  return googleOn;
+}
+
+export function useGoogleSignIn(): boolean {
+  const [on, setOn] = useState(DEMO && SIGN_IN.google);
+  useEffect(() => {
+    let live = true;
+    googleEnabled().then((v) => live && setOn(v));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return on;
+}
 
 /** How many digits the email code has (Supabase › Authentication › Email OTP length). */
 export const EMAIL_CODE_LENGTH = Number(process.env.EXPO_PUBLIC_EMAIL_CODE_LENGTH ?? 6) || 6;
@@ -64,6 +94,8 @@ export async function verifyEmailCode(email: string, token: string): Promise<Aut
   return error ? { ok: false, message: explain(error.message) } : { ok: true };
 }
 
+const GOOGLE_DOWN = 'Google sign-in didn’t work just now. Try again, or get a code by email.';
+
 /** Where Google sends the browser back to: the app's own link, which the browser hands over. */
 export const GOOGLE_RETURN = () => Linking.createURL('onboarding/auth');
 
@@ -78,12 +110,12 @@ export async function signInWithGoogle(): Promise<AuthResult | { ok: false; canc
     provider: 'google',
     options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
   });
-  if (error || !data?.url) return { ok: false, message: explain(error?.message ?? 'provider') };
+  if (error || !data?.url) return { ok: false, message: GOOGLE_DOWN };
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (result.type !== 'success') return { ok: false, cancelled: true };
   // The session comes back in the link: tokens after "#", or a code to swap for them.
   const params = new URLSearchParams(result.url.replace(/^[^?#]*[?#]/, '').replace('#', '&'));
-  if (params.get('error_description')) return { ok: false, message: explain(params.get('error_description')!) };
+  if (params.get('error_description')) return { ok: false, message: GOOGLE_DOWN };
   const code = params.get('code');
   const access = params.get('access_token');
   const refresh = params.get('refresh_token');
@@ -91,8 +123,8 @@ export async function signInWithGoogle(): Promise<AuthResult | { ok: false; canc
     ? await supabase.auth.exchangeCodeForSession(code)
     : access && refresh
       ? await supabase.auth.setSession({ access_token: access, refresh_token: refresh })
-      : { error: { message: 'provider' } };
-  return done.error ? { ok: false, message: explain(done.error.message) } : { ok: true };
+      : { error: { message: 'no session' } };
+  return done.error ? { ok: false, message: GOOGLE_DOWN } : { ok: true };
 }
 
 /** Digits only, with the country code: "+9779801234567". */

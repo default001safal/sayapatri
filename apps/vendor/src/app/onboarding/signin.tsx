@@ -6,7 +6,7 @@ import { AppText } from '@/components/AppText';
 import { SecondaryButton } from '@/components/buttons';
 import { OnboardingScreen } from '@/components/onboarding';
 import { afterSignIn } from '@/lib/afterSignIn';
-import { isEmail, sendEmailCode, SIGN_IN, signInWithGoogle } from '@/lib/auth';
+import { isEmail, sendEmailCode, SIGN_IN, signInWithGoogle, useGoogleSignIn } from '@/lib/auth';
 import { colors, fonts, radius } from '@/theme/tokens';
 
 /** Signing in when codes don't come by text: Google in one tap, or a code by email. */
@@ -18,6 +18,7 @@ export default function SignInStep() {
   const [google, setGoogle] = useState(false);
   const [error, setError] = useState('');
   const ready = isEmail(email);
+  const googleOn = useGoogleSignIn();
 
   const next = async () => {
     setSending(true);
@@ -52,7 +53,7 @@ export default function SignInStep() {
       cta={sending ? 'Sending…' : 'Email me a code'}
       ctaDisabled={!ready || sending || google}
       onNext={next}>
-      {SIGN_IN.google ? (
+      {googleOn ? (
         <>
           <SecondaryButton label={google ? 'Opening Google…' : 'Continue with Google'} icon="google" onPress={google ? undefined : withGoogle} style={styles.google} />
           {SIGN_IN.email ? (

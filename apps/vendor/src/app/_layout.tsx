@@ -13,6 +13,7 @@ import { ToastHost } from '@/components/Toast';
 import { startSession, useSession } from '@/data/sync';
 import { DEMO } from '@/lib/mode';
 import { track } from '@/lib/track';
+import { useAppUpdates } from '@/lib/updates';
 import { onNotificationTap } from '@/lib/push';
 import { useBusiness } from '@/store/business';
 import { colors, layout } from '@/theme/tokens';
@@ -47,6 +48,7 @@ export default function RootLayout() {
 
   useEffect(() => startSession(), []);
   useEffect(() => track('app_open', {}, true), []);
+  useAppUpdates();
   // A tapped notification about a request opens it.
   useEffect(
     () =>

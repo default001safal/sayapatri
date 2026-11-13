@@ -11,6 +11,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { ToastHost } from '@/components/Toast';
 import { track } from '@/lib/track';
+import { useAppUpdates } from '@/lib/updates';
 import { startSession, useSession } from '@/data/sync';
 import { goToTab } from '@/lib/navigation';
 import { onNotificationTap } from '@/lib/push';
@@ -42,6 +43,7 @@ export default function RootLayout() {
 
   useEffect(() => startSession(), []);
   useEffect(() => track('app_open', {}, true), []);
+  useAppUpdates();
   // A tapped notification opens the conversation it's about, or the inbox.
   useEffect(
     () =>

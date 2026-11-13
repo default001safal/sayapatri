@@ -182,30 +182,32 @@ $$);
 
 ## Building for the stores
 
-Each app has an `eas.json` with three profiles: `demo` (sample data, no backend, for showing
-people), `preview` (internal builds against the real project) and `production`. Bundle ids are
+Each app has an `eas.json` with two profiles: `apk` (the installable APK, on the `main` update
+channel) and `production` (a Play Store bundle, on the `production` channel). Bundle ids are
 `com.sayapatri.app` and `com.sayapatri.vendor` — change them before the first store upload if
 you want something else; they can't change afterwards.
 
-**Android, from GitHub (no terminal).** Both apps belong to the `sayapatri-team` organization on
-Expo (`owner` in each `app.json`). Add a repository secret `EXPO_TOKEN` (a personal access token from
-https://expo.dev/settings/access-tokens, made by a member of that organization), then Actions › **Build Android** › Run workflow, and
-pick the app and the profile. The first run makes both projects on that Expo account, with their
-signing keys; the run's summary has the download link for each APK. Put the two project ids it
-prints into each `app.json` (`expo.extra.eas.projectId`) so later runs, and push notifications, use
-the same projects.
+**Android: two APKs that keep themselves current.** Sayapatri and Sayapatri for vendors are each
+built once as an APK and then updated over the air: every push to main that touches an app runs
+[Android apps](.github/workflows/android.yml), which publishes an update the installed apps
+download the next time they open (they offer a restart). Only a native change (a new native
+package, the icon, permissions in `app.json`) needs a new APK; the workflow notices from the app's
+fingerprint and builds one, and the run's summary has the download link. Run it by hand from
+Actions to publish now or force a new APK.
 
-For `preview` and `production`, the two public values have to be on Expo: the organization's
-Environment variables page covers both apps at once, for the preview and production environments
-(`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). Or from a terminal:
+Both apps belong to the `sayapatri-team` organization on Expo (`owner` and the project id in each
+`app.json`). The workflow uses one repository secret, `EXPO_TOKEN`: a robot's access token from
+that organization's Access tokens page.
 
+The apps run on sample data until the two public values are on Expo: the organization's
+Environment variables page, for the `preview` environment (and `production` for the store build):
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The next update makes the
+installed APKs the real apps, so turn on phone sign-in first. From a terminal instead:
 
 ```sh
 cd apps/couple   # then again in apps/vendor
-npx eas init     # creates the EAS project and writes its id into app.json (push needs it)
 npx eas env:create --name EXPO_PUBLIC_SUPABASE_URL --value https://rfkuqjxmykgimcszmleo.supabase.co --environment preview --environment production --visibility plaintext
 npx eas env:create --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value <publishable key> --environment preview --environment production --visibility plaintext
-npx eas build --profile preview --platform android
 ```
 
 ## Database tests

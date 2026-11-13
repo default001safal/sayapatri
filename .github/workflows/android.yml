@@ -1,18 +1,29 @@
-name: Build Android
+name: Android apps
 
-# Builds an installable APK (or a Play Store bundle) on Expo's servers, from GitHub, so nobody
-# needs the code or a terminal. Run it from Actions › Build Android › Run workflow.
+# Keeps the two Android apps, Sayapatri and Sayapatri for vendors, current with main.
 #
-# Needs one repository secret, EXPO_TOKEN: a personal access token from
-# https://expo.dev/settings/access-tokens. The first run creates both projects in the
-# sayapatri-team organization (owner in app.json), with their signing keys.
+# On every push that touches an app, this works out whether the change needs a new APK:
+#   · Only code, text or images changed: it publishes an update. Installed apps download it
+#     the next time they open, and offer a restart. Nobody reinstalls anything.
+#   · Something native changed (a new native package, the app icon, permissions in app.json): it
+#     builds a new APK on Expo's servers, and the run's summary has the download link. Installed
+#     apps keep working; they get updates again once the new APK is installed.
+# Which is which is decided by the app's fingerprint (runtimeVersion policy "fingerprint" in
+# app.json): an update only ever reaches APKs built from the same native code.
 #
-#   demo        sample data, no sign-in: for showing people. Works today.
-#   preview     the real backend. Needs phone sign-in on, and the two public Supabase values
-#               set in the project's environment variables on expo.dev (see the README).
-#   production  a Play Store bundle (.aab), not an APK.
+# Run it by hand (Actions › Android apps › Run workflow) to publish now, or to force a new APK.
+#
+# Needs one repository secret, EXPO_TOKEN: an access token for a robot in the sayapatri-team
+# organization on expo.dev (Access tokens). Both apps belong to that organization.
+#
+# The apps run on sample data (demo mode) until the two public Supabase values are added to the
+# organization's Environment variables for the "preview" environment; the next update, or a new
+# APK, then makes them the real apps. See the README.
 
 on:
+  push:
+    branches: [main]
+    paths: ['apps/couple/**', 'apps/vendor/**']
   workflow_dispatch:
     inputs:
       app:
@@ -20,34 +31,50 @@ on:
         type: choice
         options: [both, couple, vendor]
         default: both
-      profile:
-        description: Which build
-        type: choice
-        options: [demo, preview, production]
-        default: demo
+      rebuild:
+        description: Build a new APK even if an update would do
+        type: boolean
+        default: false
 
 jobs:
-  build:
+  ship:
     strategy:
       fail-fast: false
       matrix:
         app: [couple, vendor]
     runs-on: ubuntu-latest
-    # Free accounts can wait in Expo's queue a while; the build itself takes 10 to 20 minutes.
+    # A new APK can wait in Expo's queue a while on the free plan; an update takes a few minutes.
     timeout-minutes: 120
+    concurrency:
+      group: android-${{ matrix.app }}
+      cancel-in-progress: false
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     defaults:
       run:
         working-directory: apps/${{ matrix.app }}
     steps:
-      - name: Skip the app that wasn't asked for
-        id: want
-        working-directory: .
-        run: echo "go=${{ inputs.app == 'both' || inputs.app == matrix.app }}" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v4
-        if: steps.want.outputs.go == 'true'
+        with:
+          fetch-depth: 0
+
+      - name: Did this app change?
+        id: want
+        env:
+          BEFORE: ${{ github.event.before }}
+          ASKED: ${{ inputs.app }}
+        run: |
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            go=$([ "$ASKED" = both ] || [ "$ASKED" = "${{ matrix.app }}" ] && echo true || echo false)
+          elif [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            go=true
+          elif git diff --quiet "$BEFORE" "$GITHUB_SHA" -- .; then
+            go=false
+          else
+            go=true
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          echo "${{ matrix.app }}: $([ $go = true ] && echo shipping || echo 'nothing changed, skipping')"
 
       - uses: actions/setup-node@v4
         if: steps.want.outputs.go == 'true'
@@ -66,7 +93,7 @@ jobs:
         if: steps.want.outputs.go == 'true'
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
-            echo "::error::Add the EXPO_TOKEN secret first: expo.dev › Account settings › Access tokens, then GitHub › Settings › Secrets and variables › Actions."
+            echo "::error::Add the EXPO_TOKEN secret: a robot's access token from expo.dev (sayapatri-team › Access tokens), in GitHub › Settings › Secrets and variables › Actions."
             exit 1
           fi
           eas whoami
@@ -74,28 +101,40 @@ jobs:
       - if: steps.want.outputs.go == 'true'
         run: npm ci
 
-      - name: Link the Expo project (made on the first run)
+      - name: Native code the same as an existing APK?
         if: steps.want.outputs.go == 'true'
+        id: plan
+        env:
+          REBUILD: ${{ inputs.rebuild }}
         run: |
-          if node -e "process.exit(require('./app.json').expo.extra?.eas?.projectId ? 0 : 1)"; then
-            echo "Linked to $(node -p "require('./app.json').expo.extra.eas.projectId")"
-          else
-            eas init --non-interactive --force
-            id=$(node -p "require('./app.json').expo.extra.eas.projectId")
-            echo "::notice title=${{ matrix.app }} project id::$id (commit this into apps/${{ matrix.app }}/app.json as expo.extra.eas.projectId)"
-            echo "New Expo project for **${{ matrix.app }}**: \`$id\`" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          rv=$(npx expo-updates runtimeversion:resolve --platform android | grep '^{' | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).runtimeVersion))')
+          echo "runtime=$rv" >> "$GITHUB_OUTPUT"
+          eas build:list --platform android --build-profile apk --runtime-version "$rv" --limit 10 --json --non-interactive > builds.json || echo '[]' > builds.json
+          have=$(node -e '
+            const ok = ["new", "in_queue", "in_progress", "finished"];
+            const list = [].concat(require("./builds.json"));
+            console.log(list.some((b) => ok.includes(String(b.status).toLowerCase().replace(/-/g, "_"))) ? "yes" : "no");
+          ')
+          if [ "$REBUILD" = true ] || [ "$have" = no ]; then echo "do=build" >> "$GITHUB_OUTPUT"; else echo "do=update" >> "$GITHUB_OUTPUT"; fi
+          echo "runtime $rv · APK for it already: $have · rebuild asked: ${REBUILD:-false}"
 
-      - name: Build on Expo's servers
-        if: steps.want.outputs.go == 'true'
+      - name: Publish an update to installed apps
+        if: steps.want.outputs.go == 'true' && steps.plan.outputs.do == 'update'
         run: |
-          eas build --platform android --profile "${{ inputs.profile }}" --non-interactive --wait --json > build.json
+          msg=$(git log -1 --format=%s)
+          eas update --branch main --environment preview --platform android --message "$msg" --non-interactive
+          echo "**${{ matrix.app }}**: update published (“$msg”). Installed apps get it the next time they open." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build a new APK
+        if: steps.want.outputs.go == 'true' && steps.plan.outputs.do == 'build'
+        run: |
+          eas build --platform android --profile apk --non-interactive --wait --json > build.json
           node -e '
             const [b] = [].concat(require("./build.json"));
             const url = b.artifacts?.buildUrl ?? b.artifacts?.applicationArchiveUrl;
             const owner = b.project?.ownerAccount?.name;
             const page = owner ? `https://expo.dev/accounts/${owner}/projects/${b.project.slug}/builds/${b.id}` : "https://expo.dev";
-            const line = `**${{ matrix.app }}** (${{ inputs.profile }}, ${b.status}): ${url ? `[download the file](${url}) · ` : ""}[build page](${page})`;
+            const line = `**${{ matrix.app }}**: new APK (${b.status}). ${url ? `[Download it](${url}) · ` : ""}[build page](${page}). Install this one; from now on it updates itself.`;
             require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + "\n");
             console.log(line);
           '

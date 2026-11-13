@@ -52,6 +52,19 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/53f71782-1905-438f-805e-7d56e00a5469",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
+    "extra": {
+      "eas": {
+        "projectId": "53f71782-1905-438f-805e-7d56e00a5469"
+      }
     }
   }
 }

@@ -12,7 +12,7 @@ export type LegalDoc = {
   sections: { heading: string; body: string[] }[];
 };
 
-export const UPDATED = '12 November 2026';
+export const UPDATED = '13 November 2026';
 
 export const TERMS: LegalDoc = {
   title: 'Terms',
@@ -33,7 +33,7 @@ export const TERMS: LegalDoc = {
     {
       heading: 'Your account',
       body: [
-        'You need to be 18 or older. You sign in with your phone number, and you’re responsible for what’s done from your account.',
+        'You need to be 18 or older. You sign in with your email, your Google account or your phone number, and you’re responsible for what’s done from your account.',
         'Tell us the truth about your wedding: vendors plan their days around your requests.',
       ],
     },
@@ -41,7 +41,7 @@ export const TERMS: LegalDoc = {
       heading: 'Requests, holds and bookings',
       body: [
         'A request asks a vendor about one date. A vendor may hold a date for you until a set day; after that it’s free for others.',
-        'A booking is made when you confirm in the app. Sayapatri doesn’t take payments yet: you pay the advance and the rest to the vendor directly, on their terms. Ask them for their refund terms before you pay.',
+        'A booking is made when you confirm in the app. Where the app offers it, you can pay the advance with Khalti or eSewa: it goes to Sayapatri and we pass it on to the vendor. Otherwise you pay the advance to the vendor directly. The rest is always paid to the vendor, on their terms. Ask them for their refund terms before you pay.',
       ],
     },
     {
@@ -98,23 +98,24 @@ export const PRIVACY: LegalDoc = {
   title: 'Privacy Policy',
   ne: 'गोपनीयता नीति',
   summary: [
-    'We keep your names, dates, city and phone number to show you vendors who are free.',
-    'Vendors see your request only when you send one, and never your phone number. We never sell your details.',
+    'We keep your names, dates, city and how you sign in (email, Google or phone) to show you vendors who are free.',
+    'Vendors see your request only when you send one, and never your email or phone number. We never sell your details.',
     'You can delete your account and everything in it from Settings at any time.',
   ],
   sections: [
     {
       heading: 'What we keep',
       body: [
-        'Couples: your phone number; the names you give for the bride and groom; who’s planning; where you live and where each celebration is; your lagan dates, guest count, budget range and what you still need; your shortlist, requests, messages, bookings, malas and reviews.',
-        'Vendors: your phone number and name; your business details, photos, packages, prices and calendar; your messages and quotes; and what you send for verification (links, past weddings, registration and documents).',
+        'Couples: how you sign in (your email address, the name and email on your Google account, or your phone number); the names you give for the bride and groom; who’s planning; where you live and where each celebration is; your lagan dates, guest count, budget range and what you still need; your shortlist, requests, messages, bookings, malas and reviews.',
+        'Vendors: how you sign in, the phone number requests go to, and your name; your business details, photos, packages, prices and calendar; your messages and quotes; and what you send for verification (links, past weddings, registration and documents).',
+        'Payments: when you pay an advance in the app, the amount, the wallet you used (Khalti or eSewa) and the wallet’s reference for it. We never see your wallet PIN or password.',
         'Everyone: what you write to us from Help, the device token we use for notifications, your language, and a record of steps taken in the app (for example “opened a vendor”, “sent a request”), tied to a random id for your phone. We use that only to see where the app is hard to use.',
       ],
     },
     {
       heading: 'Who sees it',
       body: [
-        'When you send a request, that vendor sees your names, who’s planning, the city, the date, your guest count, budget range and message. They never see your phone number unless you share it.',
+        'When you send a request, that vendor sees your names, who’s planning, the city, the date, your guest count, budget range and message. They never see your email or phone number unless you share it.',
         'Couples see a vendor’s listing once it’s verified. Verification documents are seen only by our review team.',
         'Reviews are public, with the first names on the wedding and the month.',
       ],
@@ -122,8 +123,8 @@ export const PRIVACY: LegalDoc = {
     {
       heading: 'Who helps us run it',
       body: [
-        'Supabase hosts our database, sign-in and photos. Expo delivers notifications. A text message provider sends sign-in codes.',
-        'When you ask Mala, what you type and your wedding’s city, dates, guest count, budget range and needs go to an AI model through OpenRouter, to write your mala. Not your names or phone number.',
+        'Supabase hosts our database, sign-in and photos. Google signs you in if you choose Google. Brevo sends sign-in codes by email, and a text message provider sends them by text. Expo delivers notifications. Khalti and eSewa handle advances paid in the app.',
+        'When you ask Mala, what you type and your wedding’s city, dates, guest count, budget range and needs go to an AI model through OpenRouter, to write your mala. Not your names, email or phone number.',
         'They handle your details only to provide their service to us. We don’t sell your details, and we don’t show ads.',
       ],
     },

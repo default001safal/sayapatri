@@ -1,6 +1,6 @@
 # Sayapatri · Terms
 
-Updated 12 November 2026
+Updated 13 November 2026
 
 ## What Sayapatri is
 
@@ -10,7 +10,7 @@ We are not the vendor. When you book, the agreement is between you and them: wha
 
 ## Your account
 
-You need to be 18 or older. You sign in with your phone number, and you’re responsible for what’s done from your account.
+You need to be 18 or older. You sign in with your email, your Google account or your phone number, and you’re responsible for what’s done from your account.
 
 Tell us the truth about your wedding: vendors plan their days around your requests.
 
@@ -18,7 +18,7 @@ Tell us the truth about your wedding: vendors plan their days around your reques
 
 A request asks a vendor about one date. A vendor may hold a date for you until a set day; after that it’s free for others.
 
-A booking is made when you confirm in the app. Sayapatri doesn’t take payments yet: you pay the advance and the rest to the vendor directly, on their terms. Ask them for their refund terms before you pay.
+A booking is made when you confirm in the app. Where the app offers it, you can pay the advance with Khalti or eSewa: it goes to Sayapatri and we pass it on to the vendor. Otherwise you pay the advance to the vendor directly. The rest is always paid to the vendor, on their terms. Ask them for their refund terms before you pay.
 
 ## Prices and money
 

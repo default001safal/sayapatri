@@ -1,6 +1,6 @@
 # Sayapatri · Terms for vendors
 
-Updated 12 November 2026
+Updated 13 November 2026
 
 ## What Sayapatri is
 
@@ -24,7 +24,7 @@ Documents you send are seen only by our review team.
 
 Answer requests, even to say you can’t. When you hold a date or send a quote, keep it until the day you said. A booking is made when the couple confirms in the app.
 
-Sayapatri doesn’t take payments yet: couples pay you directly. Tell them your advance and refund terms before they pay.
+Where the app offers it, couples can pay your advance with Khalti or eSewa: it comes to Sayapatri and we pay it on to you. Otherwise couples pay you directly, and you can mark the advance received in the app. Tell couples your advance and refund terms before they pay.
 
 ## Your photos and words
 

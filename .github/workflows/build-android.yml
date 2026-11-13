@@ -3,8 +3,9 @@ name: Build Android
 # Builds an installable APK (or a Play Store bundle) on Expo's servers, from GitHub, so nobody
 # needs the code or a terminal. Run it from Actions › Build Android › Run workflow.
 #
-# Needs one repository secret, EXPO_TOKEN: an access token from expo.dev › Account settings ›
-# Access tokens. The first run creates the two projects on that account and their signing keys.
+# Needs one repository secret, EXPO_TOKEN: a personal access token from
+# https://expo.dev/settings/access-tokens. The first run creates both projects in the
+# sayapatri-team organization (owner in app.json), with their signing keys.
 #
 #   demo        sample data, no sign-in: for showing people. Works today.
 #   preview     the real backend. Needs phone sign-in on, and the two public Supabase values

@@ -187,15 +187,16 @@ people), `preview` (internal builds against the real project) and `production`. 
 `com.sayapatri.app` and `com.sayapatri.vendor` — change them before the first store upload if
 you want something else; they can't change afterwards.
 
-**Android, from GitHub (no terminal).** Add a repository secret `EXPO_TOKEN` (an access token from
-expo.dev › Account settings › Access tokens), then Actions › **Build Android** › Run workflow, and
+**Android, from GitHub (no terminal).** Both apps belong to the `sayapatri-team` organization on
+Expo (`owner` in each `app.json`). Add a repository secret `EXPO_TOKEN` (a personal access token from
+https://expo.dev/settings/access-tokens, made by a member of that organization), then Actions › **Build Android** › Run workflow, and
 pick the app and the profile. The first run makes both projects on that Expo account, with their
 signing keys; the run's summary has the download link for each APK. Put the two project ids it
 prints into each `app.json` (`expo.extra.eas.projectId`) so later runs, and push notifications, use
 the same projects.
 
-For `preview` and `production`, the two public values have to be on the Expo project: expo.dev ›
-the project › Environment variables, for the preview and production environments
+For `preview` and `production`, the two public values have to be on Expo: the organization's
+Environment variables page covers both apps at once, for the preview and production environments
 (`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). Or from a terminal:
 
 

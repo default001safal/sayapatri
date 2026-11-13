@@ -2,6 +2,7 @@
   "expo": {
     "name": "Sayapatri for vendors",
     "slug": "sayapatri-vendor",
+    "owner": "sayapatri-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",

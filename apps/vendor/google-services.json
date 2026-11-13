@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "90849863091",
+    "project_id": "sayapatri-1a8f3",
+    "storage_bucket": "sayapatri-1a8f3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:90849863091:android:37a3e6b7ac3f01fdcd57c6",
+        "android_client_info": {
+          "package_name": "com.sayapatri.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBdBDJw8V8hOzKOtPMajHz0-H6-oKIQxXw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:90849863091:android:3362fd068fe8e0d2cd57c6",
+        "android_client_info": {
+          "package_name": "com.sayapatri.vendor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBdBDJw8V8hOzKOtPMajHz0-H6-oKIQxXw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

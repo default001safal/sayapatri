@@ -27,7 +27,8 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.sayapatri.vendor",
-      "versionCode": 1
+      "versionCode": 1,
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "single",

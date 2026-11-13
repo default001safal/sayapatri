@@ -52,10 +52,17 @@ export async function loadRates(): Promise<Record<string, number>> {
 }
 
 /** Every published vendor, with what they've said about the couple's dates (lagan and celebrations). */
+/** Every published vendor, a page at a time: the server hands back 1,000 rows at most per request. */
 export async function loadCatalog(dates: DateKey[]): Promise<Vendor[]> {
-  let q = supabase.from('vendors').select(VENDOR_COLUMNS).eq('published', true);
-  q = dates.length ? q.in('vendor_availability.date_bs', dates) : q.limit(0, { foreignTable: 'vendor_availability' });
-  const rows = check(await q) as unknown as VendorRow[];
+  const PAGE = 1000;
+  const rows: VendorRow[] = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = supabase.from('vendors').select(VENDOR_COLUMNS).eq('published', true).order('id').range(from, from + PAGE - 1);
+    q = dates.length ? q.in('vendor_availability.date_bs', dates) : q.limit(0, { foreignTable: 'vendor_availability' });
+    const page = check(await q) as unknown as VendorRow[];
+    rows.push(...page);
+    if (page.length < PAGE) break;
+  }
   return rows.map((row) => toVendor(row, photoUrl));
 }
 

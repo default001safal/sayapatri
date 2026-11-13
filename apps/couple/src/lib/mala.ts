@@ -9,6 +9,7 @@ import { convert, currencyFor, money, serves } from '@/data/world';
 import { availabilityFor } from '@/lib/availability';
 import { BS_MONTHS, fromKey, type DateKey } from '@/lib/bs-calendar';
 import { useRates } from '@/lib/rates';
+import { namedCategories } from '@/lib/search';
 
 /** `amount` is in `currency`, the vendor's own. */
 export type PackageItem = { vendor: Vendor; amount: number; currency: string; detail: string; packageName?: string };
@@ -156,7 +157,11 @@ function findDate(text: string, laganDates: DateKey[]): DateKey | undefined {
  */
 export function readPrompt(text: string, laganDates: DateKey[], needs: CategoryId[], at?: { celebrationId?: string; place?: MalaPlace; kind?: string }): MalaRequest {
   const lower = text.toLowerCase();
-  const categories = new Set<CategoryId>(needs.length ? needs : ESSENTIALS);
+  // "A photographer and makeup on Falgun 11" is about those two; "a garden wedding with a
+  // cinematic film" is the whole team, with those wishes.
+  const named = namedCategories(text);
+  const whole = /\b(wedding|biha|bihe|team|everything|all)\b/.test(lower);
+  const categories = new Set<CategoryId>(named.length && !whole ? named : [...(needs.length ? needs : ESSENTIALS), ...named]);
   const prefer: string[] = [];
   const cheaper: CategoryId[] = [];
   let title = 'Your mala';

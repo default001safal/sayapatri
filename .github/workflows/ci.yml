@@ -23,6 +23,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx expo lint
       - run: npx tsx src/data/mappers.test.ts
+      - run: npx tsx src/lib/search.test.ts
 
   vendor-app:
     runs-on: ubuntu-latest

@@ -10,22 +10,20 @@ import { ListenSheet, SwapSheet } from '@/components/malaSheets';
 import { MalaMark } from '@/components/MalaMark';
 import { CitySheet, DetailsSheet } from '@/components/planSheets';
 import { HeartIcon, openVendor } from '@/components/vendors';
-import { askMala, setMalaStatus } from '@/data/api';
-import { CATEGORIES, getCategory, getVendor, isVendor } from '@/data/vendors';
+import { setMalaStatus } from '@/data/api';
+import { CATEGORIES, getCategory } from '@/data/vendors';
 import { convert } from '@/data/world';
 import { adChipLabel, datesSummary, dateLabel } from '@/lib/bs-calendar';
 import { formatMoney, numberWord } from '@/lib/format';
 import { usePlace } from '@/lib/place';
 import { useRates } from '@/lib/rates';
-import { buildPackage, followUps, freeOn, readPrompt, swapVendor, totalOf, type MalaPackage, type MalaRequest, type MalaTurn } from '@/lib/mala';
-import { DEMO } from '@/lib/mode';
+import { STRING_MS, stringMala } from '@/lib/askMala';
+import { followUps, freeOn, readPrompt, swapVendor, type MalaPackage, type MalaRequest, type MalaTurn } from '@/lib/mala';
 import { goToTab } from '@/lib/navigation';
 import { firstReply } from '@/lib/replies';
 import { getBudget, greetName, usePlanner, type SavedMala } from '@/store/planner';
 import { colors, fonts, layout, radius } from '@/theme/tokens';
 
-/** How long Mala takes to find each bead of the mala. */
-const STRING_MS = 220;
 
 /** Suggestions on the start screen: what the row says, and what it sends. */
 const SUGGESTIONS = [
@@ -68,40 +66,15 @@ export default function MalaScreen() {
     const id = `turn-${nextId.current}-${turns.length}`;
     setTurns((t) => [...t, { id, prompt, request, pkg: null, sent: false, saved: false }]);
     setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
-    const atLeast = STRING_MS * (request.categories.length + 1);
-
-    if (DEMO || !planner.weddingId) {
-      // Mala strings the beads one by one, then shows the package.
-      setTimeout(() => land(id, buildPackage(request, guests), request), atLeast);
-      return;
-    }
-
-    // The Mala service: grounded in who is really free, priced on the server. The conversation so
-    // far goes with it, so "try Falgun 20 instead" means something.
+    // The conversation so far goes with it, so "try Falgun 20 instead" means something.
     const history = turns.flatMap((t) => [
       ...(t.prompt ? [{ role: 'user' as const, content: t.prompt }] : []),
       ...(t.reply ? [{ role: 'assistant' as const, content: t.reply }] : []),
-    ]).slice(-6);
-    // Keep the beads stringing for at least as long as on the device: it reads better.
-    const stringing = new Promise((resolve) => setTimeout(resolve, atLeast));
-    Promise.all([askMala({ weddingId: planner.weddingId, celebrationId: request.celebrationId, prompt, dateKey: request.dateKey, history }), stringing])
-      .then(([{ mala, mala_id }]) => {
-        const items = mala.items
-          .map((it) => {
-            const vendor = getVendor(it.vendor_id);
-            return vendor ? { vendor, amount: it.amount, currency: it.currency ?? 'NPR', detail: it.detail, packageName: it.package_name ?? undefined } : undefined;
-          })
-          .filter((it): it is NonNullable<typeof it> => isVendor(it?.vendor));
-        const currency = mala.currency ?? 'NPR';
-        const pkg: MalaPackage = { title: mala.title, dateKey: mala.date_bs, items, total: mala.total ?? totalOf(items, currency), currency, place: request.place };
-        const asked: MalaRequest = { ...request, dateKey: mala.date_bs, title: mala.title, categories: mala.items.map((it) => it.category) };
-        land(id, pkg, asked, { reply: mala.reply, notes: mala.notes, malaId: mala_id ?? undefined });
-      })
-      .catch((err: Error) => {
-        // No connection, or the service is down: the rules on the device still find a team.
-        planner.showToast({ text: `${err.message} Here’s a mala from what’s on your phone.`, icon: 'information-circle' });
-        land(id, buildPackage(request, guests), request);
-      });
+    ]);
+    stringMala(prompt, request, { weddingId: planner.weddingId, guests, history }).then((a) => {
+      if (a.fellBack) planner.showToast({ text: `${a.fellBack} Here’s a mala from what’s on your phone.`, icon: 'information-circle' });
+      land(id, a.pkg, a.request, { reply: a.reply, notes: a.notes, malaId: a.malaId });
+    });
   };
 
   const send = (text = draft) => {

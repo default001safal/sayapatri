@@ -6,15 +6,14 @@ import { AppText } from '@/components/AppText';
 import { TextButton } from '@/components/buttons';
 import { OnboardingScreen } from '@/components/onboarding';
 import { loadEverything } from '@/data/sync';
-import { sendCode, verifyCode } from '@/lib/auth';
+import { EMAIL_CODE_LENGTH, sendCode, sendEmailCode, verifyCode, verifyEmailCode } from '@/lib/auth';
 import { usePlanner } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
 
-const LENGTH = 6;
-
-/** Six-digit code with autofill. In demo mode any six digits work. */
+/** The code from a text or an email, with autofill. In demo mode any digits work. */
 export default function CodeScreen() {
-  const { to, e164 } = useLocalSearchParams<{ to?: string; e164?: string }>();
+  const { to, e164, email } = useLocalSearchParams<{ to?: string; e164?: string; email?: string }>();
+  const LENGTH = email ? EMAIL_CODE_LENGTH : 6;
   const [code, setCode] = useState('');
   const [left, setLeft] = useState(24);
   const [error, setError] = useState('');
@@ -30,7 +29,7 @@ export default function CodeScreen() {
   const verify = async (value = code) => {
     if (busy) return;
     setBusy(true);
-    const result = await verifyCode(e164 ?? '', value);
+    const result = email ? await verifyEmailCode(email, value) : await verifyCode(e164 ?? '', value);
     if (!result.ok) {
       setBusy(false);
       return setError(result.message);
@@ -47,14 +46,14 @@ export default function CodeScreen() {
       step={7}
       eyebrow="कोड हाल्नुहोस्"
       title="Enter the code"
-      lead={`We sent ${LENGTH} digits to ${to ?? 'your phone'}.`}
+      lead={`We sent ${LENGTH} digits to ${to ?? (email ? 'your email' : 'your phone')}.${email ? ' Check spam if it isn’t there in a minute.' : ''}`}
       cta={busy ? 'Checking…' : 'Verify'}
       ctaDisabled={code.length < LENGTH || busy}
       onNext={() => verify()}>
-      <TextButton label="Change number" onPress={() => router.back()} style={styles.change} />
+      <TextButton label={email ? 'Change email' : 'Change number'} onPress={() => router.back()} style={styles.change} />
       <TextInput
         ref={input}
-        accessibilityLabel="6-digit code"
+        accessibilityLabel={`${LENGTH}-digit code`}
         value={code}
         onChangeText={(t) => {
           const next = t.replace(/\D/g, '').slice(0, LENGTH);
@@ -100,8 +99,8 @@ export default function CodeScreen() {
           onPress={async () => {
             setLeft(24);
             setError('');
-            if (!e164) return;
-            const result = await sendCode(e164);
+            if (!e164 && !email) return;
+            const result = email ? await sendEmailCode(email) : await sendCode(e164!);
             if (!result.ok) setError(result.message);
           }}
           style={styles.resendBtn}
@@ -114,9 +113,11 @@ export default function CodeScreen() {
 const styles = StyleSheet.create({
   change: { alignSelf: 'flex-start' },
   hidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
-  boxes: { marginTop: 14, flexDirection: 'row', justifyContent: 'space-between' },
+  boxes: { marginTop: 14, flexDirection: 'row', gap: 8 },
+  // Six boxes for a text, up to ten for an email code: they share the width.
   box: {
-    width: 48,
+    flex: 1,
+    maxWidth: 52,
     height: 58,
     borderWidth: 1,
     borderColor: colors.lineStrong,

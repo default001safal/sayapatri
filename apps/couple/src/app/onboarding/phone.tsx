@@ -3,16 +3,20 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { SecondaryButton } from '@/components/buttons';
+import { SecondaryButton, TextButton } from '@/components/buttons';
 import { Icon } from '@/components/Icon';
 import { OnboardingScreen } from '@/components/onboarding';
 import { DIAL_CODES } from '@/data/places';
-import { sendCode, toE164 } from '@/lib/auth';
-import { DEMO } from '@/lib/mode';
+import { loadEverything } from '@/data/sync';
+import { isEmail, sendCode, sendEmailCode, SIGN_IN, signInWithGoogle, toE164 } from '@/lib/auth';
+import { track } from '@/lib/track';
 import { usePlanner } from '@/store/planner';
 import { colors, fonts, radius } from '@/theme/tokens';
 
-/** Phone number first, with Google or Apple as backup. Asked last, once the plan is worth saving. */
+/**
+ * Saving the plan: Google in one tap, or a code by email (or by text, once SMS is switched on).
+ * Asked last, once the plan is worth saving.
+ */
 export default function PhoneScreen() {
   const { phone, update, abroad, livesIn } = usePlanner();
   // Nepal, unless they told us they're planning from abroad (the same rule as Settings).
@@ -20,15 +24,28 @@ export default function PhoneScreen() {
     const i = DIAL_CODES.findIndex((d) => (abroad ? d.name === livesIn : d.id === 'NP'));
     return i >= 0 ? i : DIAL_CODES.findIndex((d) => d.id === 'NP');
   });
+  // A texted code when SMS is on (most couples in Nepal reach for their number), else email.
+  const [by, setBy] = useState<'email' | 'phone'>(SIGN_IN.phone || !SIGN_IN.email ? 'phone' : 'email');
+  const [email, setEmail] = useState('');
   const [focused, setFocused] = useState(false);
   const d = DIAL_CODES[dial];
   const digits = phone.replace(/\D/g, '');
   const [sending, setSending] = useState(false);
+  const [google, setGoogle] = useState(false);
   const [error, setError] = useState('');
+  const both = SIGN_IN.email && SIGN_IN.phone;
+  const ready = by === 'email' ? isEmail(email) : digits.length >= 7;
 
   const next = async () => {
     setSending(true);
     setError('');
+    if (by === 'email') {
+      const result = await sendEmailCode(email);
+      setSending(false);
+      if (!result.ok) return setError(result.message);
+      router.push({ pathname: '/onboarding/code', params: { to: email.trim(), email: email.trim() } });
+      return;
+    }
     const e164 = toE164(d.code, phone);
     const result = await sendCode(e164);
     setSending(false);
@@ -36,64 +53,116 @@ export default function PhoneScreen() {
     router.push({ pathname: '/onboarding/code', params: { to: `${d.code} ${phone}`, e164 } });
   };
 
+  const withGoogle = async () => {
+    setGoogle(true);
+    setError('');
+    const result = await signInWithGoogle();
+    if (!result.ok) {
+      setGoogle(false);
+      if (!('cancelled' in result)) setError(result.message);
+      return;
+    }
+    track('signed_in', { with: 'google' });
+    // The browser's link back may still be settling the screen underneath; let it.
+    await new Promise((r) => setTimeout(r, 300));
+    await loadEverything();
+    setGoogle(false);
+    if (!usePlanner.getState().onboarded) router.push('/onboarding/ready');
+  };
+
   return (
     <OnboardingScreen
       step={7}
       eyebrow="योजना बचाऊँ"
       title="Save your plan"
-      lead="We’ll text you a code to sign in. Vendors never see your number unless you give it to them."
+      lead={`Sign in so your plan is on any phone you use. Vendors never see your ${by === 'email' ? 'email' : 'number'} unless you give it to them.`}
       cta={sending ? 'Sending…' : 'Send code'}
-      ctaDisabled={digits.length < 7 || sending}
+      ctaDisabled={!ready || sending || google}
       onNext={next}>
-      <AppText size={14} weight="semibold" style={styles.label}>
-        Mobile number
-      </AppText>
-      <View style={styles.row}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Country code: ${d.name}, ${d.code}. Change`}
-          onPress={() => setDial((dial + 1) % DIAL_CODES.length)}
-          style={styles.dial}>
-          <AppText size={16} weight="semibold">{`${d.id} ${d.code}`}</AppText>
-          <Icon name="arrow-down-01" size={16} strokeWidth={2} />
-        </Pressable>
-        <TextInput
-          accessibilityLabel="Mobile number"
-          value={phone}
-          onChangeText={(t) => update({ phone: t })}
-          keyboardType="phone-pad"
-          autoComplete="tel-national"
-          textContentType="telephoneNumber"
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          style={[styles.input, (focused || digits.length > 0) && styles.inputOn]}
-        />
-      </View>
+      {SIGN_IN.google ? (
+        <>
+          <SecondaryButton label={google ? 'Opening Google…' : 'Continue with Google'} icon="google" onPress={google ? undefined : withGoogle} style={styles.google} />
+          <View style={styles.or} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View style={styles.rule} />
+            <AppText size={13} color={colors.muted}>
+              {`or get a code by ${by === 'email' ? 'email' : 'text'}`}
+            </AppText>
+            <View style={styles.rule} />
+          </View>
+        </>
+      ) : null}
+      {by === 'email' ? (
+        <>
+          <AppText size={14} weight="semibold" style={styles.label}>
+            Email
+          </AppText>
+          <TextInput
+            accessibilityLabel="Email"
+            value={email}
+            onChangeText={(t) => {
+              setEmail(t);
+              setError('');
+            }}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onSubmitEditing={() => ready && next()}
+            style={[styles.input, styles.full, (focused || email.length > 0) && styles.inputOn]}
+          />
+        </>
+      ) : (
+        <>
+          <AppText size={14} weight="semibold" style={styles.label}>
+            Mobile number
+          </AppText>
+          <View style={styles.row}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Country code: ${d.name}, ${d.code}. Change`}
+              onPress={() => setDial((dial + 1) % DIAL_CODES.length)}
+              style={styles.dial}>
+              <AppText size={16} weight="semibold">{`${d.id} ${d.code}`}</AppText>
+              <Icon name="arrow-down-01" size={16} strokeWidth={2} />
+            </Pressable>
+            <TextInput
+              accessibilityLabel="Mobile number"
+              value={phone}
+              onChangeText={(t) => {
+                update({ phone: t });
+                setError('');
+              }}
+              keyboardType="phone-pad"
+              autoComplete="tel-national"
+              textContentType="telephoneNumber"
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              style={[styles.input, (focused || digits.length > 0) && styles.inputOn]}
+            />
+          </View>
+        </>
+      )}
       {error ? (
         <AppText size={14} color={colors.sindoor} accessibilityLiveRegion="polite" style={styles.hint}>
           {error}
         </AppText>
-      ) : d.id === 'NP' ? null : (
+      ) : by === 'phone' && d.id !== 'NP' ? (
         <AppText size={13} color={colors.muted} style={styles.hint}>
           Planning with a Nepal number? Choose +977.
         </AppText>
-      )}
-      {/* Google and Apple sign-in aren't switched on in Supabase yet; until they are, these
-          would skip sign-in altogether, so they only appear in demo mode. */}
-      {DEMO ? (
-        <>
-          <View style={styles.or} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <View style={styles.rule} />
-            <AppText size={13} color={colors.muted}>
-              or
-            </AppText>
-            <View style={styles.rule} />
-          </View>
-          <View style={styles.social}>
-            <SecondaryButton label="Continue with Google" icon="google" onPress={() => router.push('/onboarding/ready')} />
-            <SecondaryButton label="Continue with Apple" icon="apple" onPress={() => router.push('/onboarding/ready')} />
-          </View>
-        </>
+      ) : null}
+      {both ? (
+        <TextButton
+          label={by === 'email' ? 'Use my phone number instead' : 'Use my email instead'}
+          onPress={() => {
+            setBy(by === 'email' ? 'phone' : 'email');
+            setError('');
+          }}
+          style={styles.switch}
+        />
       ) : null}
     </OnboardingScreen>
   );
@@ -128,8 +197,10 @@ const styles = StyleSheet.create({
     outlineWidth: 0,
   },
   inputOn: { borderWidth: 1.5, borderColor: colors.ink, paddingHorizontal: 15.5 },
+  full: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginTop: 8 },
   hint: { marginTop: 8 },
-  or: { marginTop: 26, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  google: { marginTop: 22 },
+  or: { marginTop: 22, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rule: { flex: 1, height: 1, backgroundColor: colors.line },
-  social: { marginTop: 16, gap: 10 },
+  switch: { marginTop: 10, alignSelf: 'flex-start' },
 });

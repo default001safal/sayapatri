@@ -58,6 +58,31 @@ Sign-in is by phone code, so an SMS provider needs to be added under Auth in the
 
 Roles: at sign-up each app asks for `couple` or `vendor`, and nothing else is accepted. Users can't change their own role. Admins, who review vendor verifications and can read their private documents, are made only by Sayapatri, in the SQL editor: `update public.profiles set role = 'admin' where phone = '+977…';`
 
+## Signing in
+
+Both apps offer **Continue with Google** and **a code by email**, free at any size. Codes by
+text (SMS) appear once a provider is set up and `EXPO_PUBLIC_SIGN_IN` is set to
+`google,email,phone` in the Expo environment variables. Demo builds show all three.
+
+**Google** (free):
+1. console.cloud.google.com: a project, an OAuth consent screen (External, published), then
+   Credentials › OAuth client ID › Web application, with the redirect URI
+   `https://rfkuqjxmykgimcszmleo.supabase.co/auth/v1/callback`.
+2. Supabase › Authentication › Sign In / Providers › Google: on, with that client ID and secret.
+3. Supabase › Authentication › URL Configuration › Redirect URLs: add `sayapatri://**` and
+   `sayapatri-vendor://**`, the apps' own links that Google hands back to.
+
+**Email codes** (free up to a few hundred a day):
+1. An SMTP sender: Brevo's free plan works with one verified sender address; Resend's wants a
+   domain of your own. Put its SMTP details in Supabase › Authentication › Emails › SMTP Settings.
+   (Supabase's built-in sender only reaches your own team's addresses.)
+2. Supabase › Authentication › Emails › Templates: in both **Magic link** and **Confirm sign up**,
+   put the code in the email, e.g. `Your Sayapatri code is {{ .Token }}`.
+3. Email OTP length 6, or set `EXPO_PUBLIC_EMAIL_CODE_LENGTH` to match.
+
+**Text codes for testers** before SMS is real: Supabase › Authentication › Sign In / Providers ›
+Phone takes test numbers with fixed codes; nothing is sent to them.
+
 ## Mala, the AI planner
 
 Mala runs as a Supabase edge function in [`supabase/functions/mala`](supabase/functions/mala), not in the app: the model key stays on the server, and the model never touches the database.
@@ -179,6 +204,13 @@ select cron.schedule('sayapatri-rates', '20 0 * * *', $$
     body := '{}'::jsonb);
 $$);
 ```
+
+## Deploying the functions
+
+`.github/workflows/functions.yml` deploys every edge function when `supabase/functions` changes on
+main, after the functions' tests pass. It needs a `SUPABASE_ACCESS_TOKEN` repository secret (a
+personal access token from supabase.com › Account › Access Tokens). Database changes are still
+pasted into the SQL editor; every migration from 11 Nov on is safe to paste twice.
 
 ## Paying the advance
 

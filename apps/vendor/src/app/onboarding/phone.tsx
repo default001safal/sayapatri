@@ -6,7 +6,7 @@ import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
 import { OnboardingScreen } from '@/components/onboarding';
 import { DIAL_CODES } from '@/data/places';
-import { sendCode, toE164 } from '@/lib/auth';
+import { sendCode, SIGN_IN, toE164 } from '@/lib/auth';
 import { useBusiness } from '@/store/business';
 import { colors, fonts, radius } from '@/theme/tokens';
 
@@ -23,6 +23,11 @@ export default function PhoneStep() {
   const digits = phone.replace(/\D/g, '');
 
   const next = async () => {
+    // Without texted codes, the number is only where requests go; sign-in is the next screen.
+    if (!SIGN_IN.phone) {
+      router.push({ pathname: '/onboarding/signin', params: { returning, claim } });
+      return;
+    }
     setSending(true);
     setError('');
     const e164 = toE164(d.code, phone);
@@ -40,11 +45,13 @@ export default function PhoneStep() {
       lead={
         returning
           ? 'Enter the number you signed up with. We’ll text you a code.'
-          : claim
-            ? 'The number couples’ requests should come to. We’ll text you a code to sign in.'
-            : 'We’ll text you a code to sign in, and tell you here when a couple asks for your date.'
+          : !SIGN_IN.phone
+            ? 'The number couples’ requests come to. We’ll tell you here, too, when a couple asks for your date.'
+            : claim
+              ? 'The number couples’ requests should come to. We’ll text you a code to sign in.'
+              : 'We’ll text you a code to sign in, and tell you here when a couple asks for your date.'
       }
-      cta={sending ? 'Sending…' : 'Send code'}
+      cta={sending ? 'Sending…' : SIGN_IN.phone ? 'Send code' : 'Continue'}
       ctaDisabled={digits.length < 7 || sending}
       onNext={next}>
       <AppText size={14} weight="semibold" style={styles.label}>

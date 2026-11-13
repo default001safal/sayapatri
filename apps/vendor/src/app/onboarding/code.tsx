@@ -5,19 +5,14 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from '
 import { AppText } from '@/components/AppText';
 import { TextButton } from '@/components/buttons';
 import { OnboardingScreen } from '@/components/onboarding';
-import { sendCode, verifyCode } from '@/lib/auth';
-import { claimListing, completeOnboarding, hasBusiness } from '@/data/sync';
-import { DEMO } from '@/lib/mode';
-import { track } from '@/lib/track';
-import { sendForReview } from '@/lib/review';
-import { readyToSubmit, useBusiness } from '@/store/business';
+import { afterSignIn } from '@/lib/afterSignIn';
+import { EMAIL_CODE_LENGTH, sendCode, sendEmailCode, verifyCode, verifyEmailCode } from '@/lib/auth';
 import { colors, radius } from '@/theme/tokens';
 
-const LENGTH = 6;
-
-/** Six-digit code with autofill. In demo mode (no SMS set up yet) any six digits work. */
+/** The code from a text or an email, with autofill. In demo mode any digits work. */
 export default function CodeStep() {
-  const { to, e164, returning, claim } = useLocalSearchParams<{ to?: string; e164?: string; returning?: string; claim?: string }>();
+  const { to, e164, email, returning, claim } = useLocalSearchParams<{ to?: string; e164?: string; email?: string; returning?: string; claim?: string }>();
+  const LENGTH = email ? EMAIL_CODE_LENGTH : 6;
   const [code, setCode] = useState('');
   const [left, setLeft] = useState(24);
   const [error, setError] = useState('');
@@ -33,46 +28,14 @@ export default function CodeStep() {
   const verify = async (value = code) => {
     if (busy) return;
     setBusy(true);
-    const result = await verifyCode(e164 ?? '', value);
+    const result = email ? await verifyEmailCode(email, value) : await verifyCode(e164 ?? '', value);
     if (!result.ok) {
       setBusy(false);
       setError(result.message);
       return;
     }
-    track('signed_in', { returning: Boolean(returning), claim: Boolean(claim) });
-    const b = useBusiness.getState();
-    if (claim) {
-      const claimed = await claimListing(claim);
-      setBusy(false);
-      if (claimed === 'ok') router.replace('/');
-      // Signed in now, so another try at the code claims straight away.
-      else router.replace({ pathname: '/onboarding/claim', params: { code: claim, error: claimed === 'nomatch' ? 'nomatch' : undefined } });
-      return;
-    }
-    if (returning) {
-      if (!(await hasBusiness())) {
-        setBusy(false);
-        b.showToast({ text: 'There’s no business on this number yet. Tell us about yours.', icon: 'information-circle' });
-        router.replace('/onboarding/business');
-        return;
-      }
-      if (DEMO) b.finishOnboarding();
-      const owner = useBusiness.getState().owner;
-      b.showToast({ text: owner ? `Welcome back, ${owner}.` : 'Welcome back.', icon: 'checkmark-badge-01' });
-      setBusy(false);
-      router.replace('/');
-      return;
-    }
-    const send = readyToSubmit(b.verification);
-    const ok = await completeOnboarding(send);
+    await afterSignIn({ returning, claim, by: email ? 'email' : 'phone' });
     setBusy(false);
-    if (!ok) return;
-    if (send && DEMO) sendForReview(9000);
-    b.showToast({
-      text: send ? 'Sent for review. We’ll text you within two working days.' : 'You’re in. Finish verification from Business when you’re ready.',
-      icon: 'checkmark-badge-01',
-    });
-    router.replace('/');
   };
 
   return (
@@ -80,14 +43,14 @@ export default function CodeStep() {
       step={claim ? 3 : returning ? 1 : 4}
       eyebrow="कोड हाल्नुहोस्"
       title="Enter the code"
-      lead={`We sent ${LENGTH} digits to ${to ?? 'your phone'}.`}
+      lead={`We sent ${LENGTH} digits to ${to ?? (email ? 'your email' : 'your phone')}.${email ? ' Check spam if it isn’t there in a minute.' : ''}`}
       cta={busy ? 'Checking…' : 'Verify'}
       ctaDisabled={code.length < LENGTH || busy}
       onNext={() => verify()}>
-      <TextButton label="Change number" onPress={() => router.back()} style={styles.change} />
+      <TextButton label={email ? 'Change email' : 'Change number'} onPress={() => router.back()} style={styles.change} />
       <TextInput
         ref={input}
-        accessibilityLabel="6-digit code"
+        accessibilityLabel={`${LENGTH}-digit code`}
         value={code}
         onChangeText={(t) => {
           const next = t.replace(/\D/g, '').slice(0, LENGTH);
@@ -132,7 +95,8 @@ export default function CodeStep() {
           label="Resend code"
           onPress={() => {
             setLeft(24);
-            if (e164) sendCode(e164);
+            if (email) sendEmailCode(email);
+            else if (e164) sendCode(e164);
           }}
           style={styles.resendBtn}
         />
@@ -144,8 +108,9 @@ export default function CodeStep() {
 const styles = StyleSheet.create({
   change: { alignSelf: 'flex-start' },
   hidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
-  boxes: { marginTop: 14, flexDirection: 'row', justifyContent: 'space-between' },
-  box: { width: 48, height: 58, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  boxes: { marginTop: 14, flexDirection: 'row', gap: 8 },
+  // Six boxes for a text, up to ten for an email code: they share the width.
+  box: { flex: 1, maxWidth: 52, height: 58, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   boxOn: { borderWidth: 1.5, borderColor: colors.ink },
   boxError: { borderColor: colors.sindoor },
   caret: { width: 2, height: 26, backgroundColor: colors.ink },

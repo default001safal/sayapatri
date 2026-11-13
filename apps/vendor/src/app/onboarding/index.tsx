@@ -10,6 +10,7 @@ import { Mark } from '@/components/Mark';
 import { SayapatriBadge } from '@/components/ui';
 import { track } from '@/lib/track';
 import { colors } from '@/theme/tokens';
+import { SIGN_IN } from '@/lib/auth';
 
 const DHAKA = require('../../../assets/images/dhaka-tone.png');
 
@@ -75,7 +76,7 @@ export default function VendorWelcome() {
           }}
         />
         <View style={styles.links}>
-          <TextButton label="I have an account" size={14.5} onPress={() => router.push({ pathname: '/onboarding/phone', params: { returning: '1' } })} />
+          <TextButton label="I have an account" size={14.5} onPress={() => router.push({ pathname: SIGN_IN.phone ? '/onboarding/phone' : '/onboarding/signin', params: { returning: '1' } })} />
           <View style={styles.dot} />
           <TextButton label="I have an invite code" size={14.5} onPress={() => router.push('/onboarding/claim')} />
         </View>

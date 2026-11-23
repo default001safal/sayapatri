@@ -46,7 +46,7 @@ export function OnboardingScreen({ step, eyebrow, title, lead, children, cta, on
     <SafeAreaView edges={['top']} style={styles.screen}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
-          <IconButton icon="arrow-left-01" label="Back" onPress={() => router.back()} style={styles.back} />
+          <IconButton icon="arrow-left-01" label="Back" size={40} iconSize={20} bordered onPress={() => router.back()} style={styles.back} />
           <FlowerProgress step={step} total={ONBOARDING_STEPS} />
           <View style={styles.spacer} />
         </View>
@@ -88,9 +88,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  back: { marginLeft: -10 },
+  back: { marginLeft: -2 },
   flowers: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  spacer: { width: 34 },
+  spacer: { width: 38 },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 24 },
   eyebrow: { marginTop: 16 },
   title: { marginTop: 2, letterSpacing: -0.27 },

@@ -11,7 +11,7 @@ import { formatMoney } from '@/lib/format';
 import { DEMO } from '@/lib/mode';
 import { track } from '@/lib/track';
 import { usePlanner } from '@/store/planner';
-import { colors, radius } from '@/theme/tokens';
+import { colors, radius, shadow } from '@/theme/tokens';
 
 const WALLET_NAME: Record<string, string> = { khalti: 'Khalti', esewa: 'eSewa', cash: 'cash', bank: 'bank transfer' };
 
@@ -130,10 +130,9 @@ const styles = StyleSheet.create({
   wallet: {
     flex: 1,
     minHeight: 42,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
+    borderRadius: radius.pill,
     backgroundColor: colors.white,
+    ...shadow.float,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

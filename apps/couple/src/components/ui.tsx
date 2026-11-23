@@ -7,7 +7,7 @@ import { IconButton } from '@/components/buttons';
 import { Tika } from '@/components/decor';
 import { Icon, type IconName } from '@/components/Icon';
 import { goBack } from '@/lib/navigation';
-import { colors, layout, radius } from '@/theme/tokens';
+import { colors, layout, radius, shadow } from '@/theme/tokens';
 
 /** A sindoor icon in a lokta well: category tiles, vendor avatars, list rows. */
 export function LoktaWell({ icon, size = 42, iconSize, style }: { icon: IconName; size?: number; iconSize?: number; style?: StyleProp<ViewStyle> }) {
@@ -33,7 +33,7 @@ export function TabTitle({ title, ne, right }: { title: string; ne: string; righ
     <View style={styles.tabTitle}>
       <View>
         <NeEyebrow size={15}>{ne}</NeEyebrow>
-        <AppText font="display" size={28} lineHeight={33} accessibilityRole="header">
+        <AppText font="display" size={30} lineHeight={36} accessibilityRole="header" style={styles.tight}>
           {title}
         </AppText>
       </View>
@@ -46,10 +46,10 @@ export function TabTitle({ title, ne, right }: { title: string; ne: string; righ
 export function BackHeader({ title, ne, sub, right, onBack }: { title: string; ne?: string; sub?: string; right?: ReactNode; onBack?: () => void }) {
   return (
     <View style={styles.backHeader}>
-      <IconButton icon="arrow-left-01" label="Back" onPress={onBack ?? (() => goBack())} style={styles.back} />
+      <IconButton icon="arrow-left-01" label="Back" size={40} iconSize={20} bordered onPress={onBack ?? (() => goBack())} style={styles.back} />
       <View style={styles.flex}>
         {ne ? <NeEyebrow>{ne}</NeEyebrow> : null}
-        <AppText font="display" size={21} lineHeight={26} numberOfLines={2} accessibilityRole="header">
+        <AppText font="display" size={22} lineHeight={27} numberOfLines={2} accessibilityRole="header" style={styles.tight}>
           {title}
         </AppText>
         {sub ? (
@@ -63,20 +63,20 @@ export function BackHeader({ title, ne, sub, right, onBack }: { title: string; n
   );
 }
 
-/** Filter chip in the app's selection style: white with an ink border and a tika when on, lokta when off. */
+/** Filter chip in the app's selection style: solid ink with a tika when on, tonal when off. */
 export function TikaChip({ label, on, count, onPress }: { label: string; on: boolean; count?: number; onPress?: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
-      style={({ pressed }) => [styles.chip, on ? styles.chipOn : styles.chipOff, pressed && !on && { backgroundColor: colors.loktaDeep }]}>
-      {on ? <Tika size={6} /> : null}
-      <AppText size={14} weight={on ? 'bold' : 'semibold'}>
+      style={({ pressed }) => [styles.chip, on ? styles.chipOn : styles.chipOff, pressed && !on && { backgroundColor: colors.fillPressed }]}>
+      {on ? <Tika size={6} color={colors.tikaOnChip} /> : null}
+      <AppText size={14} weight={on ? 'bold' : 'semibold'} color={on ? colors.white : colors.ink}>
         {label}
       </AppText>
       {count ? (
-        <AppText size={12.5} weight="bold" color={colors.muted}>
+        <AppText size={12.5} weight="bold" color={on ? 'rgba(255,255,255,0.7)' : colors.muted}>
           {String(count)}
         </AppText>
       ) : null}
@@ -158,11 +158,15 @@ export function ListRow({ icon, iconNode, label, sub, value, right, onPress, fir
     </>
   );
   return onPress ? (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, !first && styles.rowRule, pressed && { backgroundColor: colors.lokta }]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.canvas }]}>
+      {!first ? <View style={styles.rowRule} /> : null}
       {body}
     </Pressable>
   ) : (
-    <View style={[styles.row, !first && styles.rowRule]}>{body}</View>
+    <View style={styles.row}>
+      {!first ? <View style={styles.rowRule} /> : null}
+      {body}
+    </View>
   );
 }
 
@@ -196,21 +200,23 @@ export function BottomBar({ children, bottom }: { children: ReactNode; bottom: n
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   tabTitle: { minHeight: 56, marginTop: 6, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  backHeader: { minHeight: 56, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  back: { marginLeft: -10 },
+  tight: { letterSpacing: -0.3 },
+  backHeader: { minHeight: 60, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  back: { marginLeft: -2 },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  chipOn: { paddingLeft: 12, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
-  chipOff: { backgroundColor: colors.lokta },
+  chipOn: { paddingLeft: 12, backgroundColor: colors.sindoor },
+  chipOff: { backgroundColor: colors.fill },
   numTika: { position: 'absolute', top: 2, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.sindoor },
   group: { paddingTop: 14, paddingHorizontal: 12, paddingBottom: 12, borderRadius: radius.xl, backgroundColor: colors.lokta },
   groupHead: { paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', gap: 10 },
   groupInner: { marginTop: 12, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: colors.white, overflow: 'hidden' },
-  listCard: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, backgroundColor: colors.white, overflow: 'hidden' },
-  row: { minHeight: 54, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowRule: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
+  listCard: { borderRadius: radius.lg, backgroundColor: colors.white, overflow: 'hidden', ...shadow.card },
+  row: { minHeight: 56, paddingHorizontal: 16, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // Rules start at the text, not the edge, as in grouped lists everywhere.
+  rowRule: { position: 'absolute', top: 0, left: 62, right: 0, height: 1, backgroundColor: colors.lineSoft },
   rowText: { flex: 1, minWidth: 0 },
   rowValue: { flexShrink: 0, maxWidth: 150, textAlign: 'right' },
-  rowWell: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
+  rowWell: { width: 34, height: 34, borderRadius: 12, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
   badgeIcon: { zIndex: 1 },
-  bottomBar: { paddingHorizontal: layout.gutter, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white, flexDirection: 'row', gap: 10 },
+  bottomBar: { paddingHorizontal: layout.gutter, paddingTop: 12, backgroundColor: colors.white, flexDirection: 'row', gap: 10, ...shadow.bar },
 });

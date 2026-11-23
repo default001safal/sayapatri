@@ -31,7 +31,7 @@ export function AppText({
         {
           fontFamily: fonts[font][weight],
           fontSize: size,
-          lineHeight: lineHeight ?? Math.round(size * 1.3),
+          lineHeight: Math.round(lineHeight ?? size * 1.3),
           color,
           textAlign: align,
         },

@@ -61,6 +61,6 @@ const styles = StyleSheet.create({
   value: { minWidth: 48 },
   valueBig: { flex: 1 },
   segment: { height: 46, padding: 4, borderRadius: radius.md, backgroundColor: colors.loktaDeep, flexDirection: 'row' },
-  segmentItem: { flex: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  segmentItem: { flex: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   segmentOn: { backgroundColor: colors.white, boxShadow: '0 1px 3px rgba(31, 26, 23, 0.12)' },
 });

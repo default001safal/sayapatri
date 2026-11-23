@@ -1,18 +1,17 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Line } from 'react-native-svg';
+import Svg, { Circle, Line } from 'react-native-svg';
 
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
-import { adShort, datesSentence, fromKey, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
+import { adShort, BS_MONTHS_NE, datesSentence, fromKey, toAD, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
 import { usePlanner } from '@/store/planner';
-import { colors } from '@/theme/tokens';
+import { colors, festive as fest } from '@/theme/tokens';
 
 const PAPER = require('../../assets/images/lokta-card.png');
 /** The same paper cut shorter (for a pinned strip) or stretched taller through the middle (for lists), so the bow keeps its shape. */
 const PAPER_SHORT = require('../../assets/images/lokta-card-short.png');
 const PAPER_TALL = require('../../assets/images/lokta-card-tall.png');
-const CARD_HEIGHT = 124;
 /** The paper image carries 6pt of shadow on every side. */
 const SHADOW = 6;
 
@@ -28,94 +27,100 @@ export function DashedLine({ vertical = false, length }: { vertical?: boolean; l
   );
 }
 
-function DateCell({ dateKey, first }: { dateKey: DateKey; first: boolean }) {
-  const { day } = fromKey(dateKey);
+/** Whole days from today to a lagan date (negative once it has passed). */
+function daysAway(key: DateKey): number {
+  const then = new Date(toAD(fromKey(key))).setHours(0, 0, 0, 0);
+  return Math.round((then - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+}
+
+function countdown(n: number): string {
+  if (n < 0) return 'Passed';
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  return `in ${n} days`;
+}
+
+const RING = 88;
+
+/** One lagan date: the day inside a dotted marigold ring, with a chip saying how far off it is. */
+function DateMedallion({ dateKey, festive: f }: { dateKey: DateKey; festive?: boolean }) {
+  const { day, month } = fromKey(dateKey);
   return (
-    <View style={[styles.cell, !first && styles.cellRule]}>
-      {!first ? (
-        <View style={styles.rule}>
-          <DashedLine vertical length={34} />
-        </View>
-      ) : null}
-      <View>
-        <AppText font="ne" weight="semibold" size={30} lineHeight={34} color={colors.paperInk}>
+    <View style={styles.medallion}>
+      <View style={styles.ring}>
+        {/* Drawn rather than a dotted border: rounded dotted borders render unevenly on Android. */}
+        <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
+          <Circle cx={RING / 2} cy={RING / 2} r={RING / 2 - 2} fill={colors.white} stroke={f ? fest.marigold : colors.marigold} strokeWidth={4} strokeDasharray="0.5 11.5" strokeLinecap="round" />
+        </Svg>
+        <AppText font="neBody" weight="semibold" size={12} lineHeight={15} color={colors.sindoor}>
+          {BS_MONTHS_NE[month - 1]}
+        </AppText>
+        <AppText font="ne" weight="semibold" size={30} lineHeight={34} color={f ? fest.maroon : colors.sindoor}>
           {toNepaliDigits(day)}
         </AppText>
-        <View style={styles.tika} />
       </View>
-      <View>
-        <AppText size={12.5} lineHeight={16} weight="bold" color={colors.paperInk}>
-          {weekdayShort(dateKey)}
-        </AppText>
-        <AppText size={12.5} lineHeight={16} color={colors.paperMuted}>
-          {adShort(dateKey)}
+      <View style={[styles.chip, f && { backgroundColor: fest.maroon }]}>
+        <AppText font={f ? 'grotesk' : 'body'} size={12} lineHeight={16} weight="bold" color={f ? fest.onMaroon : colors.white}>
+          {countdown(daysAway(dateKey))}
         </AppText>
       </View>
+      <AppText font={f ? 'grotesk' : 'body'} size={12} lineHeight={16} weight="semibold" color={f ? fest.ink : colors.ink} style={styles.when}>
+        {`${weekdayShort(dateKey)} · ${adShort(dateKey)}`}
+      </AppText>
     </View>
   );
 }
 
 /**
- * Your lagan dates on lokta paper: a torn edge, a red dhago knotted down the side,
- * headed तपाईंका लगन in red.
+ * Your lagan dates as three medallions, each with a countdown. The same block on Home,
+ * Profile and the end of onboarding, so the dates always look the same.
  */
-export function LaganCard({ onPress }: { onPress?: () => void }) {
+export function LaganCard({ onPress, festive: f }: { onPress?: () => void; /** Home's festive look: Space Grotesk and maroon chips. */ festive?: boolean }) {
+  const font = f ? 'grotesk' : 'body';
+  const link = f ? fest.maroon : colors.sindoor;
   const laganDates = usePlanner((s) => s.laganDates);
   const shown = laganDates.slice(0, 3);
   const more = laganDates.length - shown.length;
   const year = shown[0] ? fromKey(shown[0]).year : undefined;
 
-  const body = (
-    <>
-      <View style={styles.paper}>
-        <Image source={PAPER} style={styles.fill} resizeMode="stretch" accessible={false} />
-      </View>
-      <View style={styles.content}>
-        <View style={styles.top}>
-          <AppText font="ne" weight="semibold" size={15} lineHeight={20} color={colors.sindoor}>
-            तपाईंका लगन
-          </AppText>
-          {onPress ? (
-            <View style={styles.change}>
-              <AppText size={14} weight="semibold" color={colors.paperInk}>
-                {more > 0 ? `+${more} more` : 'Change'}
-              </AppText>
-              <Icon name="arrow-right-01" size={16} color={colors.paperInk} strokeWidth={2} />
-            </View>
-          ) : null}
-        </View>
-        <View style={styles.divider}>
-          <DashedLine length={0} />
-        </View>
-        {shown.length ? (
-          <View style={styles.dates}>
-            {shown.map((k, i) => (
-              <DateCell key={k} dateKey={k} first={i === 0} />
-            ))}
-            {Array.from({ length: 3 - shown.length }, (_, i) => (
-              <View key={`e${i}`} style={styles.cell} />
-            ))}
-          </View>
-        ) : (
-          <AppText size={14} color={colors.paperMuted} style={styles.empty}>
-            Add the dates your pandit gave you.
-          </AppText>
-        )}
-      </View>
-    </>
-  );
-
   const label = shown.length
     ? `Your selected lagan dates: ${datesSentence(laganDates)}${year ? `, ${year}` : ''}.`
     : 'No lagan dates yet.';
 
-  return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label} Change dates`} onPress={onPress} style={({ pressed }) => [styles.card, pressed && { opacity: 0.92 }]}>
-      {body}
-    </Pressable>
-  ) : (
-    <View accessible accessibilityLabel={label} style={styles.card}>
-      {body}
+  return (
+    <View accessible={!onPress} accessibilityLabel={onPress ? undefined : label}>
+      <View style={styles.top}>
+        <AppText font={font} size={20} lineHeight={26} weight="semibold" color={f ? fest.heading : colors.ink}>
+          Your lagan dates
+        </AppText>
+        {onPress ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${label} Change dates`}
+            onPress={onPress}
+            hitSlop={10}
+            style={({ pressed }) => [styles.change, pressed && { opacity: 0.6 }]}>
+            <AppText font={font} size={14} weight="semibold" color={link}>
+              {more > 0 ? `+${more} more` : 'Change'}
+            </AppText>
+            <Icon name="arrow-right-01" size={16} color={link} strokeWidth={2} />
+          </Pressable>
+        ) : null}
+      </View>
+      {shown.length ? (
+        <View style={styles.dates}>
+          {shown.map((k) => (
+            <DateMedallion key={k} dateKey={k} festive={f} />
+          ))}
+          {Array.from({ length: 3 - shown.length }, (_, i) => (
+            <View key={`e${i}`} style={styles.medallion} />
+          ))}
+        </View>
+      ) : (
+        <AppText size={14} color={colors.muted} style={styles.empty}>
+          Add the dates your pandit gave you.
+        </AppText>
+      )}
     </View>
   );
 }
@@ -133,19 +138,17 @@ export function LoktaPaper({ children, size = 'tall', style }: { children: React
 }
 
 const styles = StyleSheet.create({
-  card: { height: CARD_HEIGHT },
   loktaPaper: { paddingTop: 16, paddingRight: 16, paddingBottom: 14, paddingLeft: 42 },
   // The image sits in an inset box and fills it: on web an Image would otherwise take its file's own size.
   paper: { position: 'absolute', left: -SHADOW, top: -SHADOW, right: -SHADOW, bottom: -SHADOW },
   fill: { width: '100%', height: '100%' },
-  content: { paddingTop: 20, paddingRight: 20, paddingBottom: 15, paddingLeft: 42 },
-  top: { minHeight: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  top: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   change: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  divider: { marginTop: 16 },
-  dates: { marginTop: 16, flexDirection: 'row' },
-  cell: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 13 },
-  cellRule: { paddingLeft: 11 },
-  rule: { position: 'absolute', left: 0, top: 0, bottom: 0, justifyContent: 'center' },
-  tika: { position: 'absolute', top: 2, right: -9, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.sindoor },
-  empty: { marginTop: 16 },
+  dates: { marginTop: 14, flexDirection: 'row', justifyContent: 'space-between' },
+  medallion: { flex: 1, alignItems: 'center' },
+  ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
+  // The chip tucks up over the bottom of the ring.
+  chip: { marginTop: -12, height: 24, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.sindoor, justifyContent: 'center' },
+  when: { marginTop: 6 },
+  empty: { marginTop: 12 },
 });

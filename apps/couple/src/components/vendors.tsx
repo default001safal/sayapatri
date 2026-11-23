@@ -12,7 +12,7 @@ import { fromKey, type DateKey, adChipLabel } from '@/lib/bs-calendar';
 import { DEMO } from '@/lib/mode';
 import { usePlanner } from '@/store/planner';
 import { PHOTO_BOKEH, PHOTO_COURTYARD, PHOTO_HALL, PHOTO_LAKE, PHOTO_LAWN, PHOTO_PALACE, PHOTO_STUDIO } from '@/theme/art';
-import { colors, radius } from '@/theme/tokens';
+import { colors, radius, shadow } from '@/theme/tokens';
 
 export const PHOTO_ART: Record<PhotoKey, string> = { lawn: PHOTO_LAWN, bokeh: PHOTO_BOKEH, palace: PHOTO_PALACE, courtyard: PHOTO_COURTYARD, lake: PHOTO_LAKE, hall: PHOTO_HALL, studio: PHOTO_STUDIO };
 
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   },
   filmPos: { position: 'absolute', left: 10, bottom: 10 },
   heartHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  heart: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  heart: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', ...shadow.float },
   heartPos: { position: 'absolute', top: 3, right: 3 },
   pills: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   pill: { height: 24, paddingHorizontal: 8, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 3 },

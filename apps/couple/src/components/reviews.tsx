@@ -11,7 +11,7 @@ import type { VendorReview } from '@/data/api';
 import type { Vendor } from '@/data/vendors';
 import { fromKey, isPast, type DateKey } from '@/lib/bs-calendar';
 import { usePlanner } from '@/store/planner';
-import { colors, radius } from '@/theme/tokens';
+import { colors, radius, shadow } from '@/theme/tokens';
 
 /** Five stars, the first `value` filled in marigold. */
 export function Stars({ value, size = 14 }: { value: number; size?: number }) {
@@ -129,7 +129,7 @@ export function ReviewSheet({ vendor, onClose }: { vendor: Vendor; onClose: () =
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   stars: { flexDirection: 'row', gap: 2 },
-  card: { padding: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, gap: 4 },
+  card: { padding: 16, borderRadius: radius.lg, backgroundColor: colors.white, gap: 4, ...shadow.card },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   reply: { marginTop: 6, padding: 10, borderRadius: radius.md, backgroundColor: colors.lokta, gap: 2 },
   vendor: { flexDirection: 'row', alignItems: 'center', gap: 12 },

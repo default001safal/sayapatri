@@ -81,13 +81,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
-    backgroundColor: colors.white,
+    backgroundColor: colors.fill,
   },
+  // On Home the search box floats over the page instead of sitting in it.
   searchShadow: {
     paddingHorizontal: 18,
-    boxShadow: '0 1px 2px rgba(31, 26, 23, 0.04), 0 6px 16px rgba(31, 26, 23, 0.05)',
+    backgroundColor: colors.white,
+    boxShadow: '0px 1px 2px rgba(58, 38, 22, 0.05), 0px 8px 22px rgba(58, 38, 22, 0.08)',
   },
   searchInput: {
     flex: 1,

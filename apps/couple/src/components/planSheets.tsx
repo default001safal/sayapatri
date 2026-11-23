@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.unselectedBorder,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+    backgroundColor: colors.unselectedBg,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,

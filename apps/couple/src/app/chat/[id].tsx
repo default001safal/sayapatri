@@ -22,7 +22,7 @@ import { goToTab } from '@/lib/navigation';
 import { DEMO } from '@/lib/mode';
 import { replyLater } from '@/lib/replies';
 import { usePlanner, type Thread } from '@/store/planner';
-import { colors, fonts, layout, radius } from '@/theme/tokens';
+import { colors, fonts, layout, radius, shadow } from '@/theme/tokens';
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -103,7 +103,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
-          <IconButton icon="arrow-left-01" label="Back" onPress={() => (router.canGoBack() ? router.back() : goToTab('/inbox'))} style={styles.back} />
+          <IconButton icon="arrow-left-01" label="Back" size={40} iconSize={20} bordered onPress={() => (router.canGoBack() ? router.back() : goToTab('/inbox'))} style={styles.back} />
           <Pressable accessibilityRole="link" accessibilityLabel={`${vendor.name}. Open profile`} onPress={() => router.push({ pathname: '/vendor/[id]', params: { id: vendor.id } })} style={styles.who}>
             <VendorPhoto vendor={vendor} height={40} rounded={20} style={styles.avatar} />
             <View style={styles.flex}>
@@ -450,8 +450,8 @@ function NoChat({ vendorId }: { vendorId?: string }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
-  header: { minHeight: 60, paddingLeft: 10, paddingRight: 8, flexDirection: 'row', alignItems: 'center', gap: 2, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  header: { minHeight: 64, paddingLeft: 14, paddingRight: 8, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
   back: {},
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatar: { width: 40 },
@@ -466,18 +466,18 @@ const styles = StyleSheet.create({
   bubbleMine: { paddingVertical: 11, paddingHorizontal: 14, borderRadius: 18, borderBottomRightRadius: 4, backgroundColor: colors.bubble },
   metaMine: { marginTop: 3, flexDirection: 'row', alignItems: 'center', gap: 3 },
   theirs: { marginTop: 12, alignSelf: 'flex-start', maxWidth: '82%' },
-  bubbleTheirs: { paddingVertical: 11, paddingHorizontal: 14, borderRadius: 18, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
+  bubbleTheirs: { paddingVertical: 11, paddingHorizontal: 14, borderRadius: 18, borderBottomLeftRadius: 4, backgroundColor: colors.white, ...shadow.card },
   metaTheirs: { marginTop: 3 },
   held: { marginTop: 16 },
   heldTop: { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 14 },
   heldRule: { marginVertical: 12 },
   heldLine: { flexDirection: 'row', alignItems: 'center' },
   quick: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  quickBtn: { height: 40, paddingHorizontal: 13, borderRadius: 20, borderWidth: 1, borderColor: colors.chipBorder, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  quickBtn: { height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.sindoorSoft, flexDirection: 'row', alignItems: 'center', gap: 6 },
   bottom: { paddingHorizontal: layout.gutter, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: 'row', gap: 10 },
   notYet: { paddingHorizontal: 18 },
-  composer: { paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  inputWrap: { flex: 1, height: 48, paddingLeft: 6, paddingRight: 14, borderRadius: 24, borderWidth: 1, borderColor: colors.lineStrong, flexDirection: 'row', alignItems: 'center' },
+  composer: { paddingHorizontal: 14, paddingTop: 10, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 8, ...shadow.bar },
+  inputWrap: { flex: 1, height: 48, paddingLeft: 6, paddingRight: 14, borderRadius: 24, backgroundColor: colors.fill, flexDirection: 'row', alignItems: 'center' },
   input: { flex: 1, height: 46, color: colors.ink, fontFamily: fonts.body.regular, fontSize: 16, outlineWidth: 0 },
   send: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.sindoor, alignItems: 'center', justifyContent: 'center' },
   sendIdle: { opacity: 0.55 },
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.unselectedBorder,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+    backgroundColor: colors.unselectedBg,
     alignItems: 'center',
     gap: 1,
   },
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.unselectedBorder,
     borderRadius: 22,
-    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+    backgroundColor: colors.unselectedBg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

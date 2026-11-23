@@ -26,7 +26,7 @@ import { goBack, goToTab } from '@/lib/navigation';
 import { DEMO } from '@/lib/mode';
 import { track } from '@/lib/track';
 import { usePlanner } from '@/store/planner';
-import { colors, layout, radius } from '@/theme/tokens';
+import { colors, layout, radius, shadow } from '@/theme/tokens';
 
 export default function VendorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -255,9 +255,9 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
         </View>
       ) : null}
       <View style={[styles.topBar, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <IconButton icon="arrow-left-01" label="Back" background={colors.white} onPress={() => goBack()} />
+        <IconButton icon="arrow-left-01" label="Back" bordered onPress={() => goBack()} />
         <View style={styles.topRight}>
-          <IconButton icon="share-08" label="Share" iconSize={19} background={colors.white} onPress={share} />
+          <IconButton icon="share-08" label="Share" iconSize={19} bordered onPress={share} />
           <HeartButton vendor={vendor} />
         </View>
       </View>
@@ -406,8 +406,8 @@ const styles = StyleSheet.create({
   badgeGold: { backgroundColor: colors.tint },
   estimateValue: { flexShrink: 1, textAlign: 'right' },
   pkgList: { gap: 10 },
-  pkg: { padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, backgroundColor: colors.white, gap: 6 },
-  pkgOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.lokta },
+  pkg: { padding: 16, borderWidth: 1.5, borderColor: 'transparent', borderRadius: radius.lg, backgroundColor: colors.white, gap: 6, ...shadow.card },
+  pkgOn: { borderColor: colors.ink },
   pkgHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },
   pkgNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   popular: { height: 20, paddingHorizontal: 8, borderRadius: 10, backgroundColor: colors.tint, justifyContent: 'center' },

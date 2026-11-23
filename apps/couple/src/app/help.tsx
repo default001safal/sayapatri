@@ -11,7 +11,7 @@ import { BackHeader } from '@/components/ui';
 import * as api from '@/data/api';
 import { DEMO } from '@/lib/mode';
 import { usePlanner } from '@/store/planner';
-import { colors, fonts, layout, radius } from '@/theme/tokens';
+import { colors, fonts, layout, radius, shadow } from '@/theme/tokens';
 
 const FAQ = [
   ['How is a vendor verified?', 'Before a vendor appears, they send us photos of their space or work, links to their Instagram, Facebook, TikTok or website, three past weddings with dates, and their business registration if they have one. Our team checks it all, compares prices with what they charge, and calls if anything is unclear. The month we verified them shows on their profile.'],
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   talkBtns: { marginTop: 12, flexDirection: 'row', gap: 8 },
   contact: { height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 6 },
   label: { marginTop: 24, marginBottom: 8 },
-  faq: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, overflow: 'hidden' },
+  faq: { borderRadius: radius.lg, backgroundColor: colors.white, overflow: 'hidden', ...shadow.card },
   rule: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
   q: { minHeight: 54, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
   a: { paddingHorizontal: 14, paddingBottom: 14, marginTop: -4 },

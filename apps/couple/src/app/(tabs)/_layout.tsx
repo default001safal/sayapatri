@@ -1,9 +1,9 @@
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { StyleSheet } from 'react-native';
 
-import { TabBar, TabButton } from '@/components/TabBar';
+import { SavedButton, TabBar, TabButton } from '@/components/TabBar';
 import { usePlanner } from '@/store/planner';
-import { colors } from '@/theme/tokens';
+import { festive } from '@/theme/tokens';
 
 export default function TabsLayout() {
   const unread = usePlanner((s) => Object.values(s.threads).some((t) => t.unread));
@@ -16,6 +16,7 @@ export default function TabsLayout() {
           <TabTrigger name="index" href="/" asChild>
             <TabButton icon="house-simple" label={ne ? 'घर' : 'Home'} ne={ne} />
           </TabTrigger>
+          <SavedButton label={ne ? 'मन परेका' : 'Saved'} ne={ne} />
           <TabTrigger name="mala" href="/mala" asChild>
             <TabButton label={ne ? 'माला' : 'Mala'} ne={ne} />
           </TabTrigger>
@@ -32,6 +33,6 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  tabs: { flex: 1, backgroundColor: colors.white },
+  tabs: { flex: 1, backgroundColor: festive.bar },
   slot: { flex: 1 },
 });

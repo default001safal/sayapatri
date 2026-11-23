@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { AppText } from '@/components/AppText';
 import { Tika } from '@/components/decor';
 import { Icon, type IconName } from '@/components/Icon';
-import { colors, radius } from '@/theme/tokens';
+import { colors, radius, shadow } from '@/theme/tokens';
 
 type ButtonProps = {
   label: string;
@@ -26,25 +26,26 @@ export function PrimaryButton({ label, onPress, disabled, style, accessibilityLa
       style={({ pressed }) => [
         styles.primary,
         { height },
-        pressed && { backgroundColor: colors.sindoorPressed },
+        !disabled && shadow.primary,
+        pressed && { backgroundColor: colors.primaryPressed },
         disabled && { opacity: 0.45 },
         style,
       ]}>
-      <AppText size={16} weight="bold" color={colors.white}>
+      <AppText size={16} weight="bold" color={colors.white} style={styles.primaryLabel}>
         {label}
       </AppText>
     </Pressable>
   );
 }
 
-/** White, outlined. For a second option under the main one. */
+/** White and floating, no outline. For a second option under the main one. */
 export function SecondaryButton({ label, onPress, icon, style, accessibilityLabel }: ButtonProps & { icon?: IconName }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: colors.lokta }, style]}>
+      style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: colors.fill }, style]}>
       {icon ? <Icon name={icon} size={20} color={colors.ink} strokeWidth={1.6} /> : null}
       <AppText size={15.5} weight="semibold">
         {label}
@@ -104,11 +105,12 @@ export function IconButton({
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: pressed ? colors.lokta : background,
+          backgroundColor: pressed ? colors.fill : background,
           alignItems: 'center',
           justifyContent: 'center',
         },
-        bordered && { borderWidth: 1, borderColor: colors.line },
+        // "Bordered" buttons float: white, with a soft shadow instead of an outline.
+        bordered && [{ backgroundColor: pressed ? colors.fill : colors.white }, shadow.float],
         style,
       ]}>
       {icon ? <Icon name={icon} size={iconSize} color={color} strokeWidth={strokeWidth} /> : children}
@@ -116,7 +118,7 @@ export function IconButton({
   );
 }
 
-/** Selected = white with ink border and a tika; unselected = paper-tinted. */
+/** Selected = solid sindoor with a marigold tika; unselected = white, quietly outlined. */
 export function Chip({
   label,
   selected,
@@ -150,12 +152,12 @@ export function Chip({
           justifyContent: full ? 'center' : 'flex-start',
         },
         selected ? styles.chipOn : styles.chipOff,
-        pressed && !selected && { backgroundColor: colors.white },
+        pressed && !selected && { backgroundColor: colors.fill },
         full && styles.flex,
         style,
       ]}>
-      {selected && tika ? <Tika /> : null}
-      <AppText size={size} weight={selected ? 'bold' : 'medium'}>
+      {selected && tika ? <Tika color={colors.tikaOnChip} /> : null}
+      <AppText size={size} weight={selected ? 'bold' : 'medium'} color={selected ? colors.white : colors.ink}>
         {label}
       </AppText>
     </Pressable>
@@ -168,7 +170,7 @@ export function SparkPill({ label, onPress }: { label: string; onPress?: () => v
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.spark, pressed && { backgroundColor: colors.lokta }]}>
+      style={({ pressed }) => [styles.spark, pressed && { backgroundColor: colors.fillPressed }]}>
       <Icon name="sparkles" size={14} color={colors.marigoldDeep} strokeWidth={1.8} />
       <AppText size={14} weight="semibold">
         {label}
@@ -185,35 +187,34 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
   primary: {
-    borderRadius: radius.md,
-    backgroundColor: colors.sindoor,
+    borderRadius: radius.button,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
   },
+  primaryLabel: { letterSpacing: 0.2 },
   secondary: {
     height: 52,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
+    borderRadius: radius.button,
     backgroundColor: colors.white,
+    ...shadow.float,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
+    paddingHorizontal: 18,
   },
   text: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  chipOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
-  chipOff: { borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg },
+  chipOn: { backgroundColor: colors.sindoor },
+  chipOff: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
   spark: {
     height: 38,
-    paddingLeft: 11,
-    paddingRight: 14,
+    paddingLeft: 12,
+    paddingRight: 15,
     borderRadius: 19,
-    borderWidth: 1,
-    borderColor: colors.chipBorder,
-    backgroundColor: colors.white,
+    backgroundColor: colors.fill,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,

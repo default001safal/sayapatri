@@ -22,7 +22,7 @@ import { followUps, freeOn, readPrompt, swapVendor, type MalaPackage, type MalaR
 import { goToTab } from '@/lib/navigation';
 import { firstReply } from '@/lib/replies';
 import { getBudget, greetName, usePlanner, type SavedMala } from '@/store/planner';
-import { colors, fonts, layout, radius } from '@/theme/tokens';
+import { colors, fonts, layout, radius, shadow } from '@/theme/tokens';
 
 
 /** Suggestions on the start screen: what the row says, and what it sends. */
@@ -474,12 +474,12 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingLeft: 14,
     paddingRight: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.white,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    ...shadow.card,
   },
   turnGap: { marginTop: 24 },
   bubble: {
@@ -507,12 +507,11 @@ const styles = StyleSheet.create({
   save: {
     width: 50,
     height: 50,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
+    borderRadius: 25,
     backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
+    ...shadow.float,
   },
   followUps: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   composerWrap: { paddingTop: 8, paddingHorizontal: 16, paddingBottom: 8, backgroundColor: colors.white },
@@ -521,11 +520,9 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
     paddingRight: 10,
     paddingBottom: 10,
-    borderWidth: 1.5,
-    borderColor: '#D9CCB8',
-    borderRadius: 24,
+    borderRadius: 26,
     backgroundColor: colors.white,
-    boxShadow: '0 8px 24px rgba(31, 26, 23, 0.10)',
+    boxShadow: '0px 1px 2px rgba(58, 38, 22, 0.06), 0px 10px 28px rgba(58, 38, 22, 0.12)',
     gap: 8,
   },
   input: {

@@ -21,7 +21,7 @@ import { searchVendors } from '@/lib/search';
 import { suggestionsFor, type Suggestion } from '@/lib/suggest';
 import { bestDate } from '@/lib/mala';
 import { usePlanner } from '@/store/planner';
-import { colors, layout } from '@/theme/tokens';
+import { colors, layout, radius, shadow } from '@/theme/tokens';
 
 /**
  * Search. Opens on five suggestions made from the couple's plan (two for Mala, who answers right
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 32 },
   pad: { paddingHorizontal: layout.gutter },
   tryLabel: { marginTop: 22, marginBottom: 8 },
-  suggestions: { borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, paddingHorizontal: 14 },
+  suggestions: { borderRadius: radius.lg, backgroundColor: colors.white, paddingHorizontal: 14, ...shadow.card },
   suggestion: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   suggestionRule: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
   pressed: { opacity: 0.6 },

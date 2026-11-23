@@ -1,33 +1,42 @@
+import { router } from 'expo-router';
 import type { TabListProps, TabTriggerSlotProps } from 'expo-router/ui';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { Icon, type IconName } from '@/components/Icon';
-import { MalaMark } from '@/components/MalaMark';
-import { colors } from '@/theme/tokens';
+import { Mark } from '@/components/Mark';
+import { festive } from '@/theme/tokens';
 
-/** Bottom bar for the headless expo-router tabs. */
+/** Bottom bar for the headless expo-router tabs: warm paper, a thin line on top, Mala raised in the middle. */
 export function TabBar({ children, style, ...props }: TabListProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View {...props} style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) }, style]}>
+    <View {...props} style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }, style]}>
       {children}
     </View>
   );
 }
 
 type TabButtonProps = TabTriggerSlotProps & {
-  /** Phosphor icon name without the "-fill"; omit for the Mala tab, which shows the sayapatri. */
+  /** Phosphor icon name without the "-fill"; omit for the Mala tab, which shows the sayapatri raised in a maroon circle. */
   icon?: 'house-simple' | 'chat-circle-dots' | 'user-circle';
   label: string;
-  /** Small sindoor dot on the icon, e.g. when Inbox has news. */
+  /** Small marigold dot on the icon, e.g. when Inbox has news. */
   badge?: boolean;
   /** The label is in Nepali. */
   ne?: boolean;
 };
 
-/** Outlined at rest, filled in sindoor when active; the Mala tab keeps the full sayapatri. */
+function Label({ text, on, ne }: { text: string; on: boolean; ne?: boolean }) {
+  return (
+    <AppText font={ne ? 'neBody' : 'grotesk'} size={12} lineHeight={15} weight={on ? 'bold' : 'semibold'} color={on ? festive.maroon : festive.barMuted}>
+      {text}
+    </AppText>
+  );
+}
+
+/** Outlined at rest, filled in maroon when active. */
 export function TabButton({ icon, label, badge, ne, isFocused, ref, ...props }: TabButtonProps) {
   const on = !!isFocused;
   return (
@@ -39,18 +48,29 @@ export function TabButton({ icon, label, badge, ne, isFocused, ref, ...props }: 
       accessibilityLabel={badge ? `${label}, new activity` : label}
       accessibilityState={{ selected: on }}
       style={styles.tab}>
+      {icon ? (
+        <View style={styles.icon}>
+          <Icon name={`ph-${icon}${on ? '-fill' : ''}` as IconName} size={24} color={on ? festive.maroon : festive.barMuted} />
+          {badge ? <View style={styles.badge} /> : null}
+        </View>
+      ) : (
+        <View style={styles.mala}>
+          <Mark size={40} />
+        </View>
+      )}
+      <Label text={label} on={on} ne={ne} />
+    </Pressable>
+  );
+}
+
+/** Saved isn't a tab of its own: it opens your shortlist over the tabs. */
+export function SavedButton({ label, ne }: { label: string; ne?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push('/shortlist')} style={styles.tab}>
       <View style={styles.icon}>
-        {icon ? (
-          <Icon name={`ph-${icon}${on ? '-fill' : ''}` as IconName} size={24} color={on ? colors.sindoor : colors.muted} />
-        ) : (
-          <MalaMark size={30} style={styles.mark} />
-        )}
-        {badge ? <View style={styles.badge} /> : null}
+        <Icon name="favourite" size={23} color={festive.barMuted} strokeWidth={1.8} />
       </View>
-      <AppText font={ne ? 'neBody' : 'body'} size={12} lineHeight={15} weight={on ? 'bold' : 'semibold'} color={on ? colors.ink : colors.muted}>
-        {label}
-      </AppText>
-      <View style={[styles.dot, !on && styles.dotHidden]} />
+      <Label text={label} on={false} ne={ne} />
     </Pressable>
   );
 }
@@ -58,27 +78,33 @@ export function TabButton({ icon, label, badge, ne, isFocused, ref, ...props }: 
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'flex-start',
-    paddingTop: 7,
-    backgroundColor: colors.white,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
+    alignItems: 'flex-end',
+    paddingTop: 8,
+    backgroundColor: festive.bar,
+    borderTopWidth: 1.5,
+    borderTopColor: festive.border,
   },
-  tab: { minWidth: 64, minHeight: 44, alignItems: 'center', gap: 2 },
-  icon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  mark: { flexShrink: 0 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.sindoor },
-  dotHidden: { opacity: 0 },
+  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
+  icon: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  // Raised over the bar's top edge; the paper-coloured ring separates it from the screen behind.
+  mala: {
+    width: 62,
+    height: 62,
+    marginTop: -30,
+    borderRadius: 31,
+    borderWidth: 4,
+    borderColor: festive.bar,
+    backgroundColor: festive.maroon,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badge: {
     position: 'absolute',
     top: -1,
-    right: -4,
-    width: 10,
-    height: 10,
+    right: -3,
+    width: 9,
+    height: 9,
     borderRadius: 5,
-    backgroundColor: colors.sindoor,
-    borderWidth: 1.5,
-    borderColor: colors.white,
+    backgroundColor: festive.inboxDot,
   },
 });

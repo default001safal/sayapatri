@@ -1,18 +1,18 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Path, SvgXml } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop, SvgXml } from 'react-native-svg';
 
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
 import { fromLabel, getCategory, type Availability, type PhotoKey, type Vendor } from '@/data/vendors';
 import { usePlace } from '@/lib/place';
 import { availabilityFor, availabilitySentence } from '@/lib/availability';
-import { fromKey, type DateKey, adChipLabel } from '@/lib/bs-calendar';
+import { fromKey, toNepaliDigits, type DateKey, adChipLabel } from '@/lib/bs-calendar';
 import { DEMO } from '@/lib/mode';
 import { usePlanner } from '@/store/planner';
 import { PHOTO_BOKEH, PHOTO_COURTYARD, PHOTO_HALL, PHOTO_LAKE, PHOTO_LAWN, PHOTO_PALACE, PHOTO_STUDIO } from '@/theme/art';
-import { colors, radius, shadow } from '@/theme/tokens';
+import { colors, festive, radius, shadow } from '@/theme/tokens';
 
 export const PHOTO_ART: Record<PhotoKey, string> = { lawn: PHOTO_LAWN, bokeh: PHOTO_BOKEH, palace: PHOTO_PALACE, courtyard: PHOTO_COURTYARD, lake: PHOTO_LAKE, hall: PHOTO_HALL, studio: PHOTO_STUDIO };
 
@@ -224,7 +224,64 @@ export function VendorRow({ vendor, dates }: { vendor: Vendor; dates: DateKey[] 
   );
 }
 
+/**
+ * A full-width poster for one of the best-rated vendors: their photo, a dark fade at the foot,
+ * the rank in Nepali digits, and what couples rated them.
+ */
+export function LovedPoster({ vendor, rank, width }: { vendor: Vendor; rank: number; width: number }) {
+  const cat = getCategory(vendor.category);
+  const height = Math.round(width * 0.5);
+  const rating = (vendor.rating ?? 0).toFixed(1);
+  const hasPhoto = typeof vendor.photo === 'string' || !!vendor.photoUrls?.[0];
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`Number ${rank}: ${vendor.name}, ${cat.label}, rated ${rating} from ${vendor.reviewCount} reviews`}
+      onPress={() => openVendor(vendor.id)}
+      style={({ pressed }) => [styles.poster, { width, height }, pressed && { opacity: 0.9 }]}>
+      {hasPhoto ? (
+        <VendorPhoto vendor={vendor} height={height} rounded={0} />
+      ) : (
+        // No photo yet: maroon, with what they do drawn large in marigold.
+        <View style={[styles.posterBlank, { height }]}>
+          <Icon name={cat.icon} size={Math.round(height * 0.34)} color={festive.marigold} strokeWidth={1.2} />
+        </View>
+      )}
+      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id={`fade-${vendor.id}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0.25" stopColor="#2A1610" stopOpacity="0" />
+            <Stop offset="1" stopColor="#2A1610" stopOpacity="0.88" />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width={width} height={height} fill={`url(#fade-${vendor.id})`} />
+      </Svg>
+      <View style={styles.posterRank}>
+        <AppText font="ne" weight="semibold" size={19} lineHeight={23} color={festive.maroon}>
+          {toNepaliDigits(rank)}
+        </AppText>
+      </View>
+      <View style={styles.posterText}>
+        <AppText size={11} lineHeight={14} weight="bold" color={festive.marigold} style={styles.posterEyebrow}>
+          {cat.label.toUpperCase()}
+        </AppText>
+        <AppText size={19} lineHeight={24} weight="bold" color={festive.onMaroon} numberOfLines={1}>
+          {vendor.name}
+        </AppText>
+        <AppText size={13.5} lineHeight={18} weight="semibold" color={festive.onMaroon}>
+          {`★ ${rating} · ${vendor.reviewCount} reviews from couples`}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  poster: { borderRadius: 20, overflow: 'hidden', backgroundColor: festive.maroon },
+  posterBlank: { backgroundColor: festive.maroon, alignItems: 'center', justifyContent: 'center' },
+  posterRank: { position: 'absolute', top: 12, left: 12, width: 34, height: 34, borderRadius: 17, backgroundColor: festive.onMaroon, alignItems: 'center', justifyContent: 'center' },
+  posterText: { position: 'absolute', left: 16, right: 16, bottom: 14 },
+  posterEyebrow: { letterSpacing: 1.2 },
   photoIcon: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   verified: {
     height: 24,

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,9 +8,9 @@ import { useColumnWidth } from '@/components/decor';
 import { Icon } from '@/components/Icon';
 import { LaganCard } from '@/components/LaganCard';
 import { Mark } from '@/components/Mark';
-import { HeartIcon, VendorCard } from '@/components/vendors';
+import { HeartIcon, LovedPoster, VendorCard } from '@/components/vendors';
 import { CountryTag, whenLabel } from '@/components/celebrations';
-import { CATEGORIES, ESSENTIALS, useVendors } from '@/data/vendors';
+import { CATEGORIES, ESSENTIALS, getCategory, useVendors } from '@/data/vendors';
 import { kindLabel } from '@/data/world';
 import { freeCount } from '@/lib/availability';
 import { adChipLabel, datesSentence } from '@/lib/bs-calendar';
@@ -22,7 +23,11 @@ import { colors, festive, layout } from '@/theme/tokens';
 export default function HomeScreen() {
   const planner = usePlanner();
   // Most phones in Nepal are 360 wide: the headline steps down a size there.
-  const narrow = useColumnWidth() < 380;
+  const column = useColumnWidth();
+  const narrow = column < 380;
+  // Most-loved posters fill the column; a swipe moves one poster.
+  const posterW = column - layout.gutter * 2;
+  const [lovedAt, setLovedAt] = useState(0);
   const { shortlist, celebrations, setActiveCelebration } = planner;
   const place = usePlace();
   const city = place.city;
@@ -38,6 +43,13 @@ export default function HomeScreen() {
     .sort((a, b) => b.n - a.n)
     .map((x) => x.v);
   const shippers = place.abroad ? shippingTo(all, place) : [];
+  // The best-rated vendors here, by couples' reviews; shown once there are at least three.
+  const loved = servingPlace(all, place)
+    .filter((v) => v.rating && v.reviewCount)
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0))
+    .slice(0, 6);
+  // Invites and return gifts: kinds that aren't among the eight on Home.
+  const extras = place.abroad ? 0 : servingPlace(all, place).filter((v) => getCategory(v.category).group === 'cards').length;
   const dateWords = place.usesLagan ? datesSentence(laganDates) : laganDates[0] ? adChipLabel(laganDates[0]) : '';
 
   return (
@@ -233,6 +245,65 @@ export default function HomeScreen() {
           ) : null}
         </View>
 
+        {loved.length >= 3 ? (
+          <>
+            <View style={styles.divider} />
+            <View style={styles.section}>
+              <View>
+                <AppText size={20} lineHeight={26} weight="semibold" color={festive.heading} accessibilityRole="header">
+                  {place.abroad ? 'Most loved near you' : `Most loved in ${city}`}
+                </AppText>
+                <AppText size={14} lineHeight={19} color={colors.muted}>
+                  Rated by couples after their weddings
+                </AppText>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                snapToInterval={posterW + 12}
+                decelerationRate="fast"
+                disableIntervalMomentum
+                onScroll={(e) => setLovedAt(Math.round(e.nativeEvent.contentOffset.x / (posterW + 12)))}
+                scrollEventThrottle={32}
+                style={styles.carousel}
+                contentContainerStyle={styles.lovedRow}>
+                {loved.map((v, i) => (
+                  <LovedPoster key={v.id} vendor={v} rank={i + 1} width={posterW} />
+                ))}
+              </ScrollView>
+              <View style={styles.dots} accessible={false}>
+                {loved.map((v, i) => (
+                  <View key={v.id} style={[styles.dot, i === lovedAt && styles.dotOn]} />
+                ))}
+              </View>
+            </View>
+          </>
+        ) : null}
+
+        {extras ? (
+          <>
+            <View style={styles.divider} />
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={`Cards, koseli and video nimto: ${extras} vendors`}
+              onPress={() => router.push({ pathname: '/browse', params: { group: 'cards' } })}
+              style={({ pressed }) => [styles.extras, pressed && { opacity: 0.85 }]}>
+              <View style={styles.extrasWell}>
+                <Icon name="cat-cards" size={22} color={colors.sindoor} strokeWidth={1.6} />
+              </View>
+              <View style={styles.flex}>
+                <AppText size={15} lineHeight={20} weight="semibold" color={festive.maroon}>
+                  Cards, koseli and video nimto
+                </AppText>
+                <AppText size={13} lineHeight={18} color={colors.muted}>
+                  {`${extras} vendors for invites and return gifts`}
+                </AppText>
+              </View>
+              <Icon name="arrow-right-01" size={18} color={festive.maroon} strokeWidth={2} />
+            </Pressable>
+          </>
+        ) : null}
+
         {shippers.length ? (
           <Pressable
             accessibilityRole="link"
@@ -280,7 +351,8 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: festive.bg },
-  content: { paddingTop: 12, paddingHorizontal: layout.gutter, paddingBottom: 28 },
+  // The last card clears the Mala button, which rises above the tab bar.
+  content: { paddingTop: 12, paddingHorizontal: layout.gutter, paddingBottom: 52 },
   header: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: -4 },
@@ -311,4 +383,10 @@ const styles = StyleSheet.create({
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingTop: 4 },
   carousel: { marginRight: -layout.gutter },
   carouselContent: { gap: 12, paddingRight: layout.gutter },
+  lovedRow: { gap: 12, paddingRight: layout.gutter },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 5 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: festive.border },
+  dotOn: { width: 18, backgroundColor: festive.maroon },
+  extras: { marginTop: 18, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1.5, borderColor: festive.border, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  extrasWell: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.canvas, alignItems: 'center', justifyContent: 'center' },
 });

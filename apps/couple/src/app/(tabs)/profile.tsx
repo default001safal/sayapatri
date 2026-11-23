@@ -156,7 +156,8 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { paddingHorizontal: layout.gutter, paddingBottom: 28 },
+  // The last card clears the Mala button, which rises above the tab bar.
+  content: { paddingHorizontal: layout.gutter, paddingBottom: 52 },
   settings: { marginRight: -10, marginBottom: -4 },
   who: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 14 },
   monogram: {

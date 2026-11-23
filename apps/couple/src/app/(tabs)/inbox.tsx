@@ -139,7 +139,8 @@ function ThreadRow({ thread, first }: { thread: Thread; first: boolean }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { flexGrow: 1, paddingHorizontal: layout.gutter, paddingBottom: 28 },
+  // The last card clears the Mala button, which rises above the tab bar.
+  content: { flexGrow: 1, paddingHorizontal: layout.gutter, paddingBottom: 52 },
   filters: { marginTop: 8, flexDirection: 'row', gap: 8 },
   group: { marginTop: 16 },
   malaBtn: { width: 40, height: 40, marginRight: -4, borderRadius: 20, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },

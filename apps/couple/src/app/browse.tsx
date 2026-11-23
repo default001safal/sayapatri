@@ -9,7 +9,7 @@ import { Mark } from '@/components/Mark';
 import { Sheet, SheetLabel } from '@/components/sheet';
 import { BackHeader, TikaChip } from '@/components/ui';
 import { VendorRow } from '@/components/vendors';
-import { CATEGORIES, getCategory, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
+import { CATEGORIES, CATEGORY_GROUPS, getCategory, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
 import { availabilityFor, freeCount } from '@/lib/availability';
 import { adChipLabel, dateLabel, datesSentence, type DateKey } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
@@ -18,7 +18,7 @@ import { goToTab } from '@/lib/navigation';
 import { servingPlace, shippingTo, usePlace } from '@/lib/place';
 import { colors, layout } from '@/theme/tokens';
 
-type Params = { category?: string; list?: 'free' | 'ships' };
+type Params = { category?: string; group?: string; list?: 'free' | 'ships' };
 
 type Guests = 'u300' | '300' | '600';
 type Plate = 'u1500' | '1500' | '2500';
@@ -63,7 +63,7 @@ const toggleIn = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter(
 /** A category, or everyone free on your dates, as list rows with quick filters and a full filter sheet. */
 export default function BrowseScreen() {
   const ALL = useVendors();
-  const { category, list } = useLocalSearchParams<Params>();
+  const { category, group, list } = useLocalSearchParams<Params>();
   const place = usePlace();
   const laganDates = place.dates;
   const city = place.city;
@@ -75,7 +75,9 @@ export default function BrowseScreen() {
   const [sheet, setSheet] = useState(false);
 
   const cat = category && CATEGORIES.some((c) => c.id === category) ? getCategory(category as CategoryId) : null;
-  const base = cat ? VENDORS.filter((v) => v.category === cat.id) : list === 'free' ? VENDORS.filter((v) => freeCount(v, laganDates) > 0) : VENDORS;
+  // A whole group of kinds, like cards and gifts, when no single kind is asked for.
+  const grp = !cat && group ? CATEGORY_GROUPS.find((g) => g.id === group) : undefined;
+  const base = cat ? VENDORS.filter((v) => v.category === cat.id) : grp ? VENDORS.filter((v) => getCategory(v.category).group === grp.id) : list === 'free' ? VENDORS.filter((v) => freeCount(v, laganDates) > 0) : VENDORS;
   const sized = base.some((v) => v.capacity !== undefined);
   const plated = base.some((v) => plateOf(v) !== undefined);
   const best = bestDate(laganDates);
@@ -83,14 +85,14 @@ export default function BrowseScreen() {
   const area = city;
   const areaNarrows = base.some((v) => v.area === area) && base.some((v) => v.area !== area);
   const vendors = base.filter((v) => matches(v, filters, laganDates)).sort((a, b) => freeCount(b, laganDates) - freeCount(a, laganDates));
-  const noun = cat ? cat.label.toLowerCase() : 'vendors';
+  const noun = cat ? cat.label.toLowerCase() : grp ? grp.label.toLowerCase() : 'vendors';
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.head}>
         <BackHeader
-          ne={cat ? cat.ne : list === 'ships' ? 'घरबाट' : 'तपाईंको लगनमा खाली'}
-          title={cat ? cat.label : list === 'ships' ? 'From home, sent to you' : 'Free on your dates'}
+          ne={cat ? cat.ne : grp ? grp.ne : list === 'ships' ? 'घरबाट' : 'तपाईंको लगनमा खाली'}
+          title={cat ? cat.label : grp ? grp.label : list === 'ships' ? 'From home, sent to you' : 'Free on your dates'}
           sub={
             list === 'ships'
               ? `${base.length} verified · made in Nepal, posted to ${city}`

@@ -65,6 +65,8 @@ export const festive = {
   /** Home's Mala ribbon: a pale marigold wash with a slightly deeper edge. */
   ribbon: '#FBE7C6',
   ribbonBorder: '#F2CF94',
+  /** Star ratings: a deep marigold that still reads on white. */
+  gold: '#B5650D',
   ink: '#2A1610',
   heading: '#1F1A17',
   soft: '#4A3A31',

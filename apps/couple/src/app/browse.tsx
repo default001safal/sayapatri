@@ -237,7 +237,7 @@ function FiltersSheet({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   head: { paddingHorizontal: layout.gutter },
   filterBtn: { marginRight: -8 },
   filterDot: { position: 'absolute', right: 14, top: 14, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.sindoor },

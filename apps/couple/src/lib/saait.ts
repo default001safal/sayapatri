@@ -25,10 +25,5 @@ export function saaitDays(year: number, month: number): number[] {
     .sort((a, b) => a - b);
 }
 
-/** Whether a saait day's lagan is by day, by night or both; undefined if it isn't a saait day. */
-export function laganTime(year: number, month: number, day: number): LaganTime | undefined {
-  return SAAIT[year]?.[month]?.[day];
-}
-
 /** Whether the saait list for a year has been published yet. */
 export const saaitPublished = (year: number) => year in SAAIT;

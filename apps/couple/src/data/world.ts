@@ -23,7 +23,6 @@ export const ABROAD: Country[] = [
 
 export const ALL_COUNTRIES: Country[] = [NEPAL, ...ABROAD];
 export const countryByCode = (code: CountryCode | undefined | null): Country => ALL_COUNTRIES.find((c) => c.code === code) ?? NEPAL;
-export const countryByName = (name: string | undefined | null): Country | undefined => ALL_COUNTRIES.find((c) => c.name === name);
 export const currencyFor = (code: CountryCode | undefined | null) => countryByCode(code).currency;
 
 /** The valley is one place: a Lalitpur vendor works a Kathmandu wedding. Mirrors public.same_area. */
@@ -68,7 +67,6 @@ export function groupAmount(n: number, currency = 'NPR'): string {
 /** "Rs 5,40,000", "$1,200", "£950". */
 // A non-breaking space, so “Rs” never ends one line with the number on the next.
 export const money = (n: number, currency = 'NPR') => `${SYMBOL[currency] ?? `${currency}\u00A0`}${groupAmount(n, currency)}`;
-export const currencySymbol = (currency = 'NPR') => (SYMBOL[currency] ?? currency).trim();
 
 export function convert(n: number, from = 'NPR', to = 'NPR', rates: Record<string, number> = FX): number {
   if (from === to) return n;

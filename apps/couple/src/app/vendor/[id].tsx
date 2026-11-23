@@ -7,7 +7,7 @@ import { AppText, NeWord } from '@/components/AppText';
 import { IconButton, PrimaryButton } from '@/components/buttons';
 import { Tika } from '@/components/decor';
 import { Icon } from '@/components/Icon';
-import { LoktaPaper } from '@/components/LaganCard';
+import { OutlineCard } from '@/components/LaganCard';
 import { Mark } from '@/components/Mark';
 import { RequestSheet } from '@/components/RequestSheet';
 import { ratingText, ReviewCard } from '@/components/reviews';
@@ -210,11 +210,11 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
             )}
           </AppText>
           {laganDates.length ? (
-            <LoktaPaper style={styles.paper}>
+            <OutlineCard style={styles.paper}>
               {laganDates.map((key, i) => (
                 <DateRow key={key} dateKey={key} status={availabilityFor(vendor, key)} first={i === 0} booked={bookedOn === key} ad={!place.usesLagan} />
               ))}
-            </LoktaPaper>
+            </OutlineCard>
           ) : (
             <Pressable accessibilityRole="button" onPress={() => router.push(place.usesLagan ? '/lagan' : '/celebrations')} style={styles.addDates}>
               <AppText size={14} color={colors.muted} style={styles.flex}>
@@ -382,7 +382,7 @@ function VendorNotFound() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   scroll: { paddingBottom: 24 },
   film: { position: 'absolute', left: layout.gutter, bottom: 38 },
   photos: {

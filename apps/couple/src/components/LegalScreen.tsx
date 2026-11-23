@@ -35,7 +35,7 @@ export function LegalScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   head: { paddingHorizontal: layout.gutter },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 48, gap: 22 },
   section: { gap: 8 },

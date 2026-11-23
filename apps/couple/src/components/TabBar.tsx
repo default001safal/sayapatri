@@ -30,7 +30,7 @@ type TabButtonProps = TabTriggerSlotProps & {
 
 function Label({ text, on, ne }: { text: string; on: boolean; ne?: boolean }) {
   return (
-    <AppText font={ne ? 'neBody' : 'grotesk'} size={12} lineHeight={15} weight={on ? 'bold' : 'semibold'} color={on ? festive.maroon : festive.barMuted}>
+    <AppText font={ne ? 'neBody' : 'body'} size={12} lineHeight={15} weight={on ? 'bold' : 'semibold'} color={on ? festive.maroon : festive.barMuted}>
       {text}
     </AppText>
   );

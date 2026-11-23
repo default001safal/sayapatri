@@ -26,7 +26,6 @@ export function PrimaryButton({ label, onPress, disabled, style, accessibilityLa
       style={({ pressed }) => [
         styles.primary,
         { height },
-        !disabled && shadow.primary,
         pressed && { backgroundColor: colors.primaryPressed },
         disabled && { opacity: 0.45 },
         style,
@@ -109,7 +108,7 @@ export function IconButton({
           alignItems: 'center',
           justifyContent: 'center',
         },
-        // "Bordered" buttons float: white, with a soft shadow instead of an outline.
+        // "Bordered" buttons: white, with the thin warm outline.
         bordered && [{ backgroundColor: pressed ? colors.fill : colors.white }, shadow.float],
         style,
       ]}>

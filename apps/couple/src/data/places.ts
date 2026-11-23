@@ -33,8 +33,6 @@ export const WEATHER: Record<string, number> = {
   Dhangadhi: 30,
 };
 
-export const cityNe = (city: string) => CITIES.find(([en]) => en === city)?.[1] ?? city;
-
 /** Phone country codes offered when saving the plan. */
 export const DIAL_CODES = [
   { id: 'US', code: '+1', name: 'United States' },

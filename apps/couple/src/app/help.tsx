@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
 import { PrimaryButton } from '@/components/buttons';
 import { Icon, type IconName } from '@/components/Icon';
-import { LoktaPaper } from '@/components/LaganCard';
+import { OutlineCard } from '@/components/LaganCard';
 import { Sheet } from '@/components/sheet';
 import { BackHeader } from '@/components/ui';
 import * as api from '@/data/api';
@@ -55,7 +55,7 @@ export default function HelpScreen() {
         <BackHeader ne="सहयोग" title="Help and feedback" />
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <LoktaPaper style={styles.talk}>
+        <OutlineCard style={styles.talk}>
           <AppText font="display" size={20} lineHeight={25} color={colors.paperInk}>
             Talk to a person
           </AppText>
@@ -77,7 +77,7 @@ export default function HelpScreen() {
             />
             <ContactButton icon="call-02" label="Call me back" onPress={() => !sending && send('call')} />
           </View>
-        </LoktaPaper>
+        </OutlineCard>
 
         <AppText size={14} weight="semibold" color={colors.muted} style={styles.label}>
           Common questions
@@ -156,7 +156,7 @@ function ContactButton({ icon, label, onPress }: { icon: IconName; label: string
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   pad: { paddingHorizontal: layout.gutter },
   content: { paddingHorizontal: layout.gutter, paddingTop: 6, paddingBottom: 32 },
   talk: { paddingTop: 18, paddingBottom: 18 },

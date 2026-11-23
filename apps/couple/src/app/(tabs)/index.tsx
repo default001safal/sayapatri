@@ -59,7 +59,7 @@ export default function HomeScreen() {
               <HeartIcon on={false} size={21} color={festive.soft} />
               {shortlist.length ? (
                 <View style={styles.count}>
-                  <AppText font="grotesk" size={11} lineHeight={14} weight="bold" color={festive.ink}>
+                  <AppText size={11} lineHeight={14} weight="bold" color={festive.ink}>
                     {shortlist.length}
                   </AppText>
                 </View>
@@ -70,7 +70,7 @@ export default function HomeScreen() {
               accessibilityLabel="Profile"
               onPress={() => goToTab('/profile')}
               style={({ pressed }) => [styles.round, pressed && { opacity: 0.7 }]}>
-              <AppText font="grotesk" size={16} weight="bold" color={festive.soft}>
+              <AppText size={16} weight="bold" color={festive.soft}>
                 {greetName(planner).charAt(0).toUpperCase()}
               </AppText>
             </Pressable>
@@ -78,7 +78,6 @@ export default function HomeScreen() {
         </View>
 
         <AppText
-          font="grotesk"
           weight="bold"
           size={narrow ? 24 : 26}
           lineHeight={narrow ? 30 : 32}
@@ -117,7 +116,7 @@ export default function HomeScreen() {
           onPress={() => router.push('/search')}
           style={({ pressed }) => [styles.search, pressed && { opacity: 0.85 }]}>
           <Icon name="search-01" size={20} color={festive.maroon} strokeWidth={1.8} />
-          <AppText font="grotesk" size={14} color={festive.barMuted} numberOfLines={1}>
+          <AppText size={14} color={festive.barMuted} numberOfLines={1}>
             {place.abroad ? `Search Nepali vendors near ${city}` : 'Search vendors, or ask Mala'}
           </AppText>
         </Pressable>
@@ -155,11 +154,11 @@ export default function HomeScreen() {
         <View style={styles.divider} />
 
         <View style={styles.head}>
-          <AppText font="grotesk" size={20} lineHeight={26} weight="semibold" color={festive.heading} accessibilityRole="header">
+          <AppText size={20} lineHeight={26} weight="semibold" color={festive.heading} accessibilityRole="header">
             Explore
           </AppText>
           <Pressable accessibilityRole="link" onPress={() => router.push('/categories')} hitSlop={10} style={styles.link}>
-            <AppText font="grotesk" size={14} weight="semibold" color={festive.maroon}>
+            <AppText size={14} weight="semibold" color={festive.maroon}>
               {`See all ${CATEGORIES.length}`}
             </AppText>
             <Icon name="arrow-right-01" size={16} color={festive.maroon} strokeWidth={2} />
@@ -177,7 +176,7 @@ export default function HomeScreen() {
               <View style={styles.well}>
                 <Icon name={c.icon} size={26} color={colors.sindoor} strokeWidth={1.6} />
               </View>
-              <AppText font="grotesk" size={13} weight="medium" align="center" lineHeight={16} color={festive.heading}>
+              <AppText size={13} weight="medium" align="center" lineHeight={16} color={festive.heading}>
                 {c.label}
               </AppText>
             </Pressable>
@@ -190,7 +189,7 @@ export default function HomeScreen() {
           onPress={() => goToTab('/mala')}
           style={({ pressed }) => [styles.ribbon, pressed && { opacity: 0.9 }]}>
           <Mark size={28} />
-          <AppText font="grotesk" size={15} lineHeight={20} weight="semibold" color={festive.onMaroon} style={styles.flex}>
+          <AppText size={15} lineHeight={20} weight="semibold" color={festive.onMaroon} style={styles.flex}>
             Let Mala string your dream team
           </AppText>
           <Icon name="arrow-right-01" size={18} color={festive.marigold} strokeWidth={2} />
@@ -201,10 +200,10 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHead}>
             <View style={styles.flex}>
-              <AppText font="grotesk" size={20} lineHeight={26} weight="semibold" color={festive.heading} accessibilityRole="header">
+              <AppText size={20} lineHeight={26} weight="semibold" color={festive.heading} accessibilityRole="header">
                 {place.abroad ? 'Nepali vendors near you' : 'Free on your lagan dates'}
               </AppText>
-              <AppText font="grotesk" size={14} lineHeight={19} color={colors.muted}>
+              <AppText size={14} lineHeight={19} color={colors.muted}>
                 {!laganDates.length
                   ? 'Add your dates to see who’s free'
                   : place.abroad
@@ -216,7 +215,7 @@ export default function HomeScreen() {
               accessibilityRole="link"
               onPress={() => router.push({ pathname: '/browse', params: { list: 'free' } })}
               style={styles.seeAll}>
-              <AppText font="grotesk" size={14} weight="semibold" color={festive.maroon}>
+              <AppText size={14} weight="semibold" color={festive.maroon}>
                 See all
               </AppText>
               <Icon name="arrow-right-01" size={16} color={festive.maroon} strokeWidth={2} />

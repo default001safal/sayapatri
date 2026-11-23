@@ -24,7 +24,7 @@ type SheetProps = {
 };
 
 /**
- * A bottom sheet on lokta paper: handle, red Nepali eyebrow, Fraunces title and a close button.
+ * A bottom sheet on lokta paper: handle, red Nepali eyebrow, bold title and a close button.
  * Used for every choice that doesn't need a screen of its own (city, details, filters, swap, visit, request).
  */
 export function Sheet({ visible, onClose, ne, title, sub, children, footer }: SheetProps) {

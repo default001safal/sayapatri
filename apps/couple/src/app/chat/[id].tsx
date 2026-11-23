@@ -9,7 +9,7 @@ import { IconButton, PrimaryButton, SecondaryButton } from '@/components/buttons
 import { Tika } from '@/components/decor';
 import { Icon, type IconName } from '@/components/Icon';
 import { canReview, ReviewSheet, Stars } from '@/components/reviews';
-import { DashedLine, LoktaPaper } from '@/components/LaganCard';
+import { DashedLine, OutlineCard } from '@/components/LaganCard';
 import { Mark } from '@/components/Mark';
 import { Sheet } from '@/components/sheet';
 import { VendorPhoto } from '@/components/vendors';
@@ -127,7 +127,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
         </View>
 
         {hold ? null : (
-          <LoktaPaper size="short" style={styles.strip}>
+          <OutlineCard size="short" style={styles.strip}>
             <View style={styles.stripRow}>
               <View>
                 <AppText font="ne" weight="semibold" size={24} lineHeight={28} color={colors.paperInk}>
@@ -143,7 +143,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
               </View>
               <StatusPill status={status} />
             </View>
-          </LoktaPaper>
+          </OutlineCard>
         )}
 
         <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={styles.messages} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -183,7 +183,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
           )}
 
           {hold ? (
-            <LoktaPaper style={styles.held}>
+            <OutlineCard style={styles.held}>
               <AppText font="ne" weight="semibold" size={15} lineHeight={20} color={colors.sindoor}>
                 {bookedOn ? 'बुक भयो' : 'तपाईंको लागि राखेको'}
               </AppText>
@@ -221,7 +221,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
                   {`Advance to confirm: ${formatMoney(advanceFor(total), vendorCurrency(vendor))} · the rest on the day`}
                 </AppText>
               )}
-            </LoktaPaper>
+            </OutlineCard>
           ) : null}
 
           {reviewable ? (

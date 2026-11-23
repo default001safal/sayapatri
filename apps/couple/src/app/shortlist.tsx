@@ -192,7 +192,7 @@ export default function ShortlistScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   pad: { paddingHorizontal: layout.gutter },
   content: { paddingHorizontal: layout.gutter, paddingTop: 8, paddingBottom: 24 },
   compare: { padding: 12, paddingTop: 14, borderRadius: radius.xl, backgroundColor: colors.lokta },

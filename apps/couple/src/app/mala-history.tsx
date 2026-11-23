@@ -86,7 +86,7 @@ export default function MalaHistoryScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   pad: { paddingHorizontal: layout.gutter },
   content: { paddingHorizontal: layout.gutter, paddingTop: 8, paddingBottom: 32 },
   new: {

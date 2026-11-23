@@ -90,6 +90,14 @@ export default function MalaScreen() {
   const update = (id: string, fn: (t: MalaTurn) => MalaTurn) => setTurns((t) => t.map((x) => (x.id === id ? fn(x) : x)));
   const swapping = sheet && typeof sheet === 'object' ? turns.find((t) => t.id === sheet.turnId) : undefined;
 
+  // What Mala already knows, as one quiet line under the title.
+  const facts: { icon: IconName; text: string }[] = [
+    { icon: 'calendar-heart', text: !laganDates.length ? 'No dates yet' : place.usesLagan ? datesSummary(laganDates).replace(/, /g, ' · ') : adChipLabel(laganDates[0]) },
+    { icon: 'location-01', text: place.abroad ? place.title : city },
+    { icon: 'user-group', text: `${guests} guests` },
+    { icon: 'wallet-01', text: budget === 'unsure' ? 'Budget open' : `Rs ${getBudget(budget).label}` },
+  ];
+
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -120,27 +128,25 @@ export default function MalaScreen() {
                 A perfect beginning to your forever
               </AppText>
 
-              <View style={styles.labelRow}>
-                <AppText size={14} weight="semibold" color={colors.muted}>
-                  Mala already knows
-                </AppText>
-                <Pressable accessibilityRole="button" accessibilityLabel="Edit your wedding details" onPress={() => setSheet('details')} hitSlop={6} style={styles.edit}>
-                  <Icon name="edit-02" size={14} strokeWidth={1.8} />
-                  <AppText size={13.5} weight="semibold">
-                    Edit
-                  </AppText>
-                </Pressable>
-              </View>
-              <View style={styles.chips}>
-                <ContextChip
-                  icon="calendar-heart"
-                  text={!laganDates.length ? 'No dates yet' : place.usesLagan ? datesSummary(laganDates).replace(/, /g, ' · ') : adChipLabel(laganDates[0])}
-                  onPress={() => router.push(place.usesLagan ? '/lagan' : '/celebrations')}
-                />
-                <ContextChip icon="location-01" text={place.abroad ? place.title : city} onPress={() => (place.abroad ? router.push('/celebrations') : setSheet('city'))} />
-                <ContextChip icon="user-group" text={`${guests} guests`} onPress={() => setSheet('details')} />
-                <ContextChip icon="wallet-01" text={budget === 'unsure' ? 'Budget open' : `Rs ${getBudget(budget).label}`} onPress={() => setSheet('details')} />
-              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Mala knows: ${facts.map((f) => f.text).join(', ')}. Edit`}
+                onPress={() => setSheet('details')}
+                hitSlop={6}
+                style={({ pressed }) => [styles.known, pressed && { opacity: 0.6 }]}>
+                {/* Two quiet columns: each fact with its icon, easy to scan, no chips. */}
+                <View style={styles.facts}>
+                  {facts.map((f) => (
+                    <View key={f.icon} style={styles.fact}>
+                      <Icon name={f.icon} size={15} color={colors.sindoor} strokeWidth={1.7} />
+                      <AppText size={13.5} lineHeight={18} color={colors.ink} numberOfLines={1} style={styles.flex}>
+                        {f.text}
+                      </AppText>
+                    </View>
+                  ))}
+                </View>
+                <Icon name="edit-02" size={14} color={colors.muted} strokeWidth={1.8} />
+              </Pressable>
 
               <AppText size={14} weight="semibold" color={colors.muted} style={styles.tryLabel}>
                 Try asking
@@ -341,16 +347,6 @@ function Stringing({ request, live }: { request: MalaRequest; live?: MalaTurn['l
   );
 }
 
-function ContextChip({ icon, text, onPress }: { icon: IconName; text: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${text}. Change`} onPress={onPress} style={({ pressed }) => [styles.ctxChip, pressed && { backgroundColor: colors.loktaDeep }]}>
-      <Icon name={icon} size={15} color={colors.sindoor} strokeWidth={1.8} />
-      <AppText size={13} weight="semibold">
-        {text}
-      </AppText>
-    </Pressable>
-  );
-}
 
 function ToolButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
@@ -454,7 +450,7 @@ function PackageCard({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   header: { height: 56, marginTop: 6, paddingHorizontal: layout.gutter, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
@@ -464,11 +460,10 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: layout.gutter, paddingBottom: 24 },
   greet: { marginTop: 30 },
   title: { marginTop: 2, letterSpacing: -0.28 },
-  labelRow: { marginTop: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  edit: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 3 },
-  chips: { marginTop: 4, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  ctxChip: { height: 32, paddingLeft: 10, paddingRight: 12, borderRadius: 16, backgroundColor: colors.lokta, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tryLabel: { marginTop: 32 },
+  known: { marginTop: 14, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  facts: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
+  fact: { width: '50%', paddingRight: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  tryLabel: { marginTop: 28 },
   suggestions: { marginTop: 8, gap: 8 },
   suggestion: {
     minHeight: 52,
@@ -514,20 +509,22 @@ const styles = StyleSheet.create({
     ...shadow.float,
   },
   followUps: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  composerWrap: { paddingTop: 8, paddingHorizontal: 16, paddingBottom: 8, backgroundColor: colors.white },
+  // Clear of the raised Mala button in the tab bar below.
+  composerWrap: { paddingTop: 8, paddingHorizontal: 16, paddingBottom: 38, backgroundColor: colors.canvas },
   composer: {
     paddingTop: 14,
     paddingLeft: 16,
     paddingRight: 10,
     paddingBottom: 10,
-    borderRadius: 26,
+    borderRadius: 24,
     backgroundColor: colors.white,
-    boxShadow: '0px 1px 2px rgba(58, 38, 22, 0.06), 0px 10px 28px rgba(58, 38, 22, 0.12)',
+    borderWidth: 1.5,
+    borderColor: colors.line,
     gap: 8,
   },
   input: {
-    minHeight: 50,
-    maxHeight: 120,
+    minHeight: 88,
+    maxHeight: 160,
     padding: 0,
     color: colors.ink,
     fontFamily: fonts.body.regular,
@@ -538,7 +535,7 @@ const styles = StyleSheet.create({
   },
   tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   toolRow: { flexDirection: 'row', gap: 8 },
-  tool: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
+  tool: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
   sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sindoor, alignItems: 'center', justifyContent: 'center' },
   sendIdle: { opacity: 0.55 },
   disclaimer: { marginTop: 6 },

@@ -1,6 +1,6 @@
 /**
  * Sayapatri design tokens, taken from the approved canvas.
- * Mostly white and ink, warm lokta-paper surfaces, and one accent: sindoor red.
+ * Warm marigold paper, white outlined cards, Space Grotesk, and one accent: sindoor red.
  * Sayapatri orange appears only in the flower itself.
  */
 
@@ -11,8 +11,8 @@ const baseColors = {
   muted: '#6B5E57',
   placeholder: '#8A7D75',
   /** Lokta: Nepali handmade paper. Soft surfaces and the onboarding background. */
-  lokta: '#F7F2EA',
-  loktaDeep: '#EDE3D2',
+  lokta: '#FCF3E4',
+  loktaDeep: '#F2E5CF',
   /** Sindoor: the tika, your lagan dates, and the one main action on a screen. */
   sindoor: '#A51C24',
   sindoorPressed: '#7E151B',
@@ -24,24 +24,24 @@ const baseColors = {
   green: '#1E6B4F',
   greenBg: '#E3F0E9',
   bookedBg: '#F3EFEA',
-  line: '#EEE6DA',
-  lineStrong: '#E2D8CA',
-  lineWarm: '#E4D9C8',
-  lineSoft: '#F3EDE4',
+  line: '#EBD5B2',
+  lineStrong: '#EBD5B2',
+  lineWarm: '#EBD5B2',
+  lineSoft: '#F2E5CF',
   unselectedBg: '#FFFFFF',
-  unselectedBorder: '#E9E0D2',
+  unselectedBorder: '#EBD5B2',
   /** Your own message in Mala. */
-  bubble: '#EFE6D8',
-  /** Text on the lokta lagan card. */
-  paperInk: '#2B211A',
-  paperMuted: '#6E5A45',
-  paperDash: '#C9B48F',
-  webBackdrop: '#E9E2D8',
-  /** Behind cards on in-app screens: a breath warmer than white. */
-  canvas: '#FAF7F2',
+  bubble: '#F7E9D2',
+  /** Text inside outlined cards. */
+  paperInk: '#2A1610',
+  paperMuted: '#6B5E57',
+  paperDash: '#EBD5B2',
+  webBackdrop: '#EFE2CC',
+  /** Behind every screen: warm marigold paper. */
+  canvas: '#FCF3E4',
   /** Tonal fill for quiet controls: unselected chips, secondary buttons, icon wells. */
-  fill: '#F4EEE5',
-  fillPressed: '#EBE3D6',
+  fill: '#F7E9D2',
+  fillPressed: '#F0DDBF',
   /** The active tab's pill and other soft sindoor backgrounds. */
   sindoorSoft: '#FBECEA',
   /** A tika on a selected sindoor chip: marigold, so it shows on the red. */
@@ -70,33 +70,31 @@ export const festive = {
 } as const;
 
 /**
- * Soft shadows instead of outlines: cards lift a little off the page. One `boxShadow` string
- * works on Android, iOS and the web build.
+ * Thin warm outlines instead of shadows, as on the festive canvas. A zero-blur spread shadow
+ * draws the outline without changing any layout, on Android, iOS and the web build.
  */
+const OUTLINE = { boxShadow: "0px 0px 0px 1.5px #EBD5B2" };
 export const shadow = {
-  card: { boxShadow: "0px 1px 2px rgba(58, 38, 22, 0.05), 0px 6px 18px rgba(58, 38, 22, 0.06)" },
-  float: { boxShadow: "0px 2px 10px rgba(58, 38, 22, 0.10)" },
-  bar: { boxShadow: "0px -1px 0px rgba(58, 38, 22, 0.05), 0px -8px 24px rgba(58, 38, 22, 0.06)" },
-  primary: { boxShadow: "0px 6px 16px rgba(165, 28, 36, 0.24)" },
+  card: OUTLINE,
+  float: OUTLINE,
+  bar: { boxShadow: "0px -1.5px 0px #EBD5B2" },
 } as const;
 
 /**
- * Fraunces for English headings, Figtree for English text and UI,
+ * Space Grotesk for all English, headings in bold.
  * Eczar for Devanagari display (wordmark, dates, the red Nepali lines), Mukta for Nepali body text.
  */
 export const fonts = {
-  body: { regular: "Figtree_400Regular", medium: "Figtree_500Medium", semibold: "Figtree_600SemiBold", bold: "Figtree_700Bold" },
-  display: { regular: "Fraunces_600SemiBold", medium: "Fraunces_600SemiBold", semibold: "Fraunces_600SemiBold", bold: "Fraunces_600SemiBold" },
+  body: { regular: "SpaceGrotesk_400Regular", medium: "SpaceGrotesk_500Medium", semibold: "SpaceGrotesk_600SemiBold", bold: "SpaceGrotesk_700Bold" },
+  display: { regular: "SpaceGrotesk_700Bold", medium: "SpaceGrotesk_700Bold", semibold: "SpaceGrotesk_700Bold", bold: "SpaceGrotesk_700Bold" },
   ne: { regular: "Eczar_500Medium", medium: "Eczar_500Medium", semibold: "Eczar_600SemiBold", bold: "Eczar_600SemiBold" },
-  /** Space Grotesk: the festive Home and tab bar. */
-  grotesk: { regular: "SpaceGrotesk_400Regular", medium: "SpaceGrotesk_500Medium", semibold: "SpaceGrotesk_600SemiBold", bold: "SpaceGrotesk_700Bold" },
   neBody: { regular: "Mukta_400Regular", medium: "Mukta_500Medium", semibold: "Mukta_600SemiBold", bold: "Mukta_700Bold" },
 } as const;
 
 export type FontFamily = keyof typeof fonts;
 export type FontWeight = keyof typeof fonts.body;
 
-export const radius = { sm: 14, md: 16, lg: 20, xl: 24, pill: 999, button: 999 } as const;
+export const radius = { md: 16, lg: 20, xl: 24, pill: 999, button: 999 } as const;
 
 export const layout = {
   gutter: 20,

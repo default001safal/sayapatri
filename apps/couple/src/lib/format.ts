@@ -16,17 +16,10 @@ export function groupLakh(amount: number): string {
   return `${groups.join(',')},${lastThree}`;
 }
 
-export const formatNpr = (amount: number) => `Rs\u00A0${groupLakh(amount)}`;
-
 /** Any amount in its currency: "Rs 5,40,000", "$1,200". */
 export const formatMoney = (amount: number, currency = 'NPR') => money(amount, currency);
 
 const unitWord = (unit?: string) => (unit === 'piece' ? 'piece' : unit);
-
-/** "From Rs 1,800 / plate" */
-export function fromPrice(price: Price, currency = 'NPR'): string {
-  return `From ${money(price.amount, currency)}${price.unit ? ` / ${unitWord(price.unit)}` : ''}`;
-}
 
 /** "Rs 4,000 / person", "$60 / person" */
 export function priceValue(price: Price, currency = 'NPR'): string {

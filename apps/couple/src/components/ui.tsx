@@ -7,7 +7,7 @@ import { IconButton } from '@/components/buttons';
 import { Tika } from '@/components/decor';
 import { Icon, type IconName } from '@/components/Icon';
 import { goBack } from '@/lib/navigation';
-import { colors, layout, radius, shadow } from '@/theme/tokens';
+import { colors, radius, shadow } from '@/theme/tokens';
 
 /** A sindoor icon in a lokta well: category tiles, vendor avatars, list rows. */
 export function LoktaWell({ icon, size = 42, iconSize, style }: { icon: IconName; size?: number; iconSize?: number; style?: StyleProp<ViewStyle> }) {
@@ -27,7 +27,7 @@ export function NeEyebrow({ children, size = 14, style }: { children: string; si
   );
 }
 
-/** Title for a tab: red Nepali eyebrow, then the English title in Fraunces. */
+/** Title for a tab: red Nepali eyebrow, then the English title in bold. */
 export function TabTitle({ title, ne, right }: { title: string; ne: string; right?: ReactNode }) {
   return (
     <View style={styles.tabTitle}>
@@ -192,11 +192,6 @@ export function SayapatriBadge({ icon, size = 56 }: { icon: IconName; size?: num
   );
 }
 
-/** A white bar pinned to the bottom with the screen's main action. */
-export function BottomBar({ children, bottom }: { children: ReactNode; bottom: number }) {
-  return <View style={[styles.bottomBar, { paddingBottom: bottom }]}>{children}</View>;
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   tabTitle: { minHeight: 56, marginTop: 6, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
@@ -218,5 +213,4 @@ const styles = StyleSheet.create({
   rowValue: { flexShrink: 0, maxWidth: 150, textAlign: 'right' },
   rowWell: { width: 34, height: 34, borderRadius: 12, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
   badgeIcon: { zIndex: 1 },
-  bottomBar: { paddingHorizontal: layout.gutter, paddingTop: 12, backgroundColor: colors.white, flexDirection: 'row', gap: 10, ...shadow.bar },
 });

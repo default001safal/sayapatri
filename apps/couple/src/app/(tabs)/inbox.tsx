@@ -138,7 +138,7 @@ function ThreadRow({ thread, first }: { thread: Thread; first: boolean }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   content: { flexGrow: 1, paddingHorizontal: layout.gutter, paddingBottom: 28 },
   filters: { marginTop: 8, flexDirection: 'row', gap: 8 },
   group: { marginTop: 16 },

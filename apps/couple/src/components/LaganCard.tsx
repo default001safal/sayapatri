@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 
 import { AppText } from '@/components/AppText';
@@ -8,12 +8,8 @@ import { adShort, BS_MONTHS_NE, datesSentence, fromKey, toAD, toNepaliDigits, we
 import { usePlanner } from '@/store/planner';
 import { colors, festive as fest } from '@/theme/tokens';
 
-const PAPER = require('../../assets/images/lokta-card.png');
 /** The same paper cut shorter (for a pinned strip) or stretched taller through the middle (for lists), so the bow keeps its shape. */
-const PAPER_SHORT = require('../../assets/images/lokta-card-short.png');
-const PAPER_TALL = require('../../assets/images/lokta-card-tall.png');
 /** The paper image carries 6pt of shadow on every side. */
-const SHADOW = 6;
 
 export function DashedLine({ vertical = false, length }: { vertical?: boolean; length: number }) {
   return vertical ? (
@@ -60,11 +56,11 @@ function DateMedallion({ dateKey, festive: f }: { dateKey: DateKey; festive?: bo
         </AppText>
       </View>
       <View style={[styles.chip, f && { backgroundColor: fest.maroon }]}>
-        <AppText font={f ? 'grotesk' : 'body'} size={12} lineHeight={16} weight="bold" color={f ? fest.onMaroon : colors.white}>
+        <AppText size={12} lineHeight={16} weight="bold" color={f ? fest.onMaroon : colors.white}>
           {countdown(daysAway(dateKey))}
         </AppText>
       </View>
-      <AppText font={f ? 'grotesk' : 'body'} size={12} lineHeight={16} weight="semibold" color={f ? fest.ink : colors.ink} style={styles.when}>
+      <AppText size={12} lineHeight={16} weight="semibold" color={f ? fest.ink : colors.ink} style={styles.when}>
         {`${weekdayShort(dateKey)} · ${adShort(dateKey)}`}
       </AppText>
     </View>
@@ -76,7 +72,6 @@ function DateMedallion({ dateKey, festive: f }: { dateKey: DateKey; festive?: bo
  * Profile and the end of onboarding, so the dates always look the same.
  */
 export function LaganCard({ onPress, festive: f }: { onPress?: () => void; /** Home's festive look: Space Grotesk and maroon chips. */ festive?: boolean }) {
-  const font = f ? 'grotesk' : 'body';
   const link = f ? fest.maroon : colors.sindoor;
   const laganDates = usePlanner((s) => s.laganDates);
   const shown = laganDates.slice(0, 3);
@@ -90,7 +85,7 @@ export function LaganCard({ onPress, festive: f }: { onPress?: () => void; /** H
   return (
     <View accessible={!onPress} accessibilityLabel={onPress ? undefined : label}>
       <View style={styles.top}>
-        <AppText font={font} size={20} lineHeight={26} weight="semibold" color={f ? fest.heading : colors.ink}>
+        <AppText size={20} lineHeight={26} weight="semibold" color={f ? fest.heading : colors.ink}>
           Your lagan dates
         </AppText>
         {onPress ? (
@@ -100,7 +95,7 @@ export function LaganCard({ onPress, festive: f }: { onPress?: () => void; /** H
             onPress={onPress}
             hitSlop={10}
             style={({ pressed }) => [styles.change, pressed && { opacity: 0.6 }]}>
-            <AppText font={font} size={14} weight="semibold" color={link}>
+            <AppText size={14} weight="semibold" color={link}>
               {more > 0 ? `+${more} more` : 'Change'}
             </AppText>
             <Icon name="arrow-right-01" size={16} color={link} strokeWidth={2} />
@@ -125,23 +120,13 @@ export function LaganCard({ onPress, festive: f }: { onPress?: () => void; /** H
   );
 }
 
-/** Any content on lokta paper with the red dhago down the left: lagan dates on a profile, a held date, a pinned request. */
-export function LoktaPaper({ children, size = 'tall', style }: { children: ReactNode; size?: 'short' | 'card' | 'tall'; style?: StyleProp<ViewStyle> }) {
-  return (
-    <View style={[styles.loktaPaper, style]}>
-      <View style={styles.paper}>
-        <Image source={size === 'short' ? PAPER_SHORT : size === 'card' ? PAPER : PAPER_TALL} style={styles.fill} resizeMode="stretch" accessible={false} />
-      </View>
-      {children}
-    </View>
-  );
+/** A white card with a thin warm outline: a held date, a pinned request, the help card. */
+export function OutlineCard({ children, style }: { children: ReactNode; size?: 'short' | 'card' | 'tall'; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.outline, style]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
-  loktaPaper: { paddingTop: 16, paddingRight: 16, paddingBottom: 14, paddingLeft: 42 },
-  // The image sits in an inset box and fills it: on web an Image would otherwise take its file's own size.
-  paper: { position: 'absolute', left: -SHADOW, top: -SHADOW, right: -SHADOW, bottom: -SHADOW },
-  fill: { width: '100%', height: '100%' },
+  outline: { padding: 16, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.line },
   top: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   change: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   dates: { marginTop: 14, flexDirection: 'row', justifyContent: 'space-between' },

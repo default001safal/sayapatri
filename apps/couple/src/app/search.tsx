@@ -271,7 +271,7 @@ export default function SearchScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   top: { marginTop: 8, paddingLeft: layout.gutter, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
   clear: { position: 'absolute', right: 88, width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   cancel: { paddingHorizontal: 6 },

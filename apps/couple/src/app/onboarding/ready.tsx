@@ -75,33 +75,35 @@ export default function ReadyScreen() {
           <LaganCard />
         </View>
 
-        <View style={styles.malaRow}>
-          <MalaMark size={30} />
-          <AppText font="ne" weight="semibold" size={15} lineHeight={20} color={colors.sindoor}>
-            मालाले उनेको
-          </AppText>
-          <AppText size={13} color={colors.muted} style={styles.flex} numberOfLines={1}>
-            {' · '}
-            <AppText size={13} weight="bold" color={colors.ink}>
-              Mala
-            </AppText>
-            , your AI planner
-          </AppText>
-        </View>
         <AppText size={15} lineHeight={22} style={styles.lead}>
           <AppText size={15} weight="bold">{`${free} verified vendors`}</AppText>
-          {pkg.items.length
-            ? ` are free on your dates. ${dateLabel(pkg.dateKey)} has the most, so I’ve strung a first mala for it:`
-            : ' are free on your dates. Ask me for a mala whenever you’re ready.'}
+          {pkg.items.length ? ' are free on your dates.' : ' are free on your dates. Ask Mala for a team whenever you’re ready.'}
         </AppText>
 
-        {shown.length ? (
-          <>
+        {pkg.items.length ? (
+          // One card for Mala's first team: who it's for, what's in it at a glance, and the total.
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Mala strung ${pkg.items.length} vendors for ${dateLabel(pkg.dateKey)}, ${formatMoney(pkg.total, pkg.currency)}. Open mala`}
+            onPress={openMala}
+            style={({ pressed }) => [styles.mala, pressed && { opacity: 0.85 }]}>
+            <View style={styles.malaTop}>
+              <MalaMark size={28} />
+              <View style={styles.flex}>
+                <AppText size={16} lineHeight={21} weight="semibold">
+                  Your first mala
+                </AppText>
+                <AppText size={13} lineHeight={18} color={colors.muted}>
+                  {`${pkg.items.length} vendors for ${dateLabel(pkg.dateKey).replace(/ /g, '\u00A0')}, strung by Mala`}
+                </AppText>
+              </View>
+              <Icon name="arrow-right-01" size={18} color={colors.sindoor} strokeWidth={2} />
+            </View>
             <View style={styles.list}>
-              {shown.map(({ vendor, amount }, i) => (
-                <View key={vendor.id} style={[styles.item, i > 0 && styles.itemRule]}>
+              {shown.map(({ vendor, amount }) => (
+                <View key={vendor.id} style={styles.item}>
                   <View style={styles.well}>
-                    <Icon name={getCategory(vendor.category).icon} size={18} color={colors.sindoor} strokeWidth={1.6} />
+                    <Icon name={getCategory(vendor.category).icon} size={16} color={colors.sindoor} strokeWidth={1.6} />
                   </View>
                   <AppText size={14.5} weight="semibold" numberOfLines={1} style={styles.flex}>
                     {vendor.name}
@@ -112,16 +114,15 @@ export default function ReadyScreen() {
                 </View>
               ))}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Open your first mala, ${formatMoney(pkg.total, pkg.currency)}`} onPress={openMala} style={styles.moreRow}>
-              <AppText size={14} color={colors.muted} style={styles.flex}>
-                {`${more > 0 ? `+ ${more} more · ` : ''}${formatMoney(pkg.total, pkg.currency)}`}
+            <View style={styles.total}>
+              <AppText size={13.5} color={colors.muted} style={styles.flex}>
+                {more > 0 ? `+ ${more} more` : 'Total'}
               </AppText>
-              <AppText size={14} weight="semibold">
-                Open mala
+              <AppText size={17} lineHeight={22} weight="bold">
+                {formatMoney(pkg.total, pkg.currency)}
               </AppText>
-              <Icon name="arrow-right-01" size={16} strokeWidth={2} />
-            </Pressable>
-          </>
+            </View>
+          </Pressable>
         ) : null}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 32 }]}>
@@ -140,12 +141,12 @@ const styles = StyleSheet.create({
   eyebrow: { marginTop: 18 },
   title: { marginTop: 2, letterSpacing: -0.28 },
   card: { marginTop: 18 },
-  malaRow: { marginTop: 24, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  lead: { marginTop: 8 },
-  list: { marginTop: 14, borderRadius: radius.md, backgroundColor: colors.white, overflow: 'hidden' },
-  item: { minHeight: 50, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  itemRule: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
-  well: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
-  moreRow: { minHeight: 44, marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  lead: { marginTop: 24 },
+  mala: { marginTop: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.line },
+  malaTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  list: { marginTop: 12, borderTopWidth: 1, borderTopColor: colors.lineSoft },
+  item: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
+  total: { marginTop: 12, flexDirection: 'row', alignItems: 'center' },
+  well: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: 20, paddingTop: 12 },
 });

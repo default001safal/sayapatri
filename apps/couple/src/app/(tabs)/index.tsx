@@ -189,10 +189,10 @@ export default function HomeScreen() {
           onPress={() => goToTab('/mala')}
           style={({ pressed }) => [styles.ribbon, pressed && { opacity: 0.9 }]}>
           <Mark size={28} />
-          <AppText size={15} lineHeight={20} weight="semibold" color={festive.onMaroon} style={styles.flex}>
+          <AppText size={15} lineHeight={20} weight="semibold" color={festive.maroon} style={styles.flex}>
             Let Mala string your dream team
           </AppText>
-          <Icon name="arrow-right-01" size={18} color={festive.marigold} strokeWidth={2} />
+          <Icon name="arrow-right-01" size={18} color={festive.maroon} strokeWidth={2} />
         </Pressable>
 
         <View style={styles.divider} />
@@ -300,7 +300,8 @@ const styles = StyleSheet.create({
   divider: { marginTop: 18, height: 1, backgroundColor: festive.divider },
   head: { marginTop: 18, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  ribbon: { marginTop: 14, paddingVertical: 13, paddingHorizontal: 16, borderRadius: 16, backgroundColor: festive.maroon, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // A soft marigold wash rather than solid maroon, so it invites without shouting.
+  ribbon: { marginTop: 14, paddingVertical: 13, paddingHorizontal: 16, borderRadius: 16, backgroundColor: festive.ribbon, borderWidth: 1.5, borderColor: festive.ribbonBorder, flexDirection: 'row', alignItems: 'center', gap: 12 },
   card: { marginTop: 16 },
   grid: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   tile: { width: '25%', alignItems: 'center', gap: 8, paddingHorizontal: 3 },

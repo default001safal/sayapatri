@@ -60,6 +60,11 @@ export const festive = {
   divider: '#F2E5CF',
   maroon: '#6B0F1A',
   marigold: '#F2A33A',
+  /** The pale back petals of the lotus around each lagan date. */
+  petal: '#FBE3B8',
+  /** Home's Mala ribbon: a pale marigold wash with a slightly deeper edge. */
+  ribbon: '#FBE7C6',
+  ribbonBorder: '#F2CF94',
   ink: '#2A1610',
   heading: '#1F1A17',
   soft: '#4A3A31',

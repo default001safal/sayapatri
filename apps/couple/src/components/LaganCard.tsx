@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Line } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Line } from 'react-native-svg';
 
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
@@ -8,9 +8,7 @@ import { adShort, BS_MONTHS_NE, datesSentence, fromKey, toAD, toNepaliDigits, we
 import { usePlanner } from '@/store/planner';
 import { colors, festive as fest } from '@/theme/tokens';
 
-/** The same paper cut shorter (for a pinned strip) or stretched taller through the middle (for lists), so the bow keeps its shape. */
-/** The paper image carries 6pt of shadow on every side. */
-
+/** A hairline of dashes, for dividers inside outlined cards. */
 export function DashedLine({ vertical = false, length }: { vertical?: boolean; length: number }) {
   return vertical ? (
     <Svg width={1} height={length}>
@@ -36,22 +34,49 @@ function countdown(n: number): string {
   return `in ${n} days`;
 }
 
-const RING = 88;
+const RING = 96;
+const C = RING / 2;
+const PETALS = Array.from({ length: 16 }, (_, i) => i * 22.5);
 
-/** One lagan date: the day inside a dotted marigold ring, with a chip saying how far off it is. */
+/** Two rings of pointed petals: pale ones behind, set half a step round, marigold ones in front. */
+function Lotus({ marigold }: { marigold: string }) {
+  return (
+    <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
+      {/* A petal-shaped shadow: the back ring again, faintly, a little lower. */}
+      <G y={2}>
+        {PETALS.map((a) => (
+          <G key={`s${a}`} rotation={a + 11.25} origin={`${C}, ${C}`}>
+            <Ellipse cx={C} cy={10} rx={6} ry={11} fill="rgba(107, 15, 26, 0.08)" />
+          </G>
+        ))}
+      </G>
+      {PETALS.map((a) => (
+        <G key={`b${a}`} rotation={a + 11.25} origin={`${C}, ${C}`}>
+          <Ellipse cx={C} cy={10} rx={6} ry={11} fill={fest.petal} stroke={marigold} strokeWidth={1.2} />
+        </G>
+      ))}
+      {PETALS.map((a) => (
+        <G key={`f${a}`} rotation={a} origin={`${C}, ${C}`}>
+          <Ellipse cx={C} cy={14} rx={5.5} ry={10} fill={marigold} />
+        </G>
+      ))}
+      <Circle cx={C} cy={C} r={31} fill={colors.white} />
+      <Circle cx={C} cy={C} r={27.5} fill="none" stroke={fest.maroon} strokeWidth={1} opacity={0.35} />
+    </Svg>
+  );
+}
+
+/** One lagan date at the heart of a lotus, with a chip saying how far off it is. */
 function DateMedallion({ dateKey, festive: f }: { dateKey: DateKey; festive?: boolean }) {
   const { day, month } = fromKey(dateKey);
   return (
     <View style={styles.medallion}>
       <View style={styles.ring}>
-        {/* Drawn rather than a dotted border: rounded dotted borders render unevenly on Android. */}
-        <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
-          <Circle cx={RING / 2} cy={RING / 2} r={RING / 2 - 2} fill={colors.white} stroke={f ? fest.marigold : colors.marigold} strokeWidth={4} strokeDasharray="0.5 11.5" strokeLinecap="round" />
-        </Svg>
-        <AppText font="neBody" weight="semibold" size={12} lineHeight={15} color={colors.sindoor}>
+        <Lotus marigold={f ? fest.marigold : colors.marigold} />
+        <AppText font="neBody" weight="semibold" size={11} lineHeight={13} color={colors.sindoor}>
           {BS_MONTHS_NE[month - 1]}
         </AppText>
-        <AppText font="ne" weight="semibold" size={30} lineHeight={34} color={f ? fest.maroon : colors.sindoor}>
+        <AppText font="ne" weight="semibold" size={27} lineHeight={30} color={f ? fest.maroon : colors.sindoor}>
           {toNepaliDigits(day)}
         </AppText>
       </View>
@@ -132,8 +157,7 @@ const styles = StyleSheet.create({
   dates: { marginTop: 14, flexDirection: 'row', justifyContent: 'space-between' },
   medallion: { flex: 1, alignItems: 'center' },
   ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
-  // The chip tucks up over the bottom of the ring.
-  chip: { marginTop: -12, height: 24, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.sindoor, justifyContent: 'center' },
+  chip: { marginTop: 8, height: 24, paddingHorizontal: 11, borderRadius: 999, backgroundColor: colors.sindoor, justifyContent: 'center' },
   when: { marginTop: 6 },
   empty: { marginTop: 12 },
 });

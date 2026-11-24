@@ -1,23 +1,39 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { IconButton } from '@/components/buttons';
+import { Icon } from '@/components/Icon';
 import { LaganCard } from '@/components/LaganCard';
 import { MalaMark } from '@/components/MalaMark';
 import { CitySheet, DetailsSheet } from '@/components/planSheets';
 import { canReview, ReviewSheet, Stars } from '@/components/reviews';
 import { TeamBeads } from '@/components/team';
 import { ListCard, ListRow, TabTitle } from '@/components/ui';
-import { getCategory, getVendor, type Vendor } from '@/data/vendors';
+import { VendorPhoto } from '@/components/vendors';
+import { getCategory, getVendor, vendorsByIds, type Vendor } from '@/data/vendors';
 import { formatMoney } from '@/lib/format';
 import { useDay } from '@/lib/place';
 import { getBudget, malaPackage, usePlanner } from '@/store/planner';
-import { colors, layout } from '@/theme/tokens';
+import { colors, festive, layout, shadow } from '@/theme/tokens';
 
-/** Profile: who's planning, My lagan, the wedding details from onboarding, and what's saved. */
+/** One fact about the wedding in the summary card: a small label over its value. */
+function Fact({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}. Change`} onPress={onPress} style={({ pressed }) => [styles.fact, pressed && { opacity: 0.6 }]}>
+      <AppText size={12.5} lineHeight={16} color={colors.muted}>
+        {label}
+      </AppText>
+      <AppText size={16} lineHeight={21} weight="bold" color={festive.heading} numberOfLines={1}>
+        {value}
+      </AppText>
+    </Pressable>
+  );
+}
+
+/** Profile: who's planning, the lagan dates, the wedding in four facts, what's saved, and the team. */
 export default function ProfileScreen() {
   const p = usePlanner();
   const say = useDay();
@@ -30,6 +46,8 @@ export default function ProfileScreen() {
     .map(([id, dateKey]) => ({ vendor: getVendor(id), dateKey }))
     .filter((x): x is { vendor: Vendor; dateKey: string } => !!x.vendor);
   const latest = p.malas[0];
+  const saved = vendorsByIds(p.shortlist);
+  const where = p.celebrations.length > 1 ? [...new Set(p.celebrations.map((c) => c.city))].join(' + ') : p.city;
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -71,21 +89,73 @@ export default function ProfileScreen() {
           <LaganCard onPress={() => router.push('/lagan')} />
         </View>
 
-        <AppText size={14} weight="semibold" color={colors.muted} style={styles.label}>
-          Your wedding
-        </AppText>
-        <ListCard style={styles.card}>
+        <View style={styles.labelRow}>
+          <AppText size={14} weight="semibold" color={colors.muted}>
+            Your wedding
+          </AppText>
+          <Pressable accessibilityRole="button" onPress={() => setSheet('details')} hitSlop={10}>
+            <AppText size={14} weight="semibold" color={festive.maroon}>
+              Edit
+            </AppText>
+          </Pressable>
+        </View>
+        <View style={styles.facts}>
+          <Fact label={p.celebrations.length > 1 ? `${p.celebrations.length} celebrations` : 'Where'} value={where} onPress={() => router.push('/celebrations')} />
+          <Fact label="Guests" value={String(p.guests)} onPress={() => setSheet('details')} />
+          <Fact label="Budget" value={budget.id === 'unsure' ? 'Not set' : `Rs ${budget.label}`} onPress={() => setSheet('details')} />
+          <Fact label="Still to book" value={p.needs.length ? `${p.needs.length} ${p.needs.length === 1 ? 'kind' : 'kinds'}` : 'Not set'} onPress={() => setSheet('details')} />
+        </View>
+
+        <View style={styles.labelRow}>
+          <AppText size={14} weight="semibold" color={colors.muted}>
+            {saved.length ? `Saved · ${saved.length}` : 'Saved'}
+          </AppText>
+          {saved.length ? (
+            <Pressable accessibilityRole="link" onPress={() => router.push('/shortlist')} hitSlop={10} style={styles.seeAll}>
+              <AppText size={14} weight="semibold" color={festive.maroon}>
+                Compare dates
+              </AppText>
+              <Icon name="arrow-right-01" size={16} color={festive.maroon} strokeWidth={2} />
+            </Pressable>
+          ) : null}
+        </View>
+        <ListCard style={[styles.card, styles.lifted]}>
+          {saved.length ? (
+            <Pressable accessibilityRole="link" accessibilityLabel={`Your shortlist: ${saved.map((v) => v.name).join(', ')}`} onPress={() => router.push('/shortlist')} style={styles.strip}>
+              {saved.slice(0, saved.length > 4 ? 3 : 4).map((v) => (
+                <View key={v.id} style={styles.savedItem}>
+                  <VendorPhoto vendor={v} height={72} rounded={16} />
+                  <AppText size={12} lineHeight={15} weight="semibold" numberOfLines={1} color={festive.soft}>
+                    {v.name}
+                  </AppText>
+                </View>
+              ))}
+              {saved.length > 4 ? (
+                <View style={styles.savedItem}>
+                  <View style={styles.more}>
+                    <AppText size={16} weight="bold" color={festive.maroon}>
+                      {`+${saved.length - 3}`}
+                    </AppText>
+                  </View>
+                  <AppText size={12} lineHeight={15} color={colors.muted}>
+                    more
+                  </AppText>
+                </View>
+              ) : null}
+            </Pressable>
+          ) : (
+            <View style={styles.strip}>
+              <AppText size={14} lineHeight={20} color={colors.muted} style={styles.flex}>
+                Tap ♡ on any vendor and they’ll wait here, with your dates side by side.
+              </AppText>
+            </View>
+          )}
           <ListRow
-            first
-            icon="calendar-heart"
-            label="Your celebrations"
-            value={p.celebrations.length === 1 ? `${p.celebrations[0].city}` : `${p.celebrations.length} · ${[...new Set(p.celebrations.map((c) => c.city))].join(' + ')}`}
-            onPress={() => router.push('/celebrations')}
+            iconNode={<MalaMark size={24} />}
+            label={latest ? latest.title : 'Your malas'}
+            value={latest ? formatMoney(malaPackage(latest, p.guests).total, malaPackage(latest, p.guests).currency) : 'None yet'}
+            onPress={() => router.push('/mala-history')}
           />
-          {p.plan !== 'abroad' ? <ListRow icon="location-01" label="Wedding at home" value={p.city} onPress={() => setSheet('city')} /> : null}
-          <ListRow icon="user-group" label="Guests" value={String(p.guests)} onPress={() => setSheet('details')} />
-          <ListRow icon="wallet-01" label="Budget" value={budget.id === 'unsure' ? 'Not set' : `Rs ${budget.label}`} onPress={() => setSheet('details')} />
-          <ListRow icon="task-done-01" label="Still to book" value={p.needs.length ? `${p.needs.length} ${p.needs.length === 1 ? 'kind' : 'kinds'}` : 'Not set'} onPress={() => setSheet('details')} />
         </ListCard>
 
         {team.length ? (
@@ -124,18 +194,6 @@ export default function ProfileScreen() {
           </>
         ) : null}
 
-        <AppText size={14} weight="semibold" color={colors.muted} style={styles.label}>
-          Saved
-        </AppText>
-        <ListCard style={styles.card}>
-          <ListRow first icon="favourite" label="Shortlist" value={`${p.shortlist.length} vendors`} onPress={() => router.push('/shortlist')} />
-          <ListRow
-            iconNode={<MalaMark size={24} />}
-            label={latest ? latest.title : 'Your malas'}
-            value={latest ? formatMoney(malaPackage(latest, p.guests).total, malaPackage(latest, p.guests).currency) : 'None yet'}
-            onPress={() => router.push('/mala-history')}
-          />
-        </ListCard>
       </ScrollView>
       {sheet === 'details' ? <DetailsSheet onClose={() => setSheet(null)} onCity={() => setSheet('city')} /> : null}
       {sheet === 'city' ? <CitySheet onClose={() => setSheet(null)} /> : null}
@@ -165,5 +223,14 @@ const styles = StyleSheet.create({
   lagan: { marginTop: 24 },
   team: { marginTop: 10, padding: 12, borderRadius: 16, backgroundColor: colors.lokta },
   label: { marginTop: 22 },
+  labelRow: { marginTop: 24, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   card: { marginTop: 8 },
+  // Four facts, two by two, on one lifted card.
+  facts: { marginTop: 8, padding: 6, borderRadius: 20, backgroundColor: colors.white, flexDirection: 'row', flexWrap: 'wrap', ...shadow.lift },
+  fact: { width: '50%', paddingHorizontal: 12, paddingVertical: 10, gap: 2 },
+  strip: { padding: 14, flexDirection: 'row', gap: 10, justifyContent: 'space-between' },
+  savedItem: { flex: 1, maxWidth: 76, gap: 6 },
+  more: { height: 72, borderRadius: 16, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
+  lifted: { borderWidth: 0, ...shadow.lift },
 });

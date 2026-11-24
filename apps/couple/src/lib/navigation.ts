@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-export type TabHref = '/' | '/mala' | '/inbox' | '/profile';
+export type TabHref = '/' | '/discover' | '/mala' | '/inbox' | '/profile';
 
 /**
  * Switch to a tab from anywhere.

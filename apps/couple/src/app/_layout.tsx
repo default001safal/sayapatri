@@ -81,6 +81,7 @@ export default function RootLayout() {
             <Stack.Screen name="lagan" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="shortlist" />
             <Stack.Screen name="mala-history" />
+            <Stack.Screen name="story/[id]" />
             <Stack.Screen name="sent" options={{ gestureEnabled: false, contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="booked/[id]" options={{ gestureEnabled: false, contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="settings" />

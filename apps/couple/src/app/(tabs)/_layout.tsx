@@ -1,7 +1,7 @@
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { StyleSheet } from 'react-native';
 
-import { SavedButton, TabBar, TabButton } from '@/components/TabBar';
+import { TabBar, TabButton } from '@/components/TabBar';
 import { usePlanner } from '@/store/planner';
 import { festive } from '@/theme/tokens';
 
@@ -16,7 +16,9 @@ export default function TabsLayout() {
           <TabTrigger name="index" href="/" asChild>
             <TabButton icon="house-simple" label={ne ? 'घर' : 'Home'} ne={ne} />
           </TabTrigger>
-          <SavedButton label={ne ? 'मन परेका' : 'Saved'} ne={ne} />
+          <TabTrigger name="discover" href="/discover" asChild>
+            <TabButton icon="compass" label={ne ? 'हेरौं' : 'Discover'} ne={ne} />
+          </TabTrigger>
           <TabTrigger name="mala" href="/mala" asChild>
             <TabButton label={ne ? 'माला' : 'Mala'} ne={ne} />
           </TabTrigger>

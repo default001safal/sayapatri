@@ -1,0 +1,142 @@
+import { router } from 'expo-router';
+import { useRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppText } from '@/components/AppText';
+import { useColumnWidth } from '@/components/decor';
+import { BeyondGrid, CategoryBubbles, HeroCarousel, OfferCard, PackageCard, SectionHead, Spotlight, StoryPoster, TopRated } from '@/components/discover';
+import { Icon } from '@/components/Icon';
+import { NeEyebrow } from '@/components/ui';
+import { type Collection } from '@/data/discover';
+import { useDiscover } from '@/lib/useDiscover';
+import { datesSentence } from '@/lib/bs-calendar';
+import { colors, festive, layout } from '@/theme/tokens';
+
+/**
+ * Discover: all things vendors, curated. Editorial posters, offers on the couple's dates,
+ * packages priced for their guests, a kind in the spotlight, real weddings, the best-rated
+ * in each kind, and everything past the essentials. Rows follow what's still to book.
+ */
+export default function DiscoverScreen() {
+  const d = useDiscover();
+  const column = useColumnWidth();
+  const width = column - layout.gutter * 2;
+  const dates = d.place.dates;
+  const scroll = useRef<ScrollViewInstance>(null);
+  const offersAt = useRef(0);
+
+  const open = (c: Collection) => {
+    if (c.to.offers) scroll.current?.scrollTo({ y: offersAt.current - 8, animated: true });
+    else if (c.to.category) router.push({ pathname: '/browse', params: { category: c.to.category } });
+    else if (c.to.list) router.push({ pathname: '/browse', params: { list: c.to.list } });
+  };
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <ScrollView ref={scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <View style={styles.flex}>
+            <NeEyebrow size={15}>के छ नयाँ?</NeEyebrow>
+            <AppText size={28} lineHeight={33} weight="bold" color={festive.heading} accessibilityRole="header" style={styles.tight}>
+              Discover
+            </AppText>
+          </View>
+          <Pressable accessibilityRole="search" accessibilityLabel="Search vendors" onPress={() => router.push('/search')} style={({ pressed }) => [styles.round, pressed && { opacity: 0.7 }]}>
+            <Icon name="search-01" size={21} color={festive.maroon} strokeWidth={1.8} />
+          </Pressable>
+        </View>
+        <AppText size={14} lineHeight={19} color={colors.muted} style={styles.for}>
+          {dates.length && d.place.usesLagan ? `Picked for ${d.place.city} and ${datesSentence(dates)}` : `Picked for ${d.place.city}`}
+        </AppText>
+
+        <View style={styles.block}>
+          <CategoryBubbles items={d.bubbles} />
+        </View>
+
+        {d.collections.length ? (
+          <View style={styles.block}>
+            <HeroCarousel items={d.collections} width={width} onOpen={open} />
+          </View>
+        ) : null}
+
+        {d.offers.length ? (
+          <View style={styles.section} onLayout={(e) => (offersAt.current = e.nativeEvent.layout.y)}>
+            <SectionHead title="Offers on your dates" sub="Checked by us, honoured at this price" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
+              {d.offers.map((pick) => (
+                <OfferCard key={pick.offer.id} pick={pick} dates={dates.length} />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        {d.packages.length ? (
+          <View style={styles.section}>
+            <SectionHead title="Packages, priced upfront" sub={`The ones couples pick most, worked out for ${d.guests} guests`} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
+              {d.packages.map((pick) => (
+                <PackageCard key={`${pick.vendor.id}-${pick.pkg.id}`} pick={pick} guests={d.guests} />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        {d.spotlight ? (
+          <View style={styles.section}>
+            <Spotlight {...d.spotlight} width={width} />
+          </View>
+        ) : null}
+
+        {d.stories.length ? (
+          <View style={styles.section}>
+            <SectionHead title="Real weddings" sub="And the vendors who made them" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
+              {d.stories.map(({ story, vendors }) => (
+                <StoryPoster key={story.id} story={story} count={vendors.length} />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        {d.topRated.length ? (
+          <View style={styles.section}>
+            <SectionHead title="Top rated, kind by kind" sub="Rated by couples after their weddings" />
+            <TopRated groups={d.topRated} />
+          </View>
+        ) : null}
+
+        {d.beyond.length ? (
+          <View style={styles.section}>
+            <SectionHead title="Beyond the essentials" sub="Nimto, koseli, the sangeet and the doli" />
+            <BeyondGrid items={d.beyond} />
+          </View>
+        ) : null}
+
+        <Pressable accessibilityRole="link" onPress={() => router.push('/categories')} style={({ pressed }) => [styles.all, pressed && { opacity: 0.85 }]}>
+          <AppText size={15} weight="bold" color={festive.maroon}>
+            {`See all ${d.total} kinds of vendors`}
+          </AppText>
+          <Icon name="arrow-right-01" size={18} color={festive.maroon} strokeWidth={2} />
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  tight: { letterSpacing: -0.6 },
+  screen: { flex: 1, backgroundColor: festive.bg },
+  // The last block clears the Mala flower, which rises above the tab bar.
+  content: { paddingTop: 6, paddingHorizontal: layout.gutter, paddingBottom: 56 },
+  header: { minHeight: 56, flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1.5, borderColor: festive.border, alignItems: 'center', justifyContent: 'center' },
+  for: { marginTop: 4 },
+  block: { marginTop: 18 },
+  section: { marginTop: 30, gap: 12 },
+  bleed: { marginHorizontal: -layout.gutter },
+  // Room under each card for its shadow.
+  row: { gap: 12, paddingHorizontal: layout.gutter, paddingBottom: 10 },
+  all: { marginTop: 28, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: festive.maroon, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+});

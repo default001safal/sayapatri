@@ -25,6 +25,7 @@ jobs:
       - run: npx tsx src/data/mappers.test.ts
       - run: npx tsx src/lib/search.test.ts
       - run: npx tsx src/lib/mala.test.ts
+      - run: npx tsx src/data/discover.test.ts
 
   vendor-app:
     runs-on: ubuntu-latest

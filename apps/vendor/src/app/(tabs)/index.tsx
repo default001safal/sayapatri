@@ -186,14 +186,14 @@ function Stat({ big, label }: { big: string; label: string }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },
   header: { minHeight: 56, marginTop: 4, marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   edge: { marginRight: -10 },
   verify: { marginTop: 16, padding: 14, borderRadius: radius.lg, backgroundColor: colors.tint, flexDirection: 'row', alignItems: 'center', gap: 12 },
   group: { marginTop: 16 },
-  empty: { padding: 20, borderRadius: radius.xl, backgroundColor: colors.lokta },
+  empty: { padding: 20, borderRadius: radius.xl, backgroundColor: colors.fill },
   section: { marginTop: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   strip: { marginTop: 10, marginHorizontal: -layout.gutter },
   stripContent: { paddingHorizontal: layout.gutter, gap: 8 },
@@ -202,6 +202,6 @@ const styles = StyleSheet.create({
   dayHeld: { backgroundColor: colors.tint, borderColor: colors.marigold },
   dayClosed: { backgroundColor: colors.bookedBg, borderColor: colors.bookedBg },
   dayTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  stats: { marginTop: 10, padding: 8, borderRadius: 18, backgroundColor: colors.lokta, flexDirection: 'row', gap: 8 },
+  stats: { marginTop: 10, padding: 8, borderRadius: 18, backgroundColor: colors.fill, flexDirection: 'row', gap: 8 },
   stat: { flex: 1, padding: 12, borderRadius: radius.md, backgroundColor: colors.white, gap: 2 },
 });

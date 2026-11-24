@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   grid: { marginTop: 4, flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
   col: { width: `${100 / 7}%`, alignItems: 'center' },
   day: { width: 44, height: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  dayOn: { borderWidth: 1.5, borderColor: colors.ink },
+  dayOn: { borderWidth: 1.5, borderColor: colors.sindoor },
   struck: { textDecorationLine: 'line-through' },
   saait: { position: 'absolute', top: 4, right: 5, width: 5, height: 5, borderRadius: 3, backgroundColor: colors.marigoldDeep },
   asks: { position: 'absolute', top: -4, left: -3, minWidth: 15, height: 15, paddingHorizontal: 3, borderRadius: 8, borderWidth: 1.5, borderColor: colors.lokta, backgroundColor: colors.sindoor, alignItems: 'center', justifyContent: 'center' },

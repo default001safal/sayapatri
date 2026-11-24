@@ -156,7 +156,7 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   head: { paddingHorizontal: layout.gutter },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 40 },
   section: { marginTop: 18, marginBottom: 8 },

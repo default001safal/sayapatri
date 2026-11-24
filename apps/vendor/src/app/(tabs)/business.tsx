@@ -132,8 +132,9 @@ function CapacitySheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet visible onClose={onClose} ne="पाहुना" title="Guests" sub="The most you can host at one wedding" footer={<PrimaryButton label="Save" onPress={() => { update({ capacity: n }); onClose(); }} style={styles.flex} />}>
       <View style={styles.capacity}>
-        <AppText font="display" size={34} lineHeight={40}>
-          {String(n)}
+        {/* The stepper shows the number; a second big copy of it beside the stepper only repeated it. */}
+        <AppText size={16} weight="semibold">
+          Up to
         </AppText>
         <Stepper value={n} onChange={setN} step={50} min={50} max={3000} label="Guests" big />
       </View>
@@ -146,7 +147,7 @@ function CapacitySheet({ onClose }: { onClose: () => void }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },
   edge: { marginRight: -10 },
   card: { marginTop: 10, borderRadius: radius.xl, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },

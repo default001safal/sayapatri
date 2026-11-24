@@ -10,7 +10,7 @@ import { Toggle } from '@/components/controls';
 import { Tika } from '@/components/decor';
 import { Icon, type IconName } from '@/components/Icon';
 import { Mark } from '@/components/Mark';
-import { LoktaPaper } from '@/components/paper';
+import { OutlineCard } from '@/components/paper';
 import { CoupleAvatar, DayPill, StatusPill } from '@/components/requests';
 import { Dialog, Sheet, SheetLabel } from '@/components/sheet';
 import { TikaChip } from '@/components/ui';
@@ -101,7 +101,7 @@ function Request({ r }: { r: CoupleRequest }) {
         </View>
 
         <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={styles.messages} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <LoktaPaper size="card" style={styles.strip}>
+          <OutlineCard size="card" style={styles.strip}>
             <View style={styles.stripRow}>
               <View>
                 {ad ? (
@@ -139,7 +139,7 @@ function Request({ r }: { r: CoupleRequest }) {
                 </AppText>
               </View>
             ) : null}
-          </LoktaPaper>
+          </OutlineCard>
 
           <AppText size={12.5} weight="semibold" align="center" color={colors.muted} style={styles.today}>
             <AppText font="neBody" size={12.5} color={colors.muted}>
@@ -178,7 +178,7 @@ function Request({ r }: { r: CoupleRequest }) {
           )}
 
           {r.status === 'booked' ? (
-            <LoktaPaper style={styles.booked}>
+            <OutlineCard style={styles.booked}>
               <AppText font="ne" weight="semibold" size={15} lineHeight={20} color={colors.sindoor}>
                 बुक भयो
               </AppText>
@@ -189,7 +189,7 @@ function Request({ r }: { r: CoupleRequest }) {
                 {r.quote ? `${money(r.quote.total, b.currency)} · advance ${money(Math.round((r.quote.total * r.quote.advancePct) / 100), b.currency)}` : 'It shows as taken to every couple.'}
               </AppText>
               <AdvanceStatus requestId={r.id} advance={r.quote ? Math.round((r.quote.total * r.quote.advancePct) / 100) : 0} currency={b.currency} />
-            </LoktaPaper>
+            </OutlineCard>
           ) : null}
           {r.status === 'declined' ? (
             <AppText size={13} align="center" color={colors.muted} style={styles.note}>
@@ -530,7 +530,7 @@ function NoRequest() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   header: { minHeight: 60, paddingLeft: 10, paddingRight: 8, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
   messages: { paddingHorizontal: 16, paddingBottom: 18 },
   strip: { marginTop: 14, marginHorizontal: -2 },
@@ -572,7 +572,7 @@ const styles = StyleSheet.create({
   advanceNote: { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
   days: { flexDirection: 'row', gap: 6 },
   dayTile: { flex: 1, paddingVertical: 8, borderWidth: 1, borderColor: colors.unselectedBorder, borderRadius: radius.md, backgroundColor: 'rgba(255, 255, 255, 0.6)', alignItems: 'center', gap: 1 },
-  tileOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  tileOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
   none: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 28 },
   noneCta: { alignSelf: 'stretch', marginTop: 10 },
 });

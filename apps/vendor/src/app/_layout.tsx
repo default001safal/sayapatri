@@ -1,6 +1,5 @@
 import { Eczar_500Medium, Eczar_600SemiBold } from '@expo-google-fonts/eczar';
-import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold } from '@expo-google-fonts/figtree';
-import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
+import { SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { Mukta_400Regular, Mukta_500Medium, Mukta_600SemiBold, Mukta_700Bold } from '@expo-google-fonts/mukta';
 import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
@@ -23,13 +22,12 @@ SplashScreen.preventAutoHideAsync();
 /** Sayapatri for vendors: sign-up until onboarded, then the four tabs and the screens they open. */
 export default function RootLayout() {
   const [loaded, error] = useFonts({
+    SpaceGrotesk_400Regular,
+    SpaceGrotesk_500Medium,
+    SpaceGrotesk_600SemiBold,
+    SpaceGrotesk_700Bold,
     Eczar_500Medium,
     Eczar_600SemiBold,
-    Figtree_400Regular,
-    Figtree_500Medium,
-    Figtree_600SemiBold,
-    Figtree_700Bold,
-    Fraunces_600SemiBold,
     Mukta_400Regular,
     Mukta_500Medium,
     Mukta_600SemiBold,
@@ -69,7 +67,7 @@ export default function RootLayout() {
     <View style={styles.page}>
       <View style={styles.app}>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
           <Stack.Protected guard={!inApp && !adminOnly}>
             <Stack.Screen name="onboarding" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
           </Stack.Protected>
@@ -99,5 +97,5 @@ const isWeb = Platform.OS === 'web';
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: isWeb ? colors.webBackdrop : colors.white },
-  app: { flex: 1, width: '100%', maxWidth: isWeb ? layout.webMaxWidth : undefined, alignSelf: 'center', backgroundColor: colors.white, overflow: 'hidden' },
+  app: { flex: 1, width: '100%', maxWidth: isWeb ? layout.webMaxWidth : undefined, alignSelf: 'center', backgroundColor: colors.canvas, overflow: 'hidden' },
 });

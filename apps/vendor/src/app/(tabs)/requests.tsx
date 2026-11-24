@@ -92,7 +92,7 @@ export default function RequestsScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },
   edge: { marginRight: -10 },
   search: { marginTop: 8 },

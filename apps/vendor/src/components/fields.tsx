@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   },
   searchShadow: {
     paddingHorizontal: 18,
-    boxShadow: '0 1px 2px rgba(31, 26, 23, 0.04), 0 6px 16px rgba(31, 26, 23, 0.05)',
+    borderWidth: 1.5,
   },
   searchInput: {
     flex: 1,

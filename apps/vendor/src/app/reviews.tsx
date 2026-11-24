@@ -126,14 +126,14 @@ function ReplySheet({ review, onClose, onDone }: { review: api.CoupleReview; onC
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   head: { paddingHorizontal: layout.gutter },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 40, gap: 12 },
   empty: { marginTop: 60, gap: 8, paddingHorizontal: 12 },
   card: { padding: 16, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, gap: 6 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   author: { marginTop: 2 },
-  reply: { marginTop: 6, padding: 12, borderRadius: radius.md, backgroundColor: colors.lokta, gap: 4 },
+  reply: { marginTop: 6, padding: 12, borderRadius: radius.md, backgroundColor: colors.fill, gap: 4 },
   replyBtn: { alignSelf: 'flex-start', marginTop: 2 },
   count: { marginTop: 6, alignSelf: 'flex-end' },
 });

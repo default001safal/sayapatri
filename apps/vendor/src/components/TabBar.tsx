@@ -4,9 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { Icon, type IconName } from '@/components/Icon';
-import { colors } from '@/theme/tokens';
+import { colors, festive } from '@/theme/tokens';
 
-/** Bottom bar for the headless expo-router tabs. */
+/** Bottom bar for the headless expo-router tabs: warm paper with a thin line on top, as in the couple app. */
 export function TabBar({ children, style, ...props }: TabListProps) {
   const insets = useSafeAreaInsets();
   return (
@@ -24,7 +24,7 @@ type TabButtonProps = TabTriggerSlotProps & {
   count?: number;
 };
 
-/** Outlined at rest, filled in sindoor when active, as in the couple app. */
+/** Outlined at rest, filled in maroon when active, as in the couple app. */
 export function TabButton({ icon, label, count, isFocused, ref, ...props }: TabButtonProps) {
   const on = !!isFocused;
   return (
@@ -36,7 +36,7 @@ export function TabButton({ icon, label, count, isFocused, ref, ...props }: TabB
       accessibilityState={{ selected: on }}
       style={styles.tab}>
       <View style={styles.icon}>
-        <Icon name={`ph-${icon}${on ? '-fill' : ''}` as IconName} size={24} color={on ? colors.sindoor : colors.muted} />
+        <Icon name={`ph-${icon}${on ? '-fill' : ''}` as IconName} size={24} color={on ? festive.maroon : festive.barMuted} />
         {count ? (
           <View style={styles.count}>
             <AppText size={10.5} lineHeight={13} weight="bold" color={colors.white}>
@@ -45,20 +45,17 @@ export function TabButton({ icon, label, count, isFocused, ref, ...props }: TabB
           </View>
         ) : null}
       </View>
-      <AppText size={12} lineHeight={15} weight={on ? 'bold' : 'semibold'} color={on ? colors.ink : colors.muted}>
+      <AppText size={12} lineHeight={15} weight={on ? 'bold' : 'semibold'} color={on ? festive.maroon : festive.barMuted}>
         {label}
       </AppText>
-      <View style={[styles.dot, !on && styles.dotHidden]} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start', paddingTop: 7, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.line },
-  tab: { minWidth: 64, minHeight: 44, alignItems: 'center', gap: 2 },
+  bar: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start', paddingTop: 8, backgroundColor: festive.bar, borderTopWidth: 1.5, borderTopColor: festive.border },
+  tab: { minWidth: 64, minHeight: 44, alignItems: 'center', gap: 3 },
   icon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.sindoor },
-  dotHidden: { opacity: 0 },
   count: {
     position: 'absolute',
     top: -5,
@@ -68,7 +65,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     borderRadius: 9,
     borderWidth: 2,
-    borderColor: colors.white,
+    borderColor: festive.bar,
     backgroundColor: colors.sindoor,
     alignItems: 'center',
     justifyContent: 'center',

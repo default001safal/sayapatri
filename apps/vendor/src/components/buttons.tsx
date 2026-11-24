@@ -116,7 +116,7 @@ export function IconButton({
   );
 }
 
-/** Selected = white with ink border and a tika; unselected = paper-tinted. */
+/** Selected = solid sindoor with a marigold tika; unselected = white, quietly outlined. */
 export function Chip({
   label,
   selected,
@@ -150,12 +150,12 @@ export function Chip({
           justifyContent: full ? 'center' : 'flex-start',
         },
         selected ? styles.chipOn : styles.chipOff,
-        pressed && !selected && { backgroundColor: colors.white },
+        pressed && !selected && { backgroundColor: colors.lokta },
         full && styles.flex,
         style,
       ]}>
-      {selected && tika ? <Tika /> : null}
-      <AppText size={size} weight={selected ? 'bold' : 'medium'}>
+      {selected && tika ? <Tika color={colors.tikaOnChip} /> : null}
+      <AppText size={size} weight={selected ? 'bold' : 'medium'} color={selected ? colors.white : colors.ink}>
         {label}
       </AppText>
     </Pressable>
@@ -204,8 +204,8 @@ const styles = StyleSheet.create({
   },
   text: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  chipOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
-  chipOff: { borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg },
+  chipOn: { backgroundColor: colors.sindoor },
+  chipOff: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
   spark: {
     height: 38,
     paddingLeft: 11,

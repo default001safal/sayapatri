@@ -131,7 +131,7 @@ function OneFieldSheet({ field, title, ne, placeholder, onClose }: { field: 'web
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { marginTop: 16, gap: 8 },
-  item: { minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.lg, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  item: { minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.lg, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 12 },
   well: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
   wellDone: { backgroundColor: colors.greenBg },
   note: { marginTop: 8, flexDirection: 'row', gap: 8 },

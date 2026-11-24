@@ -63,7 +63,7 @@ export default function BusinessStep() {
 const styles = StyleSheet.create({
   grid: { marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { width: '48.5%', height: 76, padding: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg, justifyContent: 'space-between' },
-  tileOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  tileOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
   tileTop: { flexDirection: 'row', justifyContent: 'space-between' },
   field: { marginTop: 16 },
   label: { marginTop: 16, marginBottom: 8 },

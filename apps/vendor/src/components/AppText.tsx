@@ -5,7 +5,7 @@ import { colors, fonts, type FontFamily, type FontWeight } from '@/theme/tokens'
 export type AppTextProps = TextProps & {
   size?: number;
   weight?: FontWeight;
-  /** body = Figtree, display = Fraunces, ne = Eczar (Devanagari display), neBody = Mukta. */
+  /** body = Space Grotesk, display = Space Grotesk bold, ne = Eczar (Devanagari display), neBody = Mukta. */
   font?: FontFamily;
   color?: string;
   /** Defaults to 1.3 × size. */

@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   dash: { width: 12, height: 1, backgroundColor: '#D7C8B2', marginTop: -3 },
   mark: { marginTop: 16 },
   wordmark: { marginTop: 12 },
-  pill: { marginTop: 6, height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  pill: { marginTop: 6, height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: colors.sindoor, flexDirection: 'row', alignItems: 'center', gap: 4 },
   title: { marginTop: 28 },
   sub: { marginTop: 10 },
   promises: { marginTop: 28, flexDirection: 'row', alignSelf: 'stretch', gap: 8 },

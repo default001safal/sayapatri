@@ -95,7 +95,7 @@ export default function PhotosScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   head: { paddingHorizontal: layout.gutter },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 40 },
   tip: { marginTop: 8, padding: 14, borderRadius: radius.lg, backgroundColor: colors.tint, flexDirection: 'row', gap: 10 },

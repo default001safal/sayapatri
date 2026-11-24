@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { TabBar, TabButton } from '@/components/TabBar';
 import { useBusiness } from '@/store/business';
-import { colors } from '@/theme/tokens';
+import { festive } from '@/theme/tokens';
 
 export default function TabsLayout() {
   const fresh = useBusiness((s) => s.requests.filter((r) => r.unread).length);
@@ -31,6 +31,6 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  tabs: { flex: 1, backgroundColor: colors.white },
+  tabs: { flex: 1, backgroundColor: festive.bar },
   slot: { flex: 1 },
 });

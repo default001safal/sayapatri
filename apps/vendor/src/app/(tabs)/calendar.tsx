@@ -116,9 +116,9 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },
-  box: { marginTop: 10, paddingVertical: 12, paddingHorizontal: 10, borderRadius: radius.xl, backgroundColor: colors.lokta },
+  box: { marginTop: 10, paddingVertical: 12, paddingHorizontal: 10, borderRadius: radius.xl, backgroundColor: colors.fill },
   dayCard: { marginTop: 14, padding: 14, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
   dayHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   segmented: { marginTop: 14 },

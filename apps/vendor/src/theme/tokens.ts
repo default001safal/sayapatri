@@ -1,7 +1,6 @@
 /**
- * Sayapatri design tokens, taken from the approved canvas.
- * Mostly white and ink, warm lokta-paper surfaces, and one accent: sindoor red.
- * Sayapatri orange appears only in the flower itself.
+ * Sayapatri design tokens, the same festive look as the couple app:
+ * warm marigold paper, white outlined cards, Space Grotesk, and one accent: sindoor red.
  */
 
 export const colors = {
@@ -11,51 +10,66 @@ export const colors = {
   muted: '#6B5E57',
   placeholder: '#8A7D75',
   /** Lokta: Nepali handmade paper. Soft surfaces and the onboarding background. */
-  lokta: '#F7F2EA',
-  loktaDeep: '#EDE3D2',
+  lokta: '#FCF3E4',
+  loktaDeep: '#F2E5CF',
   /** Sindoor: the tika, your lagan dates, and the one main action on a screen. */
   sindoor: '#A51C24',
   sindoorPressed: '#7E151B',
   marigold: '#E9A23B',
   marigoldDeep: '#D47F16',
-  /** Selected calendar day and the budget hint. */
-  tint: '#FCF1DC',
+  /** Banners, hints and held days: a pale marigold wash that shows on the paper. */
+  tint: '#FBE7C6',
+  /** Tonal groups on the page: a shade deeper than the paper. */
+  fill: '#F7E9D2',
   /** Pote green: free. */
   green: '#1E6B4F',
   greenBg: '#E3F0E9',
   bookedBg: '#F3EFEA',
-  line: '#ECE4D8',
-  lineStrong: '#DDD3C6',
-  lineWarm: '#E4D9C8',
-  lineSoft: '#F0E8DC',
-  chipBorder: '#E6DCCB',
-  unselectedBg: 'rgba(255, 255, 255, 0.55)',
-  unselectedBorder: '#E2D6C3',
+  line: '#EBD5B2',
+  lineStrong: '#EBD5B2',
+  lineWarm: '#EBD5B2',
+  lineSoft: '#F2E5CF',
+  chipBorder: '#EBD5B2',
+  unselectedBg: '#FFFFFF',
+  unselectedBorder: '#EBD5B2',
   /** Your own message in Mala. */
-  bubble: '#EFE6D8',
-  /** Text on the lokta lagan card. */
-  paperInk: '#2B211A',
-  paperMuted: '#6E5A45',
-  paperDash: '#C9B48F',
-  webBackdrop: '#E9E2D8',
+  bubble: '#F7E9D2',
+  /** Text inside outlined cards. */
+  paperInk: '#2A1610',
+  paperMuted: '#6B5E57',
+  paperDash: '#EBD5B2',
+  webBackdrop: '#EFE2CC',
+  /** Behind every screen: warm marigold paper. */
+  canvas: '#FCF3E4',
+  /** A tika on a selected sindoor chip: marigold, so it shows on the red. */
+  tikaOnChip: '#E9A23B',
+} as const;
+
+/** The tab bar and a few accents, as in the couple app. */
+export const festive = {
+  maroon: '#6B0F1A',
+  marigold: '#F2A33A',
+  border: '#EBD5B2',
+  bar: '#FFF6E8',
+  barMuted: '#6E5446',
 } as const;
 
 /**
- * Fraunces for English headings, Figtree for English text and UI,
+ * Space Grotesk for all English, headings in bold.
  * Eczar for Devanagari display (wordmark, dates, the red Nepali lines), Mukta for Nepali body text.
  */
 export const fonts = {
   body: {
-    regular: 'Figtree_400Regular',
-    medium: 'Figtree_500Medium',
-    semibold: 'Figtree_600SemiBold',
-    bold: 'Figtree_700Bold',
+    regular: 'SpaceGrotesk_400Regular',
+    medium: 'SpaceGrotesk_500Medium',
+    semibold: 'SpaceGrotesk_600SemiBold',
+    bold: 'SpaceGrotesk_700Bold',
   },
   display: {
-    regular: 'Fraunces_600SemiBold',
-    medium: 'Fraunces_600SemiBold',
-    semibold: 'Fraunces_600SemiBold',
-    bold: 'Fraunces_600SemiBold',
+    regular: 'SpaceGrotesk_700Bold',
+    medium: 'SpaceGrotesk_700Bold',
+    semibold: 'SpaceGrotesk_700Bold',
+    bold: 'SpaceGrotesk_700Bold',
   },
   ne: {
     regular: 'Eczar_500Medium',

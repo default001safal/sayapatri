@@ -212,11 +212,11 @@ const styles = StyleSheet.create({
   field: { marginTop: 14 },
   options: { gap: 8 },
   reach: { minHeight: 64, paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  reachOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  reachOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
   ring: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: colors.lineStrong },
   toggleRow: { marginTop: 14, padding: 14, borderRadius: radius.lg, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 12 },
   note: { marginTop: 10, flexDirection: 'row', gap: 6 },
   list: { gap: 6 },
   option: { minHeight: 50, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  optionOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  optionOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
 });

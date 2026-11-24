@@ -27,7 +27,7 @@ export function NeEyebrow({ children, size = 14, style }: { children: string; si
   );
 }
 
-/** Title for a tab: red Nepali eyebrow, then the English title in Fraunces. */
+/** Title for a tab: red Nepali eyebrow, then the English title in bold. */
 export function TabTitle({ title, ne, right }: { title: string; ne: string; right?: ReactNode }) {
   return (
     <View style={styles.tabTitle}>
@@ -63,20 +63,20 @@ export function BackHeader({ title, ne, sub, right, onBack }: { title: string; n
   );
 }
 
-/** Filter chip in the app's selection style: white with an ink border and a tika when on, lokta when off. */
+/** Filter chip in the app's selection style: solid sindoor with a marigold tika when on, white when off. */
 export function TikaChip({ label, on, count, onPress }: { label: string; on: boolean; count?: number; onPress?: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
-      style={({ pressed }) => [styles.chip, on ? styles.chipOn : styles.chipOff, pressed && !on && { backgroundColor: colors.loktaDeep }]}>
-      {on ? <Tika size={6} /> : null}
-      <AppText size={14} weight={on ? 'bold' : 'semibold'}>
+      style={({ pressed }) => [styles.chip, on ? styles.chipOn : styles.chipOff, pressed && !on && { backgroundColor: colors.lokta }]}>
+      {on ? <Tika size={6} color={colors.tikaOnChip} /> : null}
+      <AppText size={14} weight={on ? 'bold' : 'semibold'} color={on ? colors.white : colors.ink}>
         {label}
       </AppText>
       {count ? (
-        <AppText size={12.5} weight="bold" color={colors.muted}>
+        <AppText size={12.5} weight="bold" color={on ? 'rgba(255,255,255,0.7)' : colors.muted}>
           {String(count)}
         </AppText>
       ) : null}
@@ -199,10 +199,10 @@ const styles = StyleSheet.create({
   backHeader: { minHeight: 56, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 4 },
   back: { marginLeft: -10 },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  chipOn: { paddingLeft: 12, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
-  chipOff: { backgroundColor: colors.lokta },
+  chipOn: { paddingLeft: 12, backgroundColor: colors.sindoor },
+  chipOff: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
   numTika: { position: 'absolute', top: 2, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.sindoor },
-  group: { paddingTop: 14, paddingHorizontal: 12, paddingBottom: 12, borderRadius: radius.xl, backgroundColor: colors.lokta },
+  group: { paddingTop: 14, paddingHorizontal: 12, paddingBottom: 12, borderRadius: radius.xl, backgroundColor: colors.fill },
   groupHead: { paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', gap: 10 },
   groupInner: { marginTop: 12, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: colors.white, overflow: 'hidden' },
   listCard: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, backgroundColor: colors.white, overflow: 'hidden' },

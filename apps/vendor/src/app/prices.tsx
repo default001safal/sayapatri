@@ -279,11 +279,11 @@ function ExtraSheet({ item, onClose }: { item?: PriceItem; onClose: () => void }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   head: { paddingHorizontal: layout.gutter },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 40 },
   section: { marginTop: 18, marginBottom: 2 },
-  well: { marginTop: 10, padding: 10, borderRadius: radius.xl, backgroundColor: colors.lokta, gap: 8 },
+  well: { marginTop: 10, padding: 10, borderRadius: radius.xl, backgroundColor: colors.fill, gap: 8 },
   add: { height: 48, borderRadius: radius.md, borderWidth: 1.2, borderStyle: 'dashed', borderColor: colors.paperDash, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   extra: { padding: 14, borderRadius: radius.lg, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 10 },
   right: { alignItems: 'flex-end' },

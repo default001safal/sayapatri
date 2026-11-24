@@ -356,7 +356,7 @@ function Invites({ tabs }: { tabs: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   head: { paddingHorizontal: layout.gutter },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 40, gap: 14 },
   empty: { marginTop: 60 },
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   hscroll: { marginHorizontal: -layout.gutter },
   hrow: { paddingHorizontal: layout.gutter, gap: 6 },
-  code: { marginTop: 6, paddingVertical: 14, borderRadius: radius.md, backgroundColor: colors.lokta, alignItems: 'center' },
+  code: { marginTop: 6, paddingVertical: 14, borderRadius: radius.md, backgroundColor: colors.fill, alignItems: 'center' },
   invite: { padding: 16, gap: 4 },
   inviteActions: { flexDirection: 'row', gap: 18, marginTop: 6 },
 });

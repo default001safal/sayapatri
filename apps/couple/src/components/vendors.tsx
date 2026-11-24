@@ -5,6 +5,7 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop, SvgXml } from 'react-nativ
 
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
+import { DEMO_CAPTIONS, DEMO_PHOTOS, demoFocus, VENDOR_DEMO_PHOTOS } from '@/data/demo-photos';
 import { fromLabel, getCategory, type Availability, type PhotoKey, type Vendor } from '@/data/vendors';
 import { usePlace } from '@/lib/place';
 import { availabilityFor, availabilitySentence } from '@/lib/availability';
@@ -30,7 +31,13 @@ const CAPTIONS: Record<PhotoKey, string> = {
   studio: 'The bridal room',
 };
 
-export type GalleryPhoto = { key: string; caption: string; uri?: string; art?: PhotoKey };
+export type GalleryPhoto = { key: string; caption: string; uri?: string; source?: number; art?: PhotoKey };
+
+/** SAMPLE ONLY: a sample vendor's stock photos, in demo builds. Never for a real vendor. */
+const demoPhotosOf = (vendor: Vendor) => (DEMO && !vendor.photoUrls?.length ? VENDOR_DEMO_PHOTOS[vendor.id] : undefined);
+
+/** Whether a vendor has a picture to show, rather than their kind of work drawn on a plain ground. */
+export const hasPhoto = (vendor: Vendor) => !!vendor.photoUrls?.[0] || !!demoPhotosOf(vendor) || typeof vendor.photo === 'string';
 
 /**
  * A vendor's photos: the ones they uploaded, cover first. Without uploads, demo mode borrows the
@@ -39,6 +46,8 @@ export type GalleryPhoto = { key: string; caption: string; uri?: string; art?: P
  */
 export function galleryFor(vendor: Vendor): GalleryPhoto[] {
   if (vendor.photoUrls?.length) return vendor.photoUrls.map((uri, i) => ({ key: uri, uri, caption: i === 0 ? vendor.name : `${vendor.name} · ${i + 1}` }));
+  const demo = demoPhotosOf(vendor);
+  if (demo) return demo.map((k) => ({ key: k, source: DEMO_PHOTOS[k], caption: DEMO_CAPTIONS[k] }));
   const own = typeof vendor.photo === 'string' ? vendor.photo : null;
   if (!DEMO) return own ? [{ key: own, art: own, caption: CAPTIONS[own] }] : [];
   const keys = (own ? [own] : []).concat((Object.keys(PHOTO_ART) as PhotoKey[]).filter((k) => k !== own));
@@ -52,10 +61,13 @@ export function VendorPhoto({ vendor, height, rounded = radius.lg, style }: { ve
   const p = vendor.photo;
   const real = typeof p === 'string';
   const cover = vendor.photoUrls?.[0];
+  const demo = demoPhotosOf(vendor)?.[0];
   return (
-    <View style={[{ height, borderRadius: rounded, overflow: 'hidden', backgroundColor: real || cover ? '#EAC193' : colors.fill }, style]}>
+    <View style={[{ height, borderRadius: rounded, overflow: 'hidden', backgroundColor: real || cover || demo ? '#EAC193' : colors.fill }, style]}>
       {cover ? (
         <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessible={false} />
+      ) : demo ? (
+        <Image source={DEMO_PHOTOS[demo]} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={demoFocus(demo)} accessible={false} />
       ) : real ? (
         <SvgXml
           xml={photoXml(p)}
@@ -232,14 +244,14 @@ export function LovedPoster({ vendor, rank, width }: { vendor: Vendor; rank: num
   const cat = getCategory(vendor.category);
   const height = Math.round(width * 0.5);
   const rating = (vendor.rating ?? 0).toFixed(1);
-  const hasPhoto = typeof vendor.photo === 'string' || !!vendor.photoUrls?.[0];
+  const pictured = hasPhoto(vendor);
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`Number ${rank}: ${vendor.name}, ${cat.label}, rated ${rating} from ${vendor.reviewCount} reviews`}
       onPress={() => openVendor(vendor.id)}
       style={({ pressed }) => [styles.poster, { width, height }, pressed && { opacity: 0.9 }]}>
-      {hasPhoto ? (
+      {pictured ? (
         <VendorPhoto vendor={vendor} height={height} rounded={0} />
       ) : (
         // No photo yet: maroon, with what they do drawn large in marigold.

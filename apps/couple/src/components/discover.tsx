@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Polygon, Rect, Stop, SvgXml } from 'react-native-svg';
+import { Image } from 'expo-image';
+import Svg, { Circle, Defs, LinearGradient, Polygon, Rect, Stop } from 'react-native-svg';
 
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
-import { openVendor, photoXml, VendorPhoto } from '@/components/vendors';
+import { hasPhoto, openVendor, VendorPhoto } from '@/components/vendors';
+import { DEMO_PHOTOS, demoFocus, type DemoPhoto } from '@/data/demo-photos';
 import { endsLabel, offerPrice, offerTag, type Collection, type OfferPick, type PackagePick, type Story } from '@/data/discover';
-import { fromLabel, getCategory, vendorCurrency, type Category, type Package, type PhotoKey, type Vendor } from '@/data/vendors';
+import { fromLabel, getCategory, vendorCurrency, type Category, type Package, type Vendor } from '@/data/vendors';
 import { formatMoney, plural } from '@/lib/format';
 import { toNepaliDigits } from '@/lib/bs-calendar';
 import { colors, festive, layout, shadow } from '@/theme/tokens';
@@ -72,10 +74,10 @@ function Fade({ id, width, height, color = '#2A1610', from = 0.3, to = 0.9 }: { 
   );
 }
 
-/** Poster art: an illustration, the vendor's photo, or maroon with what they do drawn in marigold. */
-function Art({ art, vendor, height }: { art?: PhotoKey; vendor?: Vendor; height: number }) {
-  if (art) return <SvgXml xml={photoXml(art)} width="100%" height={height} />;
-  if (vendor && (typeof vendor.photo === 'string' || vendor.photoUrls?.[0])) return <VendorPhoto vendor={vendor} height={height} rounded={0} />;
+/** Poster art: an editorial photo, the vendor's photo, or maroon with what they do drawn in marigold. */
+function Art({ art, vendor, height }: { art?: DemoPhoto; vendor?: Vendor; height: number }) {
+  if (art) return <Image source={DEMO_PHOTOS[art]} style={{ width: '100%', height }} contentFit="cover" contentPosition={demoFocus(art)} accessible={false} />;
+  if (vendor && hasPhoto(vendor)) return <VendorPhoto vendor={vendor} height={height} rounded={0} />;
   const icon = vendor ? getCategory(vendor.category).icon : 'sparkles';
   return (
     <View style={[styles.blank, { height }]}>

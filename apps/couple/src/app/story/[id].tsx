@@ -1,13 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { DhakaBand } from '@/components/discover';
 import { PrimaryButton } from '@/components/buttons';
 import { BackHeader } from '@/components/ui';
-import { photoXml, VendorRow } from '@/components/vendors';
+import { VendorRow } from '@/components/vendors';
+import { DEMO_PHOTOS, demoFocus } from '@/data/demo-photos';
 import { useColumnWidth } from '@/components/decor';
 import { useStory } from '@/data/discover';
 import { getCategory } from '@/data/vendors';
@@ -56,7 +57,7 @@ export default function StoryScreen() {
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={[styles.poster, { height: H }]}>
-          <SvgXml xml={photoXml(story.art)} width="100%" height={H} />
+          <Image source={DEMO_PHOTOS[story.art]} style={{ width: '100%', height: H }} contentFit="cover" contentPosition={demoFocus(story.art)} accessible={false} />
         </View>
         <DhakaBand width={width} height={10} />
         <AppText size={17} lineHeight={24} color={festive.heading} style={styles.note}>

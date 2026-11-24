@@ -6,7 +6,8 @@
  * What a couple sees is shaped by their plan: the place and dates being planned, how many
  * guests, and the kinds they still have to book. Kinds they've booked fall to the back.
  */
-import { CATEGORIES, ESSENTIALS, getCategory, useVendors, vendorCurrency, type CategoryId, type Package, type PhotoKey, type Vendor } from '@/data/vendors';
+import type { DemoPhoto } from '@/data/demo-photos';
+import { CATEGORIES, ESSENTIALS, getCategory, useVendors, vendorCurrency, type CategoryId, type Package, type Vendor } from '@/data/vendors';
 import { freeCount } from '@/lib/availability';
 import { fromKey, monthName, type DateKey } from '@/lib/bs-calendar';
 import { formatMoney } from '@/lib/format';
@@ -25,7 +26,7 @@ export type Collection = {
   eyebrow: string;
   title: string;
   sub: string;
-  art: PhotoKey;
+  art: DemoPhoto;
   cta: string;
   to: { category?: CategoryId; list?: 'free' | 'ships'; offers?: true };
 };
@@ -46,14 +47,14 @@ export type Offer = {
 };
 
 /** A wedding our vendors did, told through who did what. Shown only with the couple's yes. */
-export type Story = { id: string; couple: string; where: string; when: string; art: PhotoKey; vendorIds: string[]; note: string };
+export type Story = { id: string; couple: string; where: string; when: string; art: DemoPhoto; vendorIds: string[]; note: string };
 
 // SAMPLE ONLY: editorial picks. `title` and `sub` of the offers poster are written from the live offers.
 const COLLECTIONS: Collection[] = [
   { id: 'season', for: 'NP', eyebrow: 'Lagan season', title: '', sub: '', art: 'lawn', cta: 'See the offers', to: { offers: true } },
   { id: 'heritage', for: 'NP', eyebrow: 'Collection', title: 'Courtyards with\na thousand years', sub: 'Heritage venues in Bhaktapur and Patan for 300 and more', art: 'courtyard', cta: 'See venues', to: { category: 'venue' } },
-  { id: 'looks', for: 'NP', eyebrow: 'Bridal', title: 'A look for every\nceremony', sub: 'Makeup artists for the mehendi night, the lagan and the reception', art: 'studio', cta: 'See makeup artists', to: { category: 'makeup' } },
-  { id: 'posted', for: 'abroad', eyebrow: 'From home', title: 'Made in Nepal,\nposted to you', sub: 'Wedding cards, clothes and jewellery from makers back home', art: 'studio', cta: 'See who ships', to: { list: 'ships' } },
+  { id: 'looks', for: 'NP', eyebrow: 'Bridal', title: 'A look for every\nceremony', sub: 'Makeup artists for the mehendi night, the lagan and the reception', art: 'bride', cta: 'See makeup artists', to: { category: 'makeup' } },
+  { id: 'posted', for: 'abroad', eyebrow: 'From home', title: 'Made in Nepal,\nposted to you', sub: 'Wedding cards, clothes and jewellery from makers back home', art: 'cards', cta: 'See who ships', to: { list: 'ships' } },
 ];
 
 // SAMPLE ONLY: offers from the sample vendors, ending this Poush, Magh and Falgun (2083).
@@ -70,10 +71,10 @@ const OFFERS: Offer[] = [
 
 // SAMPLE ONLY: weddings the sample vendors did.
 const STORIES: Story[] = [
-  { id: 's1', couple: 'Nisha & Prabin', where: 'Lalitpur', when: 'Falgun 2082', art: 'lawn', note: 'A garden lagan for 350, with the baja leading the janti in.', vendorIds: ['garden-lawn', 'candid-cinematic', 'bridal-makeup', 'mandap-floral', 'panche-baja', 'vedic-pandit'] },
-  { id: 's2', couple: 'Sneha & Bibek', where: 'Bhaktapur', when: 'Mangsir 2082', art: 'courtyard', note: 'A Newari wedding in a courtyard, with a bhoj for 500.', vendorIds: ['heritage-courtyard', 'himal-films', 'newari-feast', 'phool-decor', 'glow-bridal'] },
+  { id: 's1', couple: 'Nisha & Prabin', where: 'Lalitpur', when: 'Falgun 2082', art: 'garlands', note: 'A garden lagan for 350, with the baja leading the janti in.', vendorIds: ['garden-lawn', 'candid-cinematic', 'bridal-makeup', 'mandap-floral', 'panche-baja', 'vedic-pandit'] },
+  { id: 's2', couple: 'Sneha & Bibek', where: 'Bhaktapur', when: 'Mangsir 2082', art: 'couple-hands', note: 'A Newari wedding in a courtyard, with a bhoj for 500.', vendorIds: ['heritage-courtyard', 'himal-films', 'newari-feast', 'phool-decor', 'glow-bridal'] },
   { id: 's3', couple: 'Prerana & Aayush', where: 'Pokhara', when: 'Baisakh 2082', art: 'lake', note: 'Vows by the lake, then dinner on the lawn.', vendorIds: ['lakeside-resort', 'himal-films', 'glow-bridal', 'vedic-pandit'] },
-  { id: 's4', couple: 'Kriti & Sanjog', where: 'Kathmandu', when: 'Jestha 2082', art: 'palace', note: 'A party palace reception after a morning puja at home.', vendorIds: ['riverside-palace', 'patan-light', 'bridal-makeup', 'phool-decor', 'panche-baja'] },
+  { id: 's4', couple: 'Kriti & Sanjog', where: 'Kathmandu', when: 'Jestha 2082', art: 'couple-red', note: 'A party palace reception after a morning puja at home.', vendorIds: ['riverside-palace', 'patan-light', 'bridal-makeup', 'phool-decor', 'panche-baja'] },
 ];
 
 // SAMPLE ONLY: what the spotlight panel says for a few kinds; editors write these.

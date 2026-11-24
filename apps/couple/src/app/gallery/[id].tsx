@@ -30,6 +30,8 @@ export default function GalleryScreen() {
   const show = (p: GalleryPhoto, size: 'full' | 'thumb') =>
     p.uri ? (
       <Image source={{ uri: p.uri }} style={{ width: '100%', height: '100%' }} contentFit={size === 'full' ? 'contain' : 'cover'} accessible={false} />
+    ) : p.source ? (
+      <Image source={p.source} style={{ width: '100%', height: '100%' }} contentFit={size === 'full' ? 'contain' : 'cover'} accessible={false} />
     ) : p.art ? (
       <SvgXml xml={photoXml(p.art)} width="100%" height="100%" />
     ) : null;

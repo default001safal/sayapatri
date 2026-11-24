@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   pad: { paddingHorizontal: layout.gutter },
   content: { paddingHorizontal: layout.gutter, paddingTop: 8, paddingBottom: 24 },
-  compare: { padding: 12, paddingTop: 14, borderRadius: radius.xl, backgroundColor: colors.lokta },
+  compare: { padding: 12, paddingTop: 14, borderRadius: radius.xl, backgroundColor: colors.fill },
   compareTitle: { paddingHorizontal: 4, marginBottom: 12 },
   table: { borderRadius: radius.md, backgroundColor: colors.white, overflow: 'hidden' },
   tr: { minHeight: 52, flexDirection: 'row', alignItems: 'stretch' },
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   heart: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   bottom: { paddingHorizontal: layout.gutter, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 36, gap: 6, paddingBottom: 60 },
-  emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
+  emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
   emptyNe: { marginTop: 10 },
   emptyCta: { alignSelf: 'stretch', marginTop: 12 },
 });

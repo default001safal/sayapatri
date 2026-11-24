@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  cityOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  cityOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
   note: { marginTop: 14, flexDirection: 'row', gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   whiteRow: {

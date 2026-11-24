@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   chipOn: { paddingLeft: 12, backgroundColor: colors.sindoor },
   chipOff: { backgroundColor: colors.fill },
   numTika: { position: 'absolute', top: 2, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.sindoor },
-  group: { paddingTop: 14, paddingHorizontal: 12, paddingBottom: 12, borderRadius: radius.xl, backgroundColor: colors.lokta },
+  group: { paddingTop: 14, paddingHorizontal: 12, paddingBottom: 12, borderRadius: radius.xl, backgroundColor: colors.fill },
   groupHead: { paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', gap: 10 },
   groupInner: { marginTop: 12, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: colors.white, overflow: 'hidden' },
   listCard: { borderRadius: radius.lg, backgroundColor: colors.white, overflow: 'hidden', ...shadow.card },

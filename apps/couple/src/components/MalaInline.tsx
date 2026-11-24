@@ -185,7 +185,7 @@ export function MalaInline({ prompt, onClose }: { prompt: string; onClose: () =>
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  card: { padding: 16, borderRadius: radius.xl, backgroundColor: colors.lokta, gap: 10 },
+  card: { padding: 16, borderRadius: radius.xl, backgroundColor: colors.fill, gap: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   mark: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   ai: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, backgroundColor: colors.sindoor },

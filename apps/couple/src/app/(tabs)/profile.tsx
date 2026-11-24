@@ -1,12 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { IconButton } from '@/components/buttons';
 import { LaganCard } from '@/components/LaganCard';
-import { Icon } from '@/components/Icon';
 import { MalaMark } from '@/components/MalaMark';
 import { CitySheet, DetailsSheet } from '@/components/planSheets';
 import { canReview, ReviewSheet, Stars } from '@/components/reviews';
@@ -67,18 +66,10 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        <View style={styles.labelRow}>
-          <AppText size={14} weight="semibold" color={colors.muted}>
-            My lagan
-          </AppText>
-          <Pressable accessibilityRole="button" accessibilityLabel="Edit your lagan dates" hitSlop={8} onPress={() => router.push('/lagan')} style={styles.edit}>
-            <Icon name="edit-02" size={14} strokeWidth={1.8} />
-            <AppText size={13.5} weight="semibold">
-              Edit
-            </AppText>
-          </Pressable>
+        {/* The lagan card carries its own heading and Change link. */}
+        <View style={styles.lagan}>
+          <LaganCard onPress={() => router.push('/lagan')} />
         </View>
-        <LaganCard onPress={() => router.push('/lagan')} />
 
         <AppText size={14} weight="semibold" color={colors.muted} style={styles.label}>
           Your wedding
@@ -171,8 +162,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  labelRow: { marginTop: 22, marginBottom: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  edit: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  lagan: { marginTop: 24 },
   team: { marginTop: 10, padding: 12, borderRadius: 16, backgroundColor: colors.lokta },
   label: { marginTop: 22 },
   card: { marginTop: 8 },

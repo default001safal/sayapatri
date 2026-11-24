@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  optionOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  optionOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
   thumb: { width: 56 },
   radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center' },
   radioOn: { borderColor: colors.sindoor, backgroundColor: colors.sindoor },

@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   label: { marginTop: 22, marginBottom: 8 },
-  card: { marginBottom: 10, padding: 14, borderRadius: radius.xl, backgroundColor: colors.lokta },
+  card: { marginBottom: 10, padding: 14, borderRadius: radius.xl, backgroundColor: colors.fill },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { marginLeft: 6 },
   beads: { marginTop: 12, flexDirection: 'row', alignItems: 'center' },

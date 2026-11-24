@@ -64,7 +64,7 @@ export default function RootLayout() {
     <View style={styles.page}>
       <View style={styles.app}>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
           {/* New couples start at Welcome; once onboarding is done the app opens on Home. */}
           <Stack.Protected guard={!inApp}>
             <Stack.Screen name="onboarding" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: isWeb ? layout.webMaxWidth : undefined,
     alignSelf: 'center',
-    backgroundColor: colors.white,
+    backgroundColor: colors.canvas,
     overflow: 'hidden',
   },
 });

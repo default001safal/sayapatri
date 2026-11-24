@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     justifyContent: 'space-between',
   },
-  tileOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  tileOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
   tileOff: { borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg },
   top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   check: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.sindoor, alignItems: 'center', justifyContent: 'center' },

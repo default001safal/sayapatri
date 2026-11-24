@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 1,
   },
-  tileOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  tileOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
   tileFull: { backgroundColor: colors.loktaDeep, borderColor: colors.loktaDeep },
   dayTika: { position: 'absolute', top: 2, right: -7 },
   times: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

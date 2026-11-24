@@ -17,7 +17,7 @@ import { adChipLabel, datesSentence } from '@/lib/bs-calendar';
 import { placesOf, servingPlace, shippingTo, usePlace } from '@/lib/place';
 import { goToTab } from '@/lib/navigation';
 import { greetName, usePlanner } from '@/store/planner';
-import { colors, festive, layout } from '@/theme/tokens';
+import { colors, festive, layout, shadow } from '@/theme/tokens';
 
 
 export default function HomeScreen() {
@@ -184,13 +184,17 @@ export default function HomeScreen() {
               accessibilityRole="link"
               accessibilityLabel={c.label}
               onPress={() => router.push({ pathname: '/browse', params: { category: c.id } })}
-              style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }]}>
-              <View style={styles.well}>
-                <Icon name={c.icon} size={26} color={colors.sindoor} strokeWidth={1.6} />
-              </View>
-              <AppText size={13} weight="medium" align="center" lineHeight={16} color={festive.heading}>
-                {c.label}
-              </AppText>
+              style={styles.tile}>
+              {({ pressed }) => (
+                <>
+                  <View style={[styles.well, pressed && styles.pressedIn]}>
+                    <Icon name={c.icon} size={26} color={colors.sindoor} strokeWidth={1.6} />
+                  </View>
+                  <AppText size={13} weight="medium" align="center" lineHeight={16} color={festive.heading}>
+                    {c.label}
+                  </AppText>
+                </>
+              )}
             </Pressable>
           ))}
         </View>
@@ -199,7 +203,7 @@ export default function HomeScreen() {
           accessibilityRole="link"
           accessibilityLabel="Let Mala string your dream team"
           onPress={() => goToTab('/mala')}
-          style={({ pressed }) => [styles.ribbon, pressed && { opacity: 0.9 }]}>
+          style={({ pressed }) => [styles.ribbon, pressed && styles.pressedIn]}>
           <Mark size={28} />
           <AppText size={15} lineHeight={20} weight="semibold" color={festive.maroon} style={styles.flex}>
             Let Mala string your dream team
@@ -226,6 +230,7 @@ export default function HomeScreen() {
             <Pressable
               accessibilityRole="link"
               onPress={() => router.push({ pathname: '/browse', params: { list: 'free' } })}
+              hitSlop={12}
               style={styles.seeAll}>
               <AppText size={14} weight="semibold" color={festive.maroon}>
                 See all
@@ -372,12 +377,13 @@ const styles = StyleSheet.create({
   divider: { marginTop: 18, height: 1, backgroundColor: festive.divider },
   head: { marginTop: 18, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  // A soft marigold wash rather than solid maroon, so it invites without shouting.
-  ribbon: { marginTop: 14, paddingVertical: 13, paddingHorizontal: 16, borderRadius: 16, backgroundColor: festive.ribbon, borderWidth: 1.5, borderColor: festive.ribbonBorder, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // A white strip lifted off the page like the tiles above it: the flower, the words and a chevron.
+  ribbon: { marginTop: 18, marginBottom: 4, minHeight: 56, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 10, ...shadow.lift },
+  pressedIn: { transform: [{ translateY: 1 }], ...shadow.liftPressed },
   card: { marginTop: 16 },
   grid: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   tile: { width: '25%', alignItems: 'center', gap: 8, paddingHorizontal: 3 },
-  well: { width: 58, height: 58, borderRadius: 18, backgroundColor: colors.white, borderWidth: 1.5, borderColor: festive.border, alignItems: 'center', justifyContent: 'center' },
+  well: { width: 58, height: 58, borderRadius: 18, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', ...shadow.lift },
   section: { marginTop: 18, gap: 12 },
   sectionHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingTop: 4 },

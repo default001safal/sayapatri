@@ -407,7 +407,7 @@ const styles = StyleSheet.create({
   estimateValue: { flexShrink: 1, textAlign: 'right' },
   pkgList: { gap: 10 },
   pkg: { padding: 16, borderWidth: 1.5, borderColor: 'transparent', borderRadius: radius.lg, backgroundColor: colors.white, gap: 6, ...shadow.card },
-  pkgOn: { borderColor: colors.ink },
+  pkgOn: { borderColor: colors.sindoor },
   pkgHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },
   pkgNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   popular: { height: 20, paddingHorizontal: 8, borderRadius: 10, backgroundColor: colors.tint, justifyContent: 'center' },

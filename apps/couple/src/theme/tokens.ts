@@ -62,9 +62,6 @@ export const festive = {
   marigold: '#F2A33A',
   /** The pale back petals of the lotus around each lagan date. */
   petal: '#FBE3B8',
-  /** Home's Mala ribbon: a pale marigold wash with a slightly deeper edge. */
-  ribbon: '#FBE7C6',
-  ribbonBorder: '#F2CF94',
   /** Star ratings: a deep marigold that still reads on white. */
   gold: '#B5650D',
   ink: '#2A1610',
@@ -85,6 +82,10 @@ export const shadow = {
   card: OUTLINE,
   float: OUTLINE,
   bar: { boxShadow: "0px -1.5px 0px #EBD5B2" },
+  /** A soft warm lift, no outline, for things on Home you tap: the Explore tiles and the Mala line. */
+  lift: { boxShadow: "0px 8px 20px -6px rgba(107, 15, 26, 0.22), 0px 1px 3px rgba(107, 15, 26, 0.10)" },
+  /** The same, pressed in: it settles closer to the page. */
+  liftPressed: { boxShadow: "0px 3px 8px -3px rgba(107, 15, 26, 0.18), 0px 1px 2px rgba(107, 15, 26, 0.08)" },
 } as const;
 
 /**

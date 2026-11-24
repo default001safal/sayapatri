@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { CitySheetFor, CountrySheet, CountryTag, HomeCityGrid, PickRow } from '@/components/celebrations';
+import { CitySheetFor, CountrySheet, CountryTag, GRID_CITIES, HomeCityGrid, PickRow } from '@/components/celebrations';
 import { OnboardingScreen } from '@/components/onboarding';
 import { countryByCode } from '@/data/world';
 import { usePlanner, type Plan } from '@/store/planner';
@@ -123,7 +123,7 @@ export default function WhereScreen() {
       {picker === 'city' ? (
         <CitySheetFor country={livesCountry} value={livesCity} onPick={(c) => setLivesIn(livesCountry, c)} onClose={() => setPicker(null)} />
       ) : null}
-      {picker === 'home' ? <CitySheetFor country="NP" value={city} onPick={(c) => update({ city: c })} onClose={() => setPicker(null)} /> : null}
+      {picker === 'home' ? <CitySheetFor country="NP" value={city} exclude={GRID_CITIES} onPick={(c) => update({ city: c })} onClose={() => setPicker(null)} /> : null}
     </OnboardingScreen>
   );
 }
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, backgroundColor: colors.white, paddingLeft: 16, paddingRight: 14 },
   options: { gap: 8 },
   option: { minHeight: 64, paddingVertical: 12, paddingHorizontal: 14, borderRadius: radius.lg, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  optionOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  optionOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
   optionOff: { borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg },
   titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#CFC3B3', alignItems: 'center', justifyContent: 'center' },

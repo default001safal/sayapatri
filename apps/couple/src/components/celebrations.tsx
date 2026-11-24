@@ -14,7 +14,7 @@ import { Icon } from '@/components/Icon';
 import { Sheet, SheetLabel } from '@/components/sheet';
 import { CITIES } from '@/data/places';
 import { ABROAD, ALL_COUNTRIES, CELEBRATION_KINDS, countryByCode, currencyFor, kindLabel, kindNe, type CelebrationKind } from '@/data/world';
-import { adChipLabel, adLongLabel, dateLabel, fromAD, toAD, toKey, todayBs, type DateKey } from '@/lib/bs-calendar';
+import { adChipLabel, adLongLabel, dateLabel, datesSentence, fromAD, toAD, toKey, todayBs, type DateKey } from '@/lib/bs-calendar';
 import { placeLine } from '@/lib/place';
 import { usePlanner, type Celebration } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
@@ -97,8 +97,11 @@ export function CountrySheet({ value, onPick, onClose, includeNepal = true }: { 
   );
 }
 
-export function CitySheetFor({ country, value, onPick, onClose }: { country: string; value: string; onPick: (city: string) => void; onClose: () => void }) {
-  const cities = country === 'NP' ? CITIES.map(([en]) => en) : countryByCode(country).metros;
+/** The cities the home-city grid shows as tiles; its "Another city" sheet lists the rest. */
+export const GRID_CITIES = CITIES.slice(0, 8).map(([en]) => en);
+
+export function CitySheetFor({ country, value, onPick, onClose, exclude = [] }: { country: string; value: string; onPick: (city: string) => void; onClose: () => void; exclude?: string[] }) {
+  const cities = (country === 'NP' ? CITIES.map(([en]) => en) : countryByCode(country).metros).filter((c) => !exclude.includes(c));
   return (
     <Sheet visible onClose={onClose} ne="सहर" title={country === 'NP' ? 'Which city?' : `Where in ${countryByCode(country).name}?`} sub={country === 'NP' ? undefined : 'Vendors list the area they work in. Pick the nearest.'}>
       <View style={styles.grid}>
@@ -199,7 +202,7 @@ export function CelebrationSheet({ id, onClose }: { id: string; onClose: () => v
         ne={kindNe(c.kind)}
         title={kindLabel(c.kind)}
         sub={placeLine(c.country, c.city)}
-        footer={<PrimaryButton label="Done" onPress={onClose} />}>
+        footer={<PrimaryButton label="Done" onPress={onClose} style={styles.flex} />}>
         <SheetLabel>What it is</SheetLabel>
         <View style={styles.grid}>
           {CELEBRATION_KINDS.map((k) => (
@@ -218,7 +221,7 @@ export function CelebrationSheet({ id, onClose }: { id: string; onClose: () => v
           {atHome && !c.dateKey ? (
             <View style={styles.pickRow}>
               <AppText size={14} color={colors.muted} style={styles.flex}>
-                {laganDates.length ? `Your pandit’s lagan dates: ${whenLabel(c, laganDates)}` : 'Your pandit’s lagan dates, added next'}
+                {laganDates.length ? `On your pandit’s lagan: ${datesSentence(laganDates)}` : 'Your pandit’s lagan dates, added next'}
               </AppText>
               <TextButton label="Own date" size={14} color={colors.sindoor} onPress={() => setPicker('date')} />
             </View>
@@ -344,7 +347,7 @@ function Badge({ text, tone }: { text: string; tone: 'plain' | 'good' | 'warn' }
  * sheet). A city picked from the sheet shows on that tile, so the choice is always on screen.
  */
 export function HomeCityGrid({ value, onPick, onMore }: { value: string; onPick: (city: string) => void; onMore?: () => void }) {
-  const top = CITIES.slice(0, 8);
+  const top = CITIES.filter(([en]) => GRID_CITIES.includes(en));
   const elsewhere = value && !top.some(([en]) => en === value) ? CITIES.find(([en]) => en === value) : undefined;
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="Cities" style={styles.cityGrid}>
@@ -410,7 +413,7 @@ const styles = StyleSheet.create({
   pickValue: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   list: { gap: 6 },
   option: { minHeight: 52, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  optionOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  optionOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   monthHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -432,6 +435,6 @@ const styles = StyleSheet.create({
   cityGrid: { marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cityTile: { width: '47%', flexGrow: 1, height: 56, paddingHorizontal: 14, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cityWide: { width: '100%' },
-  cityOn: { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white },
+  cityOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
   cityOff: { borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg },
 });

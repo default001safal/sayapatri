@@ -53,7 +53,7 @@ export function VendorPhoto({ vendor, height, rounded = radius.lg, style }: { ve
   const real = typeof p === 'string';
   const cover = vendor.photoUrls?.[0];
   return (
-    <View style={[{ height, borderRadius: rounded, overflow: 'hidden', backgroundColor: real || cover ? '#EAC193' : colors.lokta }, style]}>
+    <View style={[{ height, borderRadius: rounded, overflow: 'hidden', backgroundColor: real || cover ? '#EAC193' : colors.fill }, style]}>
       {cover ? (
         <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessible={false} />
       ) : real ? (

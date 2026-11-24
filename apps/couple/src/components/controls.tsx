@@ -4,7 +4,7 @@ import { AppText } from '@/components/AppText';
 import { IconButton } from '@/components/buttons';
 import { colors, radius } from '@/theme/tokens';
 
-/** An on/off switch: ink track when on, as on the Settings board. */
+/** An on/off switch: a sindoor track when on. */
 export function Toggle({ value, onChange, label }: { value: boolean; onChange: () => void; label: string }) {
   return (
     <Pressable
@@ -52,7 +52,7 @@ export function Segmented<T extends string>({ options, value, onChange, style }:
 
 const styles = StyleSheet.create({
   track: { width: 46, height: 28, borderRadius: 14, padding: 3, justifyContent: 'center' },
-  trackOn: { backgroundColor: colors.ink },
+  trackOn: { backgroundColor: colors.sindoor },
   trackOff: { backgroundColor: colors.loktaDeep },
   thumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white, boxShadow: '0 1px 3px rgba(31, 26, 23, 0.25)' },
   thumbOn: { alignSelf: 'flex-end' },

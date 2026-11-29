@@ -230,7 +230,7 @@ export function InviteSheet({
         <View style={[styles.card, styles.partnerNote]}>
           <Icon name="user-group" size={20} color={colors.sindoor} strokeWidth={1.7} />
           <AppText size={14} lineHeight={20} style={styles.flex}>
-            {`${partner?.name} plans with you as the couple: books, pays and sees everything you do.`}
+            {`${partner?.name} plans with you as an owner: books, pays and sees everything you do.`}
           </AppText>
         </View>
       )}
@@ -365,7 +365,7 @@ export function MemberSheet({ member, onClose }: { member: Member | undefined; o
         <View style={[styles.card, styles.partnerNote]}>
           <Icon name="user-group" size={20} color={colors.sindoor} strokeWidth={1.7} />
           <AppText size={14} lineHeight={20} style={styles.flex}>
-            The couple books, pays and sees everything. Nobody can remove the couple from their own plan.
+            Whoever started the plan books, pays and sees everything. Nobody can remove them from their own plan.
           </AppText>
         </View>
       ) : editable ? (
@@ -683,8 +683,8 @@ export function RulesSheet({ visible, onClose }: { visible: boolean; onClose: ()
   const { couple } = useAccess();
   const rules: [string, string][] = [
     ['An invite belongs to one number', `Anyone else who uses it has to be let in by ${couple}.`],
-    ['The couple always book and pay', 'They can share that with someone else, but nobody can remove the couple.'],
-    ['Money stays private', 'Budget and what you’ve paid are hidden unless the couple switches them on for a person.'],
+    ['Whoever started the plan books and pays', 'They can share that with someone else, but nobody can remove them.'],
+    ['Money stays private', 'Budget and what you’ve paid are hidden unless they switch them on for a person.'],
     ['One chat per vendor', 'If someone already asked a vendor, you open their chat instead of starting a second one.'],
     ['Votes help, the couple decides', 'Votes end at a set time; nothing is booked until one of the couple taps Book.'],
     ['One plan per family', 'Everyone sees the same dates, saved vendors and replies.'],

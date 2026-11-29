@@ -20,7 +20,7 @@ type AccessState = {
   couple: string;
 };
 
-export const useAccessStore = create<AccessState>(() => ({ access: 'couple', seesMoney: true, couple: 'the couple' }));
+export const useAccessStore = create<AccessState>(() => ({ access: 'couple', seesMoney: true, couple: 'the family' }));
 
 export const canPlan = (a: Access) => a !== 'look';
 export const canBook = (a: Access) => a === 'couple' || a === 'book';
@@ -36,6 +36,6 @@ export function refusal(need: 'plan' | 'book' | 'couple'): string | null {
   const { access, couple } = useAccessStore.getState();
   if (need === 'plan' && !canPlan(access)) return `You’re here to look. Ask ${couple} if you’d like to plan too.`;
   if (need === 'book' && !canBook(access)) return `${couple} book and pay. Share it in the family chat and they’ll take it from there.`;
-  if (need === 'couple' && access !== 'couple') return `Only ${couple} change the wedding details.`;
+  if (need === 'couple' && access !== 'couple') return `Only ${couple} change the plan’s details.`;
   return null;
 }

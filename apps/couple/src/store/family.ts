@@ -281,16 +281,20 @@ export function useMembers(): Member[] {
   return members;
 }
 
-/** Keep the access store in step with this person's row (and the couple's names, for "ask Aasha and Rohan"). */
+/** Keep the access store in step with this person's row (and who to ask, for "ask Aasha and Rohan"). */
 export function syncAccess() {
   const { members, myId } = useFamily.getState();
   const p = usePlanner.getState();
   const me = members.find((m) => m.id === myId);
-  const names = [p.brideName, p.groomName].map((n) => n.trim()).filter(Boolean);
+  // Who to ask: the names on a wedding, otherwise whoever is running this plan, and "the family"
+  // when we don't know yet. Nobody planning a pasni wants to be told to ask "the couple".
+  const names = p.kind === 'wedding' ? [p.brideName, p.groomName].map((n) => n.trim()).filter(Boolean) : [];
+  const owners = members.filter((m) => m.access === 'couple').map((m) => m.name.trim()).filter(Boolean);
+  const who = names.length ? names.join(' and ') : owners.length ? owners.slice(0, 2).join(' and ') : p.kind === 'wedding' ? 'the couple' : 'the family';
   useAccessStore.setState({
     access: me?.access ?? 'couple',
     seesMoney: me ? me.access === 'couple' || me.seesMoney : true,
-    couple: names.length ? names.join(' and ') : 'the couple',
+    couple: who,
   });
 }
 useFamily.subscribe((s, prev) => {

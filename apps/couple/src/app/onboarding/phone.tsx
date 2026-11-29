@@ -82,7 +82,7 @@ export default function PhoneScreen() {
       title={joining ? 'Sign in to join' : 'Save your plan'}
       lead={
         joining
-          ? `So the couple knows it’s you. Then you’ll see their plan. Vendors never see your ${by === 'email' ? 'email' : 'number'}.`
+          ? `So they know it’s you. Then you’ll see their plan. Vendors never see your ${by === 'email' ? 'email' : 'number'}.`
           : `Sign in so your plan is on any phone you use. Vendors never see your ${by === 'email' ? 'email' : 'number'} unless you give it to them.`
       }
       cta={sending ? 'Sending…' : 'Send code'}

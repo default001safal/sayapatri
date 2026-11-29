@@ -151,7 +151,7 @@ export default function JoinScreen() {
             {declined ? 'यसपटक भएन' : 'अलिकति पर्खनुस्'}
           </AppText>
           <AppText font="display" size={26} lineHeight={31} align="center" accessibilityRole="header">
-            {declined ? 'Not this time' : `Waiting for ${joining.couple ?? 'the couple'} to let you in`}
+            {declined ? 'Not this time' : `Waiting for ${joining.couple ?? 'the family'} to let you in`}
           </AppText>
           <AppText size={15} lineHeight={22} color={colors.muted} align="center" style={styles.leadC}>
             {declined
@@ -268,7 +268,7 @@ export default function JoinScreen() {
             </AppText>
           ) : (
             <AppText size={13} color={colors.muted} style={styles.error}>
-              {signedIn ? 'Eight letters and numbers, like SAYA-2345.' : 'Next, sign in, so the couple knows it’s you.'}
+              {signedIn ? 'Eight letters and numbers, like SAYA-2345.' : 'Next, sign in, so they know it’s you.'}
             </AppText>
           )}
         </ScrollView>

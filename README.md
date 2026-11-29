@@ -212,15 +212,16 @@ main, after the functions' tests pass. It needs a `SUPABASE_ACCESS_TOKEN` reposi
 personal access token from supabase.com › Account › Access Tokens). Database changes are still
 pasted into the SQL editor; every migration from 11 Nov on is safe to paste twice.
 
-Two are waiting to be pasted, in this order:
+`20261124000000_coplan.sql` (planning together) and `20261128000000_events.sql` (every ceremony,
+not just weddings) are both in, and the `mala` edge function has been redeployed for them.
 
-1. `supabase/migrations/20261124000000_coplan.sql` — planning together: members and what each can
-   do, invites, the family chat and its votes, and hiding the budget from whoever shouldn't see it.
-2. `supabase/migrations/20261128000000_events.sql` — every ceremony, not just weddings: a plan gains
-   the kind of ceremony it is, vendors say which ceremonies they work, and Mala stops offering a DJ
-   for a shraddha.
+One is waiting to be pasted:
 
-Redeploy the `mala` edge function after the second one, since it reads the new column.
+1. `supabase/migrations/20261129000000_request_ceremony.sql` — `my_requests` returns the ceremony a
+   request is for, with the name on the plan, so a vendor isn't shown "Bride & Groom" for a pasni.
+   It drops and recreates the function, since the return type changes.
+
+Until it's pasted the vendor app falls back to the names on the plan, so nothing breaks meanwhile.
 
 ## Paying the advance
 
@@ -281,4 +282,4 @@ live, and photo buckets. Paste it into the SQL editor and run it; it changes not
 
 ## Database tests
 
-`supabase/tests` runs every migration on a fresh Postgres and tests who can see and change what — 123 tests, on every push — then runs the pasted migrations a second time and loads `seed.sql`, so both stay working. See its [README](supabase/tests/README.md).
+`supabase/tests` runs every migration on a fresh Postgres and tests who can see and change what — 155 tests, on every push — then runs the pasted migrations a second time and loads `seed.sql`, so both stay working. See its [README](supabase/tests/README.md).

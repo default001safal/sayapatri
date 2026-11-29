@@ -44,7 +44,7 @@ export default function BookedScreen() {
       actions={
         <>
           <PrimaryButton label="Book the next one with Mala" onPress={() => goToTab('/mala')} />
-          <SecondaryButton label="See my wedding team" onPress={() => goToTab('/profile')} />
+          <SecondaryButton label="See my team" onPress={() => goToTab('/profile')} />
         </>
       }>
       <View style={styles.team}>

@@ -17,17 +17,55 @@ export const ROLES = ['Bride', 'Groom', 'Parent', 'Sibling', 'Other relative', '
 /** Who's doing the planning. The words differ by ceremony — a bratabandha has a Mama, not a Bride. */
 export type Role = string;
 
-/** Budget bands in rupees. `max` is used to say whether a package is within budget. */
+/**
+ * Budget bands in rupees, to the size of the ceremony. `max` says whether a package is within
+ * budget. A wedding runs to tens of lakhs; a pasni is a hall, a pandit and lunch, so asking
+ * whether it's over 50 lakh is a silly question.
+ */
+const UNSURE = { id: 'unsure', label: 'Not sure yet', min: 0, max: Infinity } as const;
+
+/** A wedding. */
 export const BUDGETS = [
   { id: 'u10', label: 'Under 10 lakh', min: 0, max: 1_000_000 },
   { id: '10-20', label: '10–20 lakh', min: 1_000_000, max: 2_000_000 },
   { id: '20-35', label: '20–35 lakh', min: 2_000_000, max: 3_500_000 },
   { id: '35-50', label: '35–50 lakh', min: 3_500_000, max: 5_000_000 },
   { id: '50+', label: '50 lakh +', min: 5_000_000, max: Infinity },
-  { id: 'unsure', label: 'Not sure yet', min: 0, max: Infinity },
+  UNSURE,
 ] as const;
-export type BudgetId = (typeof BUDGETS)[number]['id'];
-export const getBudget = (id: BudgetId) => BUDGETS.find((b) => b.id === id) ?? BUDGETS[2];
+
+/** A bratabandha or a griha pravesh: a day, a feast, a houseful. */
+const MEDIUM_BUDGETS = [
+  { id: 'm-u1', label: 'Under 1 lakh', min: 0, max: 100_000 },
+  { id: 'm-1-3', label: '1–3 lakh', min: 100_000, max: 300_000 },
+  { id: 'm-3-5', label: '3–5 lakh', min: 300_000, max: 500_000 },
+  { id: 'm-5-10', label: '5–10 lakh', min: 500_000, max: 1_000_000 },
+  { id: 'm-10+', label: '10 lakh +', min: 1_000_000, max: Infinity },
+  UNSURE,
+] as const;
+
+/** A pasni, a puja, a shraddha, a birthday. */
+const SMALL_BUDGETS = [
+  { id: 's-u50', label: 'Under 50 thousand', min: 0, max: 50_000 },
+  { id: 's-50-1', label: '50 thousand – 1 lakh', min: 50_000, max: 100_000 },
+  { id: 's-1-2', label: '1–2 lakh', min: 100_000, max: 200_000 },
+  { id: 's-2-5', label: '2–5 lakh', min: 200_000, max: 500_000 },
+  { id: 's-5+', label: '5 lakh +', min: 500_000, max: Infinity },
+  UNSURE,
+] as const;
+
+type Band = { id: string; label: string; min: number; max: number };
+const ALL_BANDS: readonly Band[] = [...BUDGETS, ...MEDIUM_BUDGETS, ...SMALL_BUDGETS];
+
+/** The bands to offer for a ceremony. */
+export function budgetsFor(kind: EventKind): readonly Band[] {
+  if (kind === 'wedding') return BUDGETS;
+  if (kind === 'bratabandha' || kind === 'housewarming' || kind === 'other') return MEDIUM_BUDGETS;
+  return SMALL_BUDGETS;
+}
+
+export type BudgetId = string;
+export const getBudget = (id: BudgetId) => ALL_BANDS.find((b) => b.id === id) ?? ALL_BANDS[2];
 
 export type BookingRequest = {
   id: string;

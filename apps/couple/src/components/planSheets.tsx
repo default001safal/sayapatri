@@ -12,7 +12,7 @@ import { Sheet } from '@/components/sheet';
 import { CITIES, COUNTRIES, WEATHER } from '@/data/places';
 import { CATEGORIES, type CategoryId } from '@/data/vendors';
 import { datesSummary } from '@/lib/bs-calendar';
-import { BUDGETS, usePlanner, type BudgetId } from '@/store/planner';
+import { budgetsFor, usePlanner, type BudgetId } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
 
 /** Where the wedding is: eight cities with today's weather. */
@@ -185,7 +185,7 @@ export function DetailsSheet({ onClose, onCity }: { onClose: () => void; onCity:
         Budget
       </Label>
       <View style={styles.grid3}>
-        {BUDGETS.map((b) => (
+        {budgetsFor(p.kind).map((b) => (
           <Chip key={b.id} label={b.id === 'unsure' ? 'Not sure' : b.label} selected={budget === b.id} full height={40} size={13.5} onPress={() => setBudget(b.id)} style={styles.third} />
         ))}
       </View>

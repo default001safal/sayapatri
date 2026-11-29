@@ -164,7 +164,7 @@ export default function ReadyScreen() {
       </ScrollView>
       <InviteSheet visible={!!via} onClose={() => setVia(null)} via={via ?? 'whatsapp'} partnerFirst beforeSend={saveWeddingNow} />
       <View style={[styles.footer, { paddingBottom: insets.bottom + 32 }]}>
-        <PrimaryButton label={saving ? 'Saving your plan…' : 'See my wedding team'} disabled={saving} onPress={() => finish('/')} />
+        <PrimaryButton label={saving ? 'Saving your plan…' : 'See my team'} disabled={saving} onPress={() => finish('/')} />
       </View>
     </SafeAreaView>
   );

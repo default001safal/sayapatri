@@ -52,6 +52,41 @@ export default function WhoScreen() {
       cta="Continue"
       ctaDisabled={!named && !spec.subjectOptional}
       onNext={() => router.push('/onboarding/city')}>
+      <View style={styles.fields}>
+        {wedding ? (
+          <>
+            <TextField
+              label="Bride’s name"
+              labelNe="बेहुली"
+              value={brideName}
+              onChangeText={(t) => update({ brideName: t })}
+              autoComplete="given-name"
+              autoCapitalize="words"
+              maxLength={60}
+            />
+            <TextField
+              label="Groom’s name"
+              labelNe="बेहुला"
+              value={groomName}
+              onChangeText={(t) => update({ groomName: t })}
+              autoComplete="given-name"
+              autoCapitalize="words"
+              maxLength={60}
+            />
+          </>
+        ) : (
+          <TextField
+            label={spec.subjectLabel}
+            labelNe={spec.subjectLabelNe}
+            value={subjectName}
+            onChangeText={(t) => update({ subjectName: t })}
+            placeholder={spec.subjectPlaceholder}
+            autoCapitalize="words"
+            maxLength={60}
+          />
+        )}
+      </View>
+
       <AppText size={14} weight="semibold" style={styles.label}>
         I’m the
       </AppText>
@@ -91,41 +126,6 @@ export default function WhoScreen() {
         </View>
       ) : null}
 
-      <View style={styles.fields}>
-        {wedding ? (
-          <>
-            <TextField
-              label="Bride’s name"
-              labelNe="बेहुली"
-              value={brideName}
-              onChangeText={(t) => update({ brideName: t })}
-              autoComplete="given-name"
-              autoCapitalize="words"
-              maxLength={60}
-            />
-            <TextField
-              label="Groom’s name"
-              labelNe="बेहुला"
-              value={groomName}
-              onChangeText={(t) => update({ groomName: t })}
-              autoComplete="given-name"
-              autoCapitalize="words"
-              maxLength={60}
-            />
-          </>
-        ) : (
-          <TextField
-            label={spec.subjectLabel}
-            labelNe={spec.subjectLabelNe}
-            value={subjectName}
-            onChangeText={(t) => update({ subjectName: t })}
-            placeholder={spec.subjectPlaceholder}
-            autoCapitalize="words"
-            maxLength={60}
-          />
-        )}
-      </View>
-
       {kind === 'bratabandha' ? (
         <View style={styles.hint}>
           <View style={styles.hintWell}>
@@ -151,9 +151,9 @@ export default function WhoScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  label: { marginTop: 24 },
+  label: { marginTop: 26 },
   roles: { marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  fields: { marginTop: 26, gap: 16 },
+  fields: { marginTop: 24, gap: 16 },
   note: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 7 },
   hint: { marginTop: 18, padding: 13, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 12 },
   hintWell: { width: 40, height: 40, borderRadius: 13, backgroundColor: festive.petal, alignItems: 'center', justifyContent: 'center' },

@@ -13,6 +13,7 @@ import { canReview, ReviewSheet, Stars } from '@/components/reviews';
 import { TeamBeads } from '@/components/team';
 import { ListCard, ListRow, TabTitle } from '@/components/ui';
 import { VendorPhoto } from '@/components/vendors';
+import { eventTitle, getEvent } from '@/data/events';
 import { getCategory, getVendor, vendorsByIds, type Vendor } from '@/data/vendors';
 import { formatMoney } from '@/lib/format';
 import { useDay } from '@/lib/place';
@@ -38,7 +39,10 @@ export default function ProfileScreen() {
   const p = usePlanner();
   const say = useDay();
   const names = [p.brideName.trim(), p.groomName.trim()].filter(Boolean);
-  const initials = names.map((n) => n[0]?.toUpperCase()).join('');
+  // A wedding shows both initials; every other ceremony shows whoever it's for.
+  const initials = (p.kind === 'wedding' ? names : [p.subjectName.trim()].filter(Boolean))
+    .map((n) => n[0]?.toUpperCase())
+    .join('');
   const budget = getBudget(p.budget);
   const [sheet, setSheet] = useState<null | 'details' | 'city'>(null);
   const [reviewing, setReviewing] = useState<Vendor | null>(null);
@@ -54,7 +58,7 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <TabTitle
           title="Profile"
-          ne="हाम्रो बिहे"
+          ne={p.kind === 'wedding' ? 'हाम्रो बिहे' : getEvent(p.kind).ne}
           right={<IconButton icon="settings-02" label="Settings" strokeWidth={1.6} onPress={() => router.push('/settings')} style={styles.settings} />}
         />
 
@@ -76,7 +80,7 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.flex}>
             <AppText font="display" size={22} lineHeight={27}>
-              {names.join(' & ') || 'Your wedding'}
+              {eventTitle(p)}
             </AppText>
             <AppText size={14} color={colors.muted}>
               {`${p.role}${p.abroad ? ` · planning from ${p.livesIn}` : ` · ${p.city}`}`}
@@ -91,7 +95,7 @@ export default function ProfileScreen() {
 
         <View style={styles.labelRow}>
           <AppText size={14} weight="semibold" color={colors.muted}>
-            Your wedding
+            {`Your ${getEvent(p.kind).label.toLowerCase()}`}
           </AppText>
           <Pressable accessibilityRole="button" onPress={() => setSheet('details')} hitSlop={10}>
             <AppText size={14} weight="semibold" color={festive.maroon}>
@@ -161,7 +165,7 @@ export default function ProfileScreen() {
         {team.length ? (
           <>
             <AppText size={14} weight="semibold" color={colors.muted} style={styles.label}>
-              {`Your wedding team · ${team.length} booked`}
+              {`Your team · ${team.length} booked`}
             </AppText>
             <View style={styles.team}>
               <TeamBeads needs={p.needs} booked={team.map((t) => t.vendor.category)} size={34} />

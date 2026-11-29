@@ -7,7 +7,7 @@ import { Icon } from '@/components/Icon';
 import { OnboardingScreen, stepOf } from '@/components/onboarding';
 import { getEvent } from '@/data/events';
 import { groupLakh } from '@/lib/format';
-import { BUDGETS, getBudget, usePlanner } from '@/store/planner';
+import { budgetsFor, getBudget, usePlanner } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
 
 const QUICK = [100, 200, 300, 500, 800];
@@ -97,7 +97,7 @@ export default function SizeScreen() {
         </AppText>
       </View>
       <View accessibilityRole="radiogroup" accessibilityLabel="Total budget" style={styles.budgets}>
-        {BUDGETS.map((b) => (
+        {budgetsFor(kind).map((b) => (
           <Chip key={b.id} label={b.label} selected={budget === b.id} onPress={() => update({ budget: b.id })} full style={styles.half} />
         ))}
       </View>

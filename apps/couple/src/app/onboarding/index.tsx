@@ -83,16 +83,16 @@ export default function WelcomeScreen() {
           {t.hello}
         </AppText>
         <Mark size={92} style={styles.mark} />
-        <AppText font="ne" weight="semibold" size={46} lineHeight={53} accessibilityLabel="सयपत्री, Sayapatri" style={styles.wordmark}>
+        <AppText font="ne" weight="semibold" size={46} lineHeight={68} accessibilityLabel="सयपत्री, Sayapatri" style={styles.wordmark}>
           सयपत्री
         </AppText>
         <View style={styles.divider} />
         {ne ? (
-          <AppText font="ne" weight="semibold" size={30} lineHeight={40} align="center" accessibilityRole="header" style={styles.title}>
+          <AppText font="ne" weight="semibold" size={30} lineHeight={46} align="center" accessibilityRole="header" style={styles.title}>
             <NeWord>साइत</NeWord> देखि <NeWord>सम्झना</NeWord> सम्म
           </AppText>
         ) : (
-          <AppText font="display" size={30} lineHeight={36} align="center" accessibilityRole="header" style={styles.title}>
+          <AppText font="display" size={30} lineHeight={44} align="center" accessibilityRole="header" style={styles.title}>
             From <NeWord>साइत</NeWord> to <NeWord>सम्झना</NeWord>
           </AppText>
         )}

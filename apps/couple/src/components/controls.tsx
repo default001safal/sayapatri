@@ -10,7 +10,7 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={label}
-      accessibilityState={{ checked: value }}
+      aria-checked={value}
       onPress={onChange}
       hitSlop={8}
       style={[styles.track, value ? styles.trackOn : styles.trackOff]}>
@@ -39,7 +39,7 @@ export function Segmented<T extends string>({ options, value, onChange, style }:
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange(o.value)} style={[styles.segmentItem, on && styles.segmentOn]}>
+          <Pressable key={o.value} accessibilityRole="radio" aria-checked={on} onPress={() => onChange(o.value)} style={[styles.segmentItem, on && styles.segmentOn]}>
             <AppText font={o.ne ? 'neBody' : 'body'} size={15} weight={on ? 'bold' : 'semibold'} color={on ? colors.ink : colors.muted}>
               {o.label}
             </AppText>

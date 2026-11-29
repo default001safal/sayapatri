@@ -278,7 +278,7 @@ export default function MalaScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Send"
-                accessibilityState={{ disabled: !draft.trim() }}
+                aria-disabled={!draft.trim()}
                 onPress={() => send()}
                 style={({ pressed }) => [styles.sendBtn, pressed && { backgroundColor: colors.sindoorPressed }, !draft.trim() && styles.sendIdle]}>
                 <Icon name="arrow-up-02" size={22} color={colors.white} strokeWidth={2} />
@@ -447,7 +447,7 @@ function PackageCard({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={saved ? 'Saved. Open your shortlist' : 'Save this mala to your shortlist'}
-          accessibilityState={{ selected: saved }}
+          aria-selected={saved}
           onPress={onSave}
           style={({ pressed }) => [styles.save, pressed && { backgroundColor: colors.lokta }]}>
           <HeartIcon on={saved} size={20} />

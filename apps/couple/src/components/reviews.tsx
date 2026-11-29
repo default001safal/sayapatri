@@ -102,7 +102,7 @@ export function ReviewSheet({ vendor, onClose }: { vendor: Vendor; onClose: () =
             key={i}
             accessibilityRole="radio"
             accessibilityLabel={`${i} ${i === 1 ? 'star' : 'stars'}`}
-            accessibilityState={{ checked: stars === i }}
+            aria-checked={stars === i}
             hitSlop={4}
             onPress={() => setStars(i)}>
             <Icon name="star" size={38} strokeWidth={1.4} color={i <= stars ? colors.marigoldDeep : colors.lineStrong} fill={i <= stars ? colors.marigold : undefined} />

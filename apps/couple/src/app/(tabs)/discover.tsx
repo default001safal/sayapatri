@@ -76,7 +76,7 @@ export default function DiscoverScreen() {
 
         {d.packages.length ? (
           <View style={styles.section}>
-            <SectionHead title="Packages, priced upfront" sub={`The ones couples pick most, worked out for ${d.guests} guests`} />
+            <SectionHead title="Packages, priced upfront" sub={`The ones families pick most, worked out for ${d.guests} guests`} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
               {d.packages.map((pick) => (
                 <PackageCard key={`${pick.vendor.id}-${pick.pkg.id}`} pick={pick} guests={d.guests} />
@@ -111,7 +111,7 @@ export default function DiscoverScreen() {
 
         {d.beyond.length ? (
           <View style={styles.section}>
-            <SectionHead title="Beyond the essentials" sub="Nimto, koseli, the sangeet and the doli" />
+            <SectionHead title="Beyond the essentials" sub={kind === 'wedding' ? 'Nimto, koseli, the sangeet and the doli' : 'Nimto, koseli and the small things'} />
             <BeyondGrid items={d.beyond} />
           </View>
         ) : null}

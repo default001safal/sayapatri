@@ -127,7 +127,7 @@ export default function SearchScreen() {
                 key={k}
                 accessibilityRole="button"
                 accessibilityLabel={`Free on ${day(k)}`}
-                accessibilityState={{ selected: on }}
+                aria-selected={on}
                 onPress={() => setDate(on ? null : k)}
                 style={[styles.dateChip, ad && styles.dateChipWide, on ? styles.dateOn : styles.dateOff]}>
                 <AppText font={ad ? 'body' : 'ne'} weight="semibold" size={ad ? 13.5 : 17} lineHeight={21}>

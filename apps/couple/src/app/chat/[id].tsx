@@ -373,7 +373,7 @@ function VisitSheet({ vendor, onClose, onAsk }: { vendor: Vendor; onClose: () =>
             <Pressable
               key={key}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on, disabled: full }}
+              aria-checked={on} aria-disabled={full}
               accessibilityLabel={`${weekdayLong(key)}, ${dateLabel(key)}${full ? ', full' : ''}`}
               disabled={full}
               onPress={() => setDay(i)}
@@ -405,7 +405,7 @@ function VisitSheet({ vendor, onClose, onAsk }: { vendor: Vendor; onClose: () =>
             <Pressable
               key={t}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on, disabled: taken }}
+              aria-checked={on} aria-disabled={taken}
               disabled={taken}
               onPress={() => setTime(t)}
               style={[styles.time, on && styles.tileOn, taken && styles.tileFull]}>

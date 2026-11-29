@@ -112,7 +112,7 @@ export default function GalleryScreen() {
 
       <View style={styles.thumbs}>
         {photos.map((p, i) => (
-          <Pressable key={p.key} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1}: ${p.caption}`} accessibilityState={{ selected: i === index }} onPress={() => go(i)} style={[styles.thumb, i === index && styles.thumbOn]}>
+          <Pressable key={p.key} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1}: ${p.caption}`} aria-selected={i === index} onPress={() => go(i)} style={[styles.thumb, i === index && styles.thumbOn]}>
             {show(p, 'thumb')}
           </Pressable>
         ))}

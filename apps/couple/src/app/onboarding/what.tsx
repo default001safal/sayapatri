@@ -45,7 +45,7 @@ export default function WhatScreen() {
             <Pressable
               key={e.kind}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
+              aria-checked={on}
               accessibilityLabel={`${e.label}. ${e.blurb}`}
               onPress={() => choose(e.kind)}
               style={styles.tile}>
@@ -62,7 +62,7 @@ export default function WhatScreen() {
 
       <Pressable
         accessibilityRole="radio"
-        accessibilityState={{ checked: picked === 'other' }}
+        aria-checked={picked === 'other'}
         accessibilityLabel="Something else. A chhewar, a reception, an anniversary."
         onPress={() => choose('other')}
         style={({ pressed }) => [styles.other, picked === 'other' && styles.otherOn, pressed && { opacity: 0.9 }]}>

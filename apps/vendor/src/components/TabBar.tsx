@@ -33,7 +33,7 @@ export function TabButton({ icon, label, count, isFocused, ref, ...props }: TabB
       ref={ref as never}
       accessibilityRole="tab"
       accessibilityLabel={count ? `${label}, ${count} new` : label}
-      accessibilityState={{ selected: on }}
+      aria-selected={on}
       style={styles.tab}>
       <View style={styles.icon}>
         <Icon name={`ph-${icon}${on ? '-fill' : ''}` as IconName} size={24} color={on ? festive.maroon : festive.barMuted} />

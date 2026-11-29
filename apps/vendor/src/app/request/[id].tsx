@@ -489,7 +489,7 @@ function VisitSheet({ r, onClose }: { r: CoupleRequest; onClose: () => void }) {
           const k = toKey(x);
           const on = i === day;
           return (
-            <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${weekdayLong(k)}, ${dateLabel(k)}`} onPress={() => setDay(i)} style={[styles.dayTile, on && styles.tileOn]}>
+            <Pressable key={k} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${weekdayLong(k)}, ${dateLabel(k)}`} onPress={() => setDay(i)} style={[styles.dayTile, on && styles.tileOn]}>
               <AppText size={11.5} color={colors.muted}>
                 {weekdayShort(k)}
               </AppText>

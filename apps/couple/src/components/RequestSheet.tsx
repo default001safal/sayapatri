@@ -90,7 +90,7 @@ export function RequestSheet({ vendor, onClose, initialDate, initialPackage }: {
             <Pressable
               key={k}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on, disabled: booked }}
+              aria-checked={on} aria-disabled={booked}
               accessibilityLabel={`${say(k)}, ${STATUS[status]}`}
               disabled={booked}
               onPress={() => setDate(k)}
@@ -118,7 +118,7 @@ export function RequestSheet({ vendor, onClose, initialDate, initialPackage }: {
             {vendor.packages.map((x) => {
               const on = x.id === pkg?.id;
               return (
-                <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${x.name}, ${formatMoney(priceFor(vendor, guests, x.id).amount, vendorCurrency(vendor))}`} onPress={() => setPkgId(x.id)} style={[styles.pkg, on && styles.pkgOn]}>
+                <Pressable key={x.id} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${x.name}, ${formatMoney(priceFor(vendor, guests, x.id).amount, vendorCurrency(vendor))}`} onPress={() => setPkgId(x.id)} style={[styles.pkg, on && styles.pkgOn]}>
                   <View style={styles.pkgTop}>
                     <AppText size={14} weight="bold" numberOfLines={1} style={styles.flex}>
                       {x.name}

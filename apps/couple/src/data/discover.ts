@@ -8,7 +8,7 @@
  */
 import type { DemoPhoto } from '@/data/demo-photos';
 import { CATEGORIES, ESSENTIALS, getCategory, useVendors, vendorCurrency, type CategoryId, type Package, type Vendor } from '@/data/vendors';
-import { type EventKind } from '@/data/events';
+import { CATEGORY_EVENTS, getEvent, type EventKind } from '@/data/events';
 import { freeCount } from '@/lib/availability';
 import { fromKey, monthName, type DateKey } from '@/lib/bs-calendar';
 import { formatMoney } from '@/lib/format';
@@ -30,6 +30,8 @@ export type Collection = {
   art: DemoPhoto;
   cta: string;
   to: { category?: CategoryId; list?: 'free' | 'ships'; offers?: true };
+  /** The ceremonies this belongs to. Left out, it belongs to all of them. */
+  kinds?: EventKind[];
 };
 
 /** Something a vendor takes off, or adds, for a while. Approved by Sayapatri before it shows, fixed once live. */
@@ -54,7 +56,7 @@ export type Story = { id: string; couple: string; where: string; when: string; a
 const COLLECTIONS: Collection[] = [
   { id: 'season', for: 'NP', eyebrow: 'Lagan season', title: '', sub: '', art: 'lawn', cta: 'See the offers', to: { offers: true } },
   { id: 'heritage', for: 'NP', eyebrow: 'Collection', title: 'Courtyards with\na thousand years', sub: 'Heritage venues in Bhaktapur and Patan for 300 and more', art: 'courtyard', cta: 'See venues', to: { category: 'venue' } },
-  { id: 'looks', for: 'NP', eyebrow: 'Bridal', title: 'A look for every\nceremony', sub: 'Makeup artists for the mehendi night, the lagan and the reception', art: 'bride', cta: 'See makeup artists', to: { category: 'makeup' } },
+  { id: 'looks', for: 'NP', eyebrow: 'Bridal', title: 'A look for every\nceremony', sub: 'Makeup artists for the mehendi night, the lagan and the reception', art: 'bride', cta: 'See makeup artists', to: { category: 'makeup' }, kinds: ['wedding'] },
   { id: 'posted', for: 'abroad', eyebrow: 'From home', title: 'Made in Nepal,\nposted to you', sub: 'Wedding cards, clothes and jewellery from makers back home', art: 'cards', cta: 'See who ships', to: { list: 'ships' } },
 ];
 
@@ -184,11 +186,18 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
   // Editorial posters for this kind of plan, with their counts filled in; empty ones stay out.
   const firstMonth = dates[0] ? monthName(fromKey(dates[0]).month) : undefined;
   const offerVendors = new Set(offers.map((o) => o.vendor.id)).size;
-  const collections = COLLECTIONS.filter((c) => c.for === (place.abroad ? 'abroad' : 'NP'))
+  const spec = getEvent(kind);
+  const collections = COLLECTIONS.filter((c) => c.for === (place.abroad ? 'abroad' : 'NP') && (!c.kinds || c.kinds.includes(kind)))
     .map((c): Collection | null => {
       if (c.to.offers)
         return offerVendors >= MIN_ROW
-          ? { ...c, title: `${firstMonth ?? 'Lagan'} offers,\nfree on your dates`, sub: `${offerVendors} vendors are taking something off for your wedding` }
+          ? {
+              ...c,
+              // "Lagan season" is the wedding season; every other ceremony just sees a busy month.
+              eyebrow: kind === 'wedding' ? c.eyebrow : 'Busy season',
+              title: `${firstMonth ?? 'This month'} offers,\nfree on your dates`,
+              sub: `${offerVendors} vendors are taking something off for your ${spec.noun}`,
+            }
           : null;
       if (c.to.category) {
         const n = here.filter((v) => v.category === c.to.category).length;
@@ -200,10 +209,11 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
     .filter((c): c is Collection => !!c);
 
   const offerKinds = new Set(offers.map((o) => o.vendor.category));
-  const bubbles = [...ESSENTIALS, 'cards' as CategoryId].map((id) => ({ category: getCategory(id), offer: offerKinds.has(id) }));
+  const mine = (id: CategoryId) => (CATEGORY_EVENTS[id] ?? []).includes(kind);
+  const bubbles = [...ESSENTIALS, 'cards' as CategoryId].filter(mine).map((id) => ({ category: getCategory(id), offer: offerKinds.has(id) }));
 
   // The best-scored three in each essential with at least two vendors here, kinds still to book first.
-  const topRated = ESSENTIALS.map((id) => ({
+  const topRated = ESSENTIALS.filter(mine).map((id) => ({
     category: getCategory(id),
     vendors: here
       .filter((v) => v.category === id)

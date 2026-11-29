@@ -13,6 +13,7 @@ import { Tika } from '@/components/decor';
 import { Icon } from '@/components/Icon';
 import { Sheet, SheetLabel } from '@/components/sheet';
 import { CITIES } from '@/data/places';
+import { celebrationLabel } from '@/data/celebrations';
 import { ABROAD, ALL_COUNTRIES, CELEBRATION_KINDS, countryByCode, currencyFor, kindLabel, kindNe, type CelebrationKind } from '@/data/world';
 import { adChipLabel, adLongLabel, dateLabel, datesSentence, fromAD, toAD, toKey, todayBs, type DateKey } from '@/lib/bs-calendar';
 import { placeLine } from '@/lib/place';
@@ -77,7 +78,7 @@ export function CountrySheet({ value, onPick, onClose, includeNepal = true }: { 
           <Pressable
             key={c.code}
             accessibilityRole="radio"
-            accessibilityState={{ checked: c.code === value }}
+            aria-checked={c.code === value}
             onPress={() => {
               onPick(c.code);
               onClose();
@@ -162,7 +163,7 @@ export function AdDateSheet({ value, onPick, onClose, title = 'Which day?' }: { 
             <Pressable
               key={key}
               accessibilityRole="button"
-              accessibilityState={{ selected: on, disabled: past }}
+              aria-selected={on} aria-disabled={past}
               accessibilityLabel={adLongLabel(key)}
               disabled={past}
               onPress={() => {
@@ -192,6 +193,7 @@ export function CelebrationSheet({ id, onClose }: { id: string; onClose: () => v
   const update = usePlanner((s) => s.updateCelebration);
   const remove = usePlanner((s) => s.removeCelebration);
   const [picker, setPicker] = useState<'country' | 'city' | 'date' | null>(null);
+  const kind = usePlanner((s) => s.kind);
   if (!c) return null;
   const atHome = c.country === 'NP';
   return (
@@ -200,7 +202,7 @@ export function CelebrationSheet({ id, onClose }: { id: string; onClose: () => v
         visible={picker === null}
         onClose={onClose}
         ne={kindNe(c.kind)}
-        title={kindLabel(c.kind)}
+        title={celebrationLabel(c, kind)}
         sub={placeLine(c.country, c.city)}
         footer={<PrimaryButton label="Done" onPress={onClose} style={styles.flex} />}>
         <SheetLabel>What it is</SheetLabel>
@@ -241,7 +243,7 @@ export function CelebrationSheet({ id, onClose }: { id: string; onClose: () => v
         </AppText>
         {count > 1 ? (
           <TextButton
-            label={`Remove the ${kindLabel(c.kind).toLowerCase()}`}
+            label={`Remove the ${celebrationLabel(c, kind).toLowerCase()}`}
             size={14}
             color={colors.muted}
             onPress={() => {
@@ -259,7 +261,7 @@ export function CelebrationSheet({ id, onClose }: { id: string; onClose: () => v
         />
       ) : null}
       {picker === 'city' ? <CitySheetFor country={c.country} value={c.city} onPick={(city) => update(c.id, { city })} onClose={() => setPicker(null)} /> : null}
-      {picker === 'date' ? <AdDateSheet value={c.dateKey} onPick={(key) => update(c.id, { dateKey: key })} onClose={() => setPicker(null)} title={`When is the ${kindLabel(c.kind).toLowerCase()}?`} /> : null}
+      {picker === 'date' ? <AdDateSheet value={c.dateKey} onPick={(key) => update(c.id, { dateKey: key })} onClose={() => setPicker(null)} title={`When is the ${celebrationLabel(c, kind).toLowerCase()}?`} /> : null}
     </>
   );
 }
@@ -273,6 +275,7 @@ const ADDABLE: CelebrationKind[] = ['mehendi', 'haldi', 'sangeet', 'reception', 
 /** Every celebration as a card (tap to edit), and chips to add another. */
 export function CelebrationList() {
   const celebrations = usePlanner((s) => s.celebrations);
+  const kind = usePlanner((s) => s.kind);
   const laganDates = usePlanner((s) => s.laganDates);
   const add = usePlanner((s) => s.addCelebration);
   const [editing, setEditing] = useState<string | null>(null);
@@ -284,7 +287,7 @@ export function CelebrationList() {
           <Pressable
             key={c.id}
             accessibilityRole="button"
-            accessibilityLabel={`${kindLabel(c.kind)}, ${placeLine(c.country, c.city)}, ${whenLabel(c, laganDates)}. Edit`}
+            accessibilityLabel={`${celebrationLabel(c, kind)}, ${placeLine(c.country, c.city)}, ${whenLabel(c, laganDates)}. Edit`}
             onPress={() => setEditing(c.id)}
             style={({ pressed }) => [styles.event, pressed && { opacity: 0.85 }]}>
             <View style={styles.eventTop}>
@@ -293,7 +296,7 @@ export function CelebrationList() {
               </View>
               <View style={styles.flex}>
                 <AppText size={16} weight="bold">
-                  {kindLabel(c.kind)}{' '}
+                  {celebrationLabel(c, kind)}{' '}
                   <AppText font="neBody" size={14} color={colors.muted}>
                     {kindNe(c.kind)}
                   </AppText>
@@ -357,7 +360,7 @@ export function HomeCityGrid({ value, onPick, onMore }: { value: string; onPick:
           <Pressable
             key={en}
             accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
+            aria-checked={on}
             accessibilityLabel={en}
             onPress={() => onPick(en)}
             style={[styles.cityTile, on ? styles.cityOn : styles.cityOff]}>
@@ -376,7 +379,7 @@ export function HomeCityGrid({ value, onPick, onMore }: { value: string; onPick:
       {onMore ? (
         <Pressable
           accessibilityRole="radio"
-          accessibilityState={{ checked: Boolean(elsewhere) }}
+          aria-checked={Boolean(elsewhere)}
           accessibilityLabel={elsewhere ? `${elsewhere[0]}. Change` : 'Another city'}
           onPress={onMore}
           style={[styles.cityTile, styles.cityWide, elsewhere ? styles.cityOn : styles.cityOff]}>

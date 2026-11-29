@@ -452,7 +452,7 @@ export function TopRated({ groups }: { groups: { category: Category; vendors: Ve
         {groups.map(({ category: c }) => {
           const sel = c.id === on;
           return (
-            <Pressable key={c.id} accessibilityRole="tab" accessibilityState={{ selected: sel }} onPress={() => setOn(c.id)} style={[styles.chip, sel && styles.chipOn]}>
+            <Pressable key={c.id} accessibilityRole="tab" aria-selected={sel} onPress={() => setOn(c.id)} style={[styles.chip, sel && styles.chipOn]}>
               {sel ? <View style={[styles.tika, { backgroundColor: festive.marigold }]} /> : null}
               <AppText size={14} weight={sel ? 'bold' : 'semibold'} color={sel ? colors.white : festive.heading}>
                 {c.short}

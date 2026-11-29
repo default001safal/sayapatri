@@ -65,7 +65,7 @@ export function RadioRow({ title, sub, on, onPress, first }: { title: string; su
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: on }}
+      aria-checked={on}
       accessibilityLabel={sub ? `${title}. ${sub}` : title}
       onPress={onPress}
       style={({ pressed }) => [styles.radioRow, !first && styles.radioLine, pressed && { backgroundColor: colors.fill }]}>

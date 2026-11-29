@@ -45,7 +45,7 @@ export function TabButton({ icon, label, badge, ne, isFocused, ref, ...props }: 
       ref={ref as never}
       accessibilityRole="tab"
       accessibilityLabel={badge ? `${label}, new activity` : label}
-      accessibilityState={{ selected: on }}
+      aria-selected={on}
       style={styles.tab}>
       {icon ? (
         <View style={styles.icon}>

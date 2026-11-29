@@ -88,7 +88,7 @@ export function PatroCalendar({ selected, onToggle, showSaait = true }: PatroCal
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={label}
-                accessibilityState={{ selected: on, disabled: past }}
+                aria-selected={on} aria-disabled={past}
                 disabled={past}
                 onPress={() => onToggle(key)}
                 style={({ pressed }) => [

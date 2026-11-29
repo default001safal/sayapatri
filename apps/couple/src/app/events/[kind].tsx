@@ -114,7 +114,7 @@ export default function EventKindScreen() {
               <Pressable
                 key={text}
                 accessibilityRole="button"
-                accessibilityState={{ expanded: on }}
+                aria-expanded={on}
                 accessibilityLabel={`Step ${i + 1}: ${text}`}
                 onPress={() => setOpenStep(i)}
                 style={({ pressed }) => [styles.step, i > 0 && styles.stepLine, pressed && { backgroundColor: colors.fill }]}>

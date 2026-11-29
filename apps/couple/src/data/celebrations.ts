@@ -2,8 +2,18 @@
  * A wedding's celebrations, and which place the app is showing. Pure (no stores, no network), so
  * the store, the screens and the tests share it.
  */
+import { getEvent, type EventKind } from '@/data/events';
 import { countryByCode, currencyFor, kindLabel, type CelebrationKind } from '@/data/world';
+
 import type { DateKey } from '@/lib/bs-calendar';
+
+/**
+ * What to call a celebration on a plan. The main one is stored as 'wedding' whatever the plan is,
+ * so a pasni was being offered "Wedding in Kathmandu". It takes the ceremony's own name instead;
+ * the extras (mehendi, sangeet, a party where we live) keep theirs.
+ */
+export const celebrationLabel = (c: { kind: CelebrationKind } | undefined, plan: EventKind) =>
+  !c || (c.kind === 'wedding' && plan !== 'wedding') ? getEvent(plan).label : kindLabel(c.kind);
 
 /** Where the wedding is: at home in Nepal, where the couple lives, or both. */
 export type Plan = 'nepal' | 'abroad' | 'both';
@@ -66,9 +76,11 @@ export type PlaceInputs = {
   laganDates: DateKey[];
   city: string;
   livesCountry: string;
+  /** The ceremony being planned, so the main celebration is called by its own name. */
+  kind: EventKind;
 };
 
-/** The celebration being shown (or the wedding at home) and what follows from it. */
+/** The celebration being shown (or the main one at home) and what follows from it. */
 export function placeOf(s: PlaceInputs, id = s.activeCelebration): Place {
   const c = s.celebrations.find((x) => x.id === id) ?? s.celebrations.find((x) => x.country === 'NP') ?? s.celebrations[0];
   const country = c?.country ?? 'NP';
@@ -83,6 +95,6 @@ export function placeOf(s: PlaceInputs, id = s.activeCelebration): Place {
     homeCurrency: currencyFor(s.livesCountry || 'NP'),
     dates: usesLagan ? s.laganDates : [c!.dateKey!],
     usesLagan,
-    title: c ? `${kindLabel(c.kind)} in ${city}` : `Wedding in ${city}`,
+    title: `${celebrationLabel(c, s.kind)} in ${city}`,
   };
 }

@@ -135,7 +135,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
                 {vendor.packages.map((x) => {
                   const on = x.id === pkgId;
                   return (
-                    <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setPkgId(x.id)} style={[styles.pkg, on && styles.pkgOn]}>
+                    <Pressable key={x.id} accessibilityRole="radio" aria-checked={on} onPress={() => setPkgId(x.id)} style={[styles.pkg, on && styles.pkgOn]}>
                       <View style={styles.pkgHead}>
                         <View style={styles.flex}>
                           <View style={styles.pkgNameRow}>

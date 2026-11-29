@@ -55,12 +55,12 @@ export function VerifyList() {
       <Item
         icon="image-upload"
         title="Photos"
-        sub={v.photos ? `${v.photos} added${v.photos < 8 ? `: add ${8 - v.photos} more` : ': your space and real weddings'}` : 'At least 8: your space and real weddings'}
+        sub={v.photos ? `${v.photos} added${v.photos < 8 ? `: add ${8 - v.photos} more` : ': your space and real work'}` : 'At least 8: your space and real work'}
         done={steps.photos}
         onPress={() => pickPhotos(b.addPhotos)}
       />
       <Item icon="instagram" title="Social pages" sub={[v.instagram, v.facebook, v.tiktok].filter(Boolean).join(' · ') || 'Instagram, Facebook or TikTok'} done={steps.social} onPress={() => setSheet('social')} />
-      <Item icon="calendar-heart" title="Three past weddings" sub={v.pastWeddings.length ? `${v.pastWeddings.length} of 3 added` : 'Date, couple and a few photos from each'} done={steps.past} onPress={() => setSheet('past')} />
+      <Item icon="calendar-heart" title="Three past jobs" sub={v.pastWeddings.length ? `${v.pastWeddings.length} of 3 added` : 'Date, who it was for, and a few photos from each'} done={steps.past} onPress={() => setSheet('past')} />
       <Item icon="globe-02" title="Website" sub={v.website || 'If you have one'} done={steps.website} optional onPress={() => setSheet('website')} />
       <Item icon="file-01" title="Registration or PAN" sub={v.registration ? 'Added, kept private' : 'Gets your badge faster'} done={steps.registration} optional onPress={() => setSheet('registration')} />
       <View style={styles.note}>
@@ -98,19 +98,19 @@ function PastSheet({ onClose }: { onClose: () => void }) {
   const set = (i: number, patch: Partial<PastWedding>) => setList((l) => l.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const filled = list.filter((w) => w.couple.trim() && w.date.trim());
   return (
-    <Sheet visible onClose={onClose} ne="पहिलेका बिहे" title="Three past weddings" sub="Couples you worked for, and when. We may call one of them." footer={<PrimaryButton label={`Save ${filled.length} of 3`} onPress={() => { setVerification({ pastWeddings: filled }); onClose(); }} style={styles.flex} />}>
+    <Sheet visible onClose={onClose} ne="पहिलेका काम" title="Three past jobs" sub="Families you worked for, and when. We may call one of them." footer={<PrimaryButton label={`Save ${filled.length} of 3`} onPress={() => { setVerification({ pastWeddings: filled }); onClose(); }} style={styles.flex} />}>
       {list.map((w, i) => (
         <View key={i} style={styles.past}>
-          <AppText size={13} weight="bold" color={colors.muted}>{`Wedding ${i + 1}`}</AppText>
-          <TextInput value={w.couple} onChangeText={(t) => set(i, { couple: t })} placeholder="Couple, e.g. Sita & Nabin" placeholderTextColor={colors.placeholder} style={styles.input} accessibilityLabel={`Wedding ${i + 1} couple`} />
-          <TextInput value={w.date} onChangeText={(t) => set(i, { date: t })} placeholder="Date, e.g. Mangsir 12, 2082" placeholderTextColor={colors.placeholder} style={styles.input} accessibilityLabel={`Wedding ${i + 1} date`} />
+          <AppText size={13} weight="bold" color={colors.muted}>{`Job ${i + 1}`}</AppText>
+          <TextInput value={w.couple} onChangeText={(t) => set(i, { couple: t })} placeholder="Who it was for, e.g. Sita & Nabin" placeholderTextColor={colors.placeholder} style={styles.input} accessibilityLabel={`Job ${i + 1}, who it was for`} />
+          <TextInput value={w.date} onChangeText={(t) => set(i, { date: t })} placeholder="Date, e.g. Mangsir 12, 2082" placeholderTextColor={colors.placeholder} style={styles.input} accessibilityLabel={`Job ${i + 1} date`} />
         </View>
       ))}
       {list.length < 3 ? (
         <Pressable accessibilityRole="button" onPress={() => setList((l) => [...l, { couple: '', date: '', photos: 0 }])} style={styles.add}>
           <Icon name="add-01" size={18} color={colors.sindoor} strokeWidth={2} />
           <AppText size={14.5} weight="semibold">
-            Add another wedding
+            Add another
           </AppText>
         </Pressable>
       ) : null}

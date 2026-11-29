@@ -23,9 +23,10 @@ export function usePlace(id?: string): Place {
   const laganDates = usePlanner((s) => s.laganDates);
   const city = usePlanner((s) => s.city);
   const livesCountry = usePlanner((s) => s.livesCountry);
+  const kind = usePlanner((s) => s.kind);
   return useMemo(
-    () => placeOf({ celebrations, activeCelebration, laganDates, city, livesCountry }, id ?? activeCelebration),
-    [celebrations, activeCelebration, laganDates, city, livesCountry, id],
+    () => placeOf({ celebrations, activeCelebration, laganDates, city, livesCountry, kind }, id ?? activeCelebration),
+    [celebrations, activeCelebration, laganDates, city, livesCountry, kind, id],
   );
 }
 

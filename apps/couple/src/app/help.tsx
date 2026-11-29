@@ -87,7 +87,7 @@ export default function HelpScreen() {
             const on = open === i;
             return (
               <View key={q} style={i > 0 && styles.rule}>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: on }} onPress={() => setOpen(on ? null : i)} style={styles.q}>
+                <Pressable accessibilityRole="button" aria-expanded={on} onPress={() => setOpen(on ? null : i)} style={styles.q}>
                   <AppText size={15} weight="semibold" style={styles.flex}>
                     {q}
                   </AppText>

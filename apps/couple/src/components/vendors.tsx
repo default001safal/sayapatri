@@ -121,7 +121,7 @@ export function HeartButton({ vendor, style }: { vendor: Vendor; style?: StylePr
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={on ? `Remove ${vendor.name} from shortlist` : `Add ${vendor.name} to shortlist`}
-      accessibilityState={{ selected: on }}
+      aria-selected={on}
       onPress={() => toggle(vendor.id)}
       style={[styles.heartHit, style]}>
       <View style={styles.heart}>

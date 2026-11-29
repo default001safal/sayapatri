@@ -32,7 +32,7 @@ function CountrySheet({ value, onPick, onClose }: { value: string; onPick: (code
           <Pressable
             key={c.code}
             accessibilityRole="radio"
-            accessibilityState={{ checked: c.code === value }}
+            aria-checked={c.code === value}
             onPress={() => {
               onPick(c.code);
               onClose();
@@ -136,7 +136,7 @@ export function WhereForm() {
             <Pressable
               key={o.id}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
+              aria-checked={on}
               accessibilityLabel={`${o.title}. ${o.sub}`}
               onPress={() => b.update({ reach: o.id })}
               style={[styles.reach, on && styles.reachOn]}>

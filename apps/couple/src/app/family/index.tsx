@@ -63,7 +63,7 @@ function VoteCard({ vote, myId, now, onCast }: { vote: Vote; myId: string; now: 
             <Pressable
               key={c.value}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
+              aria-checked={on}
               accessibilityLabel={`${c.label}${counts[i] ? `, ${counts[i]} so far` : ''}`}
               onPress={() => onCast(c.value)}
               style={({ pressed }) => [styles.choice, on && { borderColor: c.color, backgroundColor: colors.fill }, pressed && { opacity: 0.8 }]}>
@@ -295,7 +295,7 @@ export default function FamilyScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Send"
-                accessibilityState={{ disabled: !text.trim() }}
+                aria-disabled={!text.trim()}
                 onPress={() => {
                   if (!text.trim()) return;
                   send(text.trim());

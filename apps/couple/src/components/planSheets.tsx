@@ -45,7 +45,7 @@ export function CitySheet({ onClose }: { onClose: () => void }) {
             <Pressable
               key={en}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
+              aria-checked={on}
               accessibilityLabel={`${en}, ${WEATHER[en] ?? 22} degrees`}
               onPress={() => setPick(en)}
               style={[styles.city, on && styles.cityOn]}>

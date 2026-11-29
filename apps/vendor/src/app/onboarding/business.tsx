@@ -27,7 +27,7 @@ export default function BusinessStep() {
         {CATEGORIES.filter((c) => c.group === 'essentials').map((c) => {
           const on = b.category === c.id;
           return (
-            <Pressable key={c.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => b.update({ category: c.id })} style={[styles.tile, on && styles.tileOn]}>
+            <Pressable key={c.id} accessibilityRole="radio" aria-checked={on} onPress={() => b.update({ category: c.id })} style={[styles.tile, on && styles.tileOn]}>
               <View style={styles.tileTop}>
                 <Icon name={c.icon} size={24} strokeWidth={1.6} />
                 {on ? <Tika size={8} /> : null}

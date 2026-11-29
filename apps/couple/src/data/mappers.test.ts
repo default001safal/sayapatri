@@ -103,9 +103,9 @@ ok('"both" is an engagement abroad and the wedding at home', both.map((c) => `${
 const kept = celebrationsFor('both', 'Pokhara', 'US', 'Dallas–Fort Worth', [{ ...both[0], dateKey: '2083-09-25' }, both[1]]);
 ok('changing the plan keeps a date already set', kept[0].dateKey === '2083-09-25' && kept[1].city === 'Pokhara', kept);
 ok('"abroad" is the wedding where they live', celebrationsFor('abroad', 'Kathmandu', 'GB', 'London').map((c) => `${c.kind}@${c.city}`).join() === 'wedding@London');
-const place = placeOf({ celebrations: kept, activeCelebration: kept[0].id, laganDates: ['2083-11-16'], city: 'Pokhara', livesCountry: 'US' });
+const place = placeOf({ celebrations: kept, activeCelebration: kept[0].id, laganDates: ['2083-11-16'], city: 'Pokhara', livesCountry: 'US', kind: 'wedding' });
 ok('the engagement abroad checks its own date, in dollars', place.dates.join() === '2083-09-25' && place.currency === 'USD' && place.abroad, place);
-const home = placeOf({ celebrations: kept, activeCelebration: kept[1].id, laganDates: ['2083-11-16'], city: 'Pokhara', livesCountry: 'US' });
+const home = placeOf({ celebrations: kept, activeCelebration: kept[1].id, laganDates: ['2083-11-16'], city: 'Pokhara', livesCountry: 'US', kind: 'wedding' });
 ok('the wedding at home checks the lagan dates, in rupees, for a couple whose money is dollars', home.dates.join() === '2083-11-16' && home.currency === 'NPR' && home.homeCurrency === 'USD', home);
 const rows = toCelebrations([
   { id: 'b', kind: 'wedding', country: 'NP', city: 'Kathmandu', date_bs: null, guests: null, sort: 1 },

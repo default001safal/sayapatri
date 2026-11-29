@@ -207,7 +207,7 @@ function Row({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: active }}
+      aria-selected={active}
       accessibilityLabel={`${title}, ${when}, ${booked} of ${total} booked`}
       onPress={onPress}
       style={({ pressed }) => [styles.rowItem, !first && styles.rowLine, active && styles.rowOn, pressed && { opacity: 0.85 }]}>

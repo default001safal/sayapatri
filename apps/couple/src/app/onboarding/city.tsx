@@ -85,7 +85,7 @@ export default function WhereScreen() {
                 <Pressable
                   key={o.plan}
                   accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
+                  aria-checked={on}
                   accessibilityLabel={`${o.title}. ${o.sub}`}
                   onPress={() => setPlan(o.plan)}
                   style={[styles.option, on ? styles.optionOn : styles.optionOff]}>

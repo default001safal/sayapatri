@@ -43,7 +43,7 @@ export default function NeedsScreen() {
             <Pressable
               key={c.id}
               accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
+              aria-checked={on}
               accessibilityLabel={c.label}
               onPress={() => toggleNeed(c.id)}
               style={[styles.tile, on ? styles.tileOn : styles.tileOff]}>

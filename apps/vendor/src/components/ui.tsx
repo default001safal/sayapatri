@@ -68,7 +68,7 @@ export function TikaChip({ label, on, count, onPress }: { label: string; on: boo
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: on }}
+      aria-selected={on}
       onPress={onPress}
       style={({ pressed }) => [styles.chip, on ? styles.chipOn : styles.chipOff, pressed && !on && { backgroundColor: colors.lokta }]}>
       {on ? <Tika size={6} color={colors.tikaOnChip} /> : null}

@@ -55,7 +55,7 @@ export default function DatesScreen() {
             <Pressable
               key={String(label)}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
+              aria-checked={on}
               onPress={() => setHaveDates(value as boolean)}
               style={[styles.segmentBtn, on && styles.segmentOn]}>
               <AppText size={14.5} weight={on ? 'bold' : 'semibold'} color={on ? colors.ink : colors.muted}>

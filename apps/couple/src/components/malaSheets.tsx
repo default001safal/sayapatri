@@ -61,7 +61,7 @@ export function SwapSheet({ pkg, vendorId, guests, city, onClose, onPick }: { pk
             <Pressable
               key={v.id}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
+              aria-checked={on}
               accessibilityLabel={`${v.name}, ${formatMoney(amount, vendorCurrency(v))}`}
               onPress={() => setPick(v.id)}
               style={[styles.option, on && styles.optionOn]}>

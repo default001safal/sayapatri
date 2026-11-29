@@ -89,7 +89,7 @@ function AdCalendar({ view, onView, states, requests, selected, onSelect }: Cale
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${AD_MONTHS[month - 1]} ${day}, ${state}${asks ? `, ${asks} requests` : ''}${saait.has(key) ? ', saait' : ''}`}
-                accessibilityState={{ selected: on }}
+                aria-selected={on}
                 onPress={() => onSelect(key)}
                 style={[styles.day, { backgroundColor: f.bg }, f.border && { borderWidth: 1.5, borderColor: f.border }, on && styles.dayOn]}>
                 <AppText weight="semibold" size={16} lineHeight={19} color={f.fg} style={state === 'closed' && styles.struck}>
@@ -159,7 +159,7 @@ function BsCalendar({ view, onView, states, requests, selected, onSelect }: Cale
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${monthLabel(year, month).split(' ')[0]} ${day}, ${state}${asks ? `, ${asks} requests` : ''}${saait.includes(day) ? ', saait' : ''}`}
-                accessibilityState={{ selected: on }}
+                aria-selected={on}
                 onPress={() => onSelect(key)}
                 style={[styles.day, { backgroundColor: f.bg }, f.border && { borderWidth: 1.5, borderColor: f.border }, on && styles.dayOn]}>
                 <AppText font="ne" weight="semibold" size={16} lineHeight={19} color={f.fg} style={state === 'closed' && styles.struck}>

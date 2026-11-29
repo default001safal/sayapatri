@@ -110,7 +110,7 @@ export default function WhoScreen() {
           <View style={styles.joinFoot}>
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: code.length < 8 }}
+              aria-disabled={code.length < 8}
               onPress={code.length === 8 ? joinTheirs : () => router.push('/onboarding/join')}
               hitSlop={8}>
               <AppText size={14.5} weight="bold" color={colors.sindoor}>

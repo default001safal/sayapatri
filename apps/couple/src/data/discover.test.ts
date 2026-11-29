@@ -10,7 +10,7 @@ const ok = (name: string, cond: boolean, got?: unknown) => {
 };
 
 const dates = ['2083-11-11', '2083-11-16', '2083-11-20'];
-const place = placeOf({ celebrations: [], laganDates: dates, city: 'Kathmandu', livesCountry: 'NP' });
+const place = placeOf({ celebrations: [], laganDates: dates, city: 'Kathmandu', livesCountry: 'NP', kind: 'wedding' });
 const base: DiscoverInput = { all: allVendors(), place, guests: 300, needs: [], booked: {}, today: '2083-08-07', week: 0, kind: 'wedding' };
 const d = buildDiscover(base);
 

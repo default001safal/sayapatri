@@ -14,7 +14,7 @@ import { HeartIcon, LovedPoster, VendorCard } from '@/components/vendors';
 import { whenLabel } from '@/components/celebrations';
 import { freeOnTitle, datesWord } from '@/data/events';
 import { getCategory, useVendors } from '@/data/vendors';
-import { kindLabel } from '@/data/world';
+import { celebrationLabel } from '@/data/celebrations';
 import { freeCount } from '@/lib/availability';
 import { adChipLabel, datesSentence } from '@/lib/bs-calendar';
 import { placesOf, servingPlace, shippingTo, usePlace } from '@/lib/place';
@@ -140,14 +140,14 @@ export default function HomeScreen() {
                 <Pressable
                   key={c.id}
                   accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
+                  aria-selected={on}
                   onPress={() => setActiveCelebration(c.id)}
                   style={[styles.placeTab, on && styles.placeTabOn]}>
                   <AppText size={14.5} weight="bold" numberOfLines={1}>
                     {c.city}
                   </AppText>
                   <AppText size={12} color={colors.muted} numberOfLines={1}>
-                    {`${kindLabel(c.kind)} · ${c.dateKey ? adChipLabel(c.dateKey) : whenLabel(c, planner.laganDates)}`}
+                    {`${celebrationLabel(c, planner.kind)} · ${c.dateKey ? adChipLabel(c.dateKey) : whenLabel(c, planner.laganDates)}`}
                   </AppText>
                 </Pressable>
               );
@@ -344,7 +344,7 @@ export default function HomeScreen() {
             </View>
             <View style={styles.flex}>
               <AppText size={15} weight="bold">
-                {`${kindLabel(home.kind)} in ${home.city}`}
+                {`${celebrationLabel(home, planner.kind)} in ${home.city}`}
               </AppText>
               <AppText size={13.5} lineHeight={18} color={colors.muted}>
                 {planner.laganDates.length ? `On ${datesSentence(planner.laganDates)}. See who’s free at home.` : `Add your ${datesWord(planner.kind)} to see who’s free at home.`}

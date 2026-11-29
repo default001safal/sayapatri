@@ -36,6 +36,11 @@ alter table public.vendors
 
 comment on column public.vendors.events is 'The ceremonies this vendor works. Empty means "whatever my category usually does".';
 
+-- vendors has column-level grants (see launch_prep), so a new column is unreadable until it gets
+-- one of its own. Without this the couple app silently falls back to category defaults and a
+-- vendor's own answer is ignored.
+grant select (events) on public.vendors to anon, authenticated;
+
 -- Seed from the category, once, for vendors who haven't said. Re-running leaves edits alone.
 update public.vendors v set events = d.kinds::public.event_kind[]
 from (

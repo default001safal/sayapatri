@@ -1,6 +1,18 @@
 // Events: one plan per ceremony, several at a time, and vendors who only work some of them.
 // From supabase/tests:  npm test
 export default [
+  ['every column of vendors is readable, so a new one can’t be added without its grant', async (t) => {
+    // vendors has column-level grants: a column added later is invisible until it gets one,
+    // and the app quietly falls back instead of erroring. Catch it here instead.
+    const missing = await t.q(`
+      select a.attname
+        from pg_attribute a
+       where a.attrelid = 'public.vendors'::regclass and a.attnum > 0 and not a.attisdropped
+         and a.attname <> 'owner_id'
+         and not has_column_privilege('anon', 'public.vendors', a.attname, 'select')
+       order by a.attname`);
+    t.eq(missing.map((r) => r.attname).join(', '), '', 'columns anon cannot read');
+  }],
   ['a plan knows which ceremony it is, and names itself', async (t) => {
     const [me] = await t.q(`insert into auth.users (id, email) values (gen_random_uuid(), 'ama@test') returning id`);
     await t.q(`insert into public.profiles (id, full_name) values ($1, 'Ama') on conflict do nothing`, [me.id]);

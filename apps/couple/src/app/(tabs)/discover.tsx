@@ -93,7 +93,7 @@ export default function DiscoverScreen() {
 
         {d.stories.length ? (
           <View style={styles.section}>
-            <SectionHead title={`Real ${getEvent(kind).label.toLowerCase()}s`} sub="And the vendors who made them" />
+            <SectionHead title={`Real ${getEvent(kind).nouns}`} sub="And the vendors who made them" />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
               {d.stories.map(({ story, vendors }) => (
                 <StoryPoster key={story.id} story={story} count={vendors.length} />

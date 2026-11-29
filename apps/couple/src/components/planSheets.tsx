@@ -26,7 +26,7 @@ export function CitySheet({ onClose }: { onClose: () => void }) {
       visible
       onClose={onClose}
       ne="कहाँ?"
-      title={`${getEvent(kind).label} city`}
+      title="Which city"
       sub="Today’s weather beside each"
       footer={
         <PrimaryButton
@@ -153,7 +153,7 @@ export function DetailsSheet({ onClose, onCity }: { onClose: () => void; onCity:
       visible
       onClose={onClose}
       ne={p.kind === 'wedding' ? 'हाम्रो बिहे' : getEvent(p.kind).ne}
-      title={`Your ${getEvent(p.kind).label.toLowerCase()}`}
+      title={`Your ${getEvent(p.kind).noun}`}
       sub="Mala and every vendor list use these"
       footer={
         <PrimaryButton

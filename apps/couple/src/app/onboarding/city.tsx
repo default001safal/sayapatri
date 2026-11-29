@@ -41,11 +41,11 @@ export default function WhereScreen() {
     <OnboardingScreen
       step={stepOf('where', kind)}
       eyebrow={`${getEvent(kind).ne} कहाँ?`}
-      title={`Where’s the ${getEvent(kind).label.toLowerCase()}?`}
+      title={`Where’s the ${getEvent(kind).noun}?`}
       lead={abroad ? 'Lots of families abroad have a ceremony where they live and the big one back home.' : 'Living abroad? Pick your country first: you can plan a ceremony there too.'}
       cta="Continue"
       ctaNote={
-        <View accessible accessibilityLabel={`The ${getEvent(kind).label.toLowerCase()}: ${places.map((p) => p.name).join(' and ')}. Dates next.`} style={styles.summary}>
+        <View accessible accessibilityLabel={`The ${getEvent(kind).noun}: ${places.map((p) => p.name).join(' and ')}. Dates next.`} style={styles.summary}>
           {places.map((p, i) => (
             <View key={p.code + p.name} style={styles.summaryPlace}>
               {i > 0 ? (
@@ -76,7 +76,7 @@ export default function WhereScreen() {
       {abroad ? (
         <>
           <AppText size={14} weight="bold" style={styles.label}>
-            {`The ${getEvent(kind).label.toLowerCase()} is`}
+            {`The ${getEvent(kind).noun} is`}
           </AppText>
           <View accessibilityRole="radiogroup" accessibilityLabel="Where it is" style={styles.options}>
             {options.map((o) => {

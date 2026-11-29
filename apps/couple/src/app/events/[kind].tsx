@@ -97,7 +97,7 @@ export default function EventKindScreen() {
             </AppText>
             {who.length ? (
               <AppText size={13} lineHeight={18} color={colors.muted} style={styles.heroSub}>
-                {`${who.length} ${plural(who.length, 'vendor')} work ${spec.label.toLowerCase()}s${place.city ? ` around ${place.city}` : ''}`}
+                {`${who.length} ${plural(who.length, 'vendor')} work ${spec.nouns}${place.city ? ` around ${place.city}` : ''}`}
               </AppText>
             ) : null}
           </View>
@@ -135,7 +135,7 @@ export default function EventKindScreen() {
         </AppText>
 
         <AppText size={18} lineHeight={24} weight="semibold" color={festive.heading} accessibilityRole="header" style={styles.head}>
-          {`What a ${spec.label.toLowerCase()} takes`}
+          {`What a ${spec.noun} takes`}
         </AppText>
         <View style={styles.cards}>
           {cats.map((id) => {
@@ -180,7 +180,7 @@ export default function EventKindScreen() {
         {free.length ? (
           <>
             <AppText size={18} lineHeight={24} weight="semibold" color={festive.heading} accessibilityRole="header" style={styles.head}>
-              {yours ? `Free on your ${spec.dateWord === 'lagan' ? 'lagan dates' : 'saait'}` : `Who works a ${spec.label.toLowerCase()}`}
+              {yours ? `Free on your ${spec.dateWord === 'lagan' ? 'lagan dates' : 'saait'}` : `Who works a ${spec.noun}`}
             </AppText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
               {free.slice(0, 8).map((v) => (
@@ -201,7 +201,7 @@ export default function EventKindScreen() {
             }}
           />
         ) : (
-          <PrimaryButton label={`Plan a ${spec.label.toLowerCase()}`} onPress={() => startEventFlow(kind)} />
+          <PrimaryButton label={`Plan a ${spec.noun}`} onPress={() => startEventFlow(kind)} />
         )}
       </View>
     </SafeAreaView>

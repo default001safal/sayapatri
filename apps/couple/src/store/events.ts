@@ -127,4 +127,4 @@ export function rememberDemoEvent() {
 }
 
 /** A name for a plan with nothing filled in yet, so the switcher never shows an empty row. */
-export const placeholderTitle = (kind: EventKind) => `New ${getEvent(kind).label.toLowerCase()}`;
+export const placeholderTitle = (kind: EventKind) => `New ${getEvent(kind).noun}`;

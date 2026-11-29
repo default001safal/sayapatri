@@ -35,7 +35,7 @@ export default function WhatScreen() {
       eyebrow="के को तयारी?"
       title="What are you planning?"
       lead="Pick one to start. You can add another later — each keeps its own dates, vendors and family."
-      cta={picked ? `Continue with the ${getEvent(kind).label.toLowerCase()}` : 'Pick one to continue'}
+      cta={picked ? `Continue with the ${getEvent(kind).noun}` : 'Pick one to continue'}
       ctaDisabled={!picked}
       onNext={() => router.push('/onboarding/couple')}>
       <View accessibilityRole="radiogroup" accessibilityLabel="Which ceremony" style={styles.grid}>

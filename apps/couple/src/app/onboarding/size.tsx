@@ -33,7 +33,7 @@ export default function SizeScreen() {
     <OnboardingScreen
       step={stepOf('size', kind)}
       eyebrow="कति जना?"
-      title={`How big is the ${getEvent(kind).label.toLowerCase()}?`}
+      title={`How big is the ${getEvent(kind).noun}?`}
       lead="Rough numbers are fine. You can change them anytime."
       cta="Continue"
       onNext={() => router.push('/onboarding/needs')}>

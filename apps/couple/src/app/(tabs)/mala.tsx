@@ -261,7 +261,7 @@ export default function MalaScreen() {
               ref={input}
               value={draft}
               onChangeText={setDraft}
-              placeholder={`Describe the ${getEvent(planner.kind).label.toLowerCase()}…`}
+              placeholder={`Describe the ${getEvent(planner.kind).noun}…`}
               placeholderTextColor={colors.placeholder}
               accessibilityLabel="Message Mala"
               multiline

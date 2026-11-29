@@ -30,7 +30,7 @@ export default function DatesScreen() {
       lead={
         haveDates
           ? `Add the ${spec.dateWord === 'lagan' ? 'dates' : 'days'} your pandit gave you. Still deciding? Pick a few.`
-          : `Orange dots are good days in the patro for a ${spec.label.toLowerCase()}. Pick a few to start; you can change them later.`
+          : `Orange dots are good days in the patro for a ${spec.noun}. Pick a few to start; you can change them later.`
       }
       cta={n === 0 ? 'Pick at least one date' : `Continue with ${n === 1 ? '1 date' : `${n} dates`}`}
       ctaDisabled={n === 0}

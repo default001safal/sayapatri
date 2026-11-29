@@ -6,7 +6,11 @@
 -- Paste this whole file into the Supabase SQL editor, after 20261128000000_events.sql.
 -- Safe to run twice.
 
-create or replace function public.my_requests()
+-- The return type gains three columns, and Postgres won't let CREATE OR REPLACE change that,
+-- so the old one goes first. Nothing depends on it but the vendor app's RPC call.
+drop function if exists public.my_requests();
+
+create function public.my_requests()
 returns table (
   id uuid, vendor_id uuid, date_bs text, guests int, status public.request_status, source text,
   package_id uuid, quote jsonb, quote_amount int, hold_until timestamptz, visit_at timestamptz,

@@ -45,10 +45,10 @@ export default function VendorWelcome() {
           </AppText>
         </View>
         <AppText font="display" size={29} lineHeight={35} align="center" accessibilityRole="header" style={styles.title}>
-          Couples with a date,{'\n'}looking for you
+          Families with a date,{'\n'}looking for you
         </AppText>
         <AppText size={15.5} lineHeight={22} color={colors.muted} align="center" style={styles.sub}>
-          Every request comes with their <NeWord>लगन</NeWord>, guest count and budget.
+          A wedding, a pasni, a puja: every request comes with its <NeWord>साइत</NeWord>, guest count and budget.
         </AppText>
         <View style={styles.promises}>
           {(

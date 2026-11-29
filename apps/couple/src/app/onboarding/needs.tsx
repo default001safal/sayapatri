@@ -27,7 +27,7 @@ export default function NeedsScreen() {
       title="What do you still need?"
       lead={
         <>
-          {`Picked for a ${getEvent(kind).label.toLowerCase()}. Change any of it, then `}
+          {`Picked for a ${getEvent(kind).noun}. Change any of it, then `}
           <AppText size={15} lineHeight={22} weight="bold">
             Mala
           </AppText>

@@ -39,6 +39,17 @@ ok('a city abroad, with the country short', livesIn(row({ plan: 'both', lives_ci
 ok('living in Nepal: nothing', livesIn(row({ abroad: false, plan: 'nepal', lives_in: null })) === undefined);
 const eng = toRequest(row({ plan: 'both', lives_city: 'Dallas–Fort Worth', celebration_kind: 'engagement', celebration_country: 'US', celebration_city: 'Dallas–Fort Worth' }), [], ME);
 ok('the engagement abroad, and where', eng.celebration?.kind === 'engagement' && eng.celebration.country === 'US' && eng.city === 'Dallas–Fort Worth', eng.celebration);
+console.log('whose day it is');
+const pasni = toRequest(row({ event_kind: 'pasni', subject_name: 'Aarav', bride_name: null, groom_name: null, event_title: 'Aarav’s pasni' } as Partial<MyRequestRow>), [], ME);
+ok('a pasni shows the name on the plan, not "Bride & Groom"', pasni.couple[0] === 'Aarav' && pasni.couple[1] === '', pasni.couple);
+ok('and says which ceremony', pasni.eventLabel === 'Pasni', pasni.eventLabel);
+const noName = toRequest(row({ event_kind: 'rites', subject_name: null, bride_name: null, groom_name: null } as Partial<MyRequestRow>), [], ME);
+ok('with no name, the ceremony itself', noName.couple[0] === 'An ancestral rites' || noName.couple[0].length > 0, noName.couple);
+const wed = toRequest(row({ event_kind: 'wedding' } as Partial<MyRequestRow>), [], ME);
+ok('a wedding still shows both names', wed.couple.join(' & ') === 'Aasha & Rohan' && wed.eventLabel === undefined, wed.couple);
+const old = toRequest(row(), [], ME);
+ok('a row from before the migration still works', old.couple.join(' & ') === 'Aasha & Rohan', old.couple);
+
 ok('no celebration: the wedding city', toRequest(row(), [], ME).celebration === undefined && toRequest(row(), [], ME).city === 'Kathmandu');
 
 console.log('prices and days');

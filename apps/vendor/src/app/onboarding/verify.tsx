@@ -16,7 +16,7 @@ export default function VerifyStep() {
       step={3}
       eyebrow="प्रमाणीकरण"
       title="Show us your work"
-      lead="Our team checks every vendor online before couples can find them. Most reviews take two working days."
+      lead="Our team checks every vendor online before families can find them. Most reviews take two working days."
       cta={ready ? 'Continue' : 'Finish this later'}
       ctaNote={
         <View style={styles.note}>

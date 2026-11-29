@@ -95,7 +95,7 @@ export default function ProfileScreen() {
 
         <View style={styles.labelRow}>
           <AppText size={14} weight="semibold" color={colors.muted}>
-            {`Your ${getEvent(p.kind).label.toLowerCase()}`}
+            {`Your ${getEvent(p.kind).noun}`}
           </AppText>
           <Pressable accessibilityRole="button" onPress={() => setSheet('details')} hitSlop={10}>
             <AppText size={14} weight="semibold" color={festive.maroon}>

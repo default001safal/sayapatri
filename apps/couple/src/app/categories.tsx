@@ -24,7 +24,7 @@ export default function CategoriesScreen() {
       <View style={styles.head}>
         <BackHeader
           ne="सबै किसिम"
-          title={`Everyone your ${getEvent(kind).label.toLowerCase()} needs`}
+          title={`Everyone your ${getEvent(kind).noun} needs`}
           sub={`${CATEGORIES.length} kinds of vendors · ${place.abroad ? `around ${place.city}` : place.city}`}
         />
       </View>

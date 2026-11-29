@@ -101,7 +101,7 @@ export default function WhoScreen() {
         // them rather than starting a second plan of the same day.
         <View style={styles.join}>
           <AppText size={16} lineHeight={21} weight="semibold">
-            {`Is the family already planning this ${spec.label.toLowerCase()} on Sayapatri?`}
+            {`Is the family already planning this ${spec.noun} on Sayapatri?`}
           </AppText>
           <AppText size={13.5} lineHeight={19} color={colors.muted} style={styles.joinLead}>
             Join their plan and see the same dates, vendors and replies. Type the code they sent you.

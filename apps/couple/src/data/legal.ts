@@ -18,7 +18,7 @@ export const TERMS: LegalDoc = {
   title: 'Terms',
   ne: 'सर्तहरू',
   summary: [
-    'Sayapatri helps you find wedding vendors. Each booking is an agreement between you and the vendor.',
+    'Sayapatri helps you find vendors for a ceremony — a wedding, a pasni, a bratabandha, a puja and the rest. Each booking is an agreement between you and the vendor.',
     'Nothing is booked until you and the vendor both confirm. Prices are the vendor’s own.',
     'Mala, our AI planner, suggests vendors. It can make mistakes, so check details with each vendor.',
   ],
@@ -26,7 +26,7 @@ export const TERMS: LegalDoc = {
     {
       heading: 'What Sayapatri is',
       body: [
-        'Sayapatri is an app for finding wedding vendors in Nepal and for Nepali weddings abroad: venues, photographers, makeup artists, pandits and the rest. You can see their prices and whether they’re free on your dates, ask them about a date, chat, and book.',
+        'Sayapatri is an app for planning a ceremony in Nepal, and for Nepali families abroad: a wedding, a pasni, a bratabandha, a housewarming, a birthday, a puja or the rites for someone who has gone. You find the venues, photographers, caterers, pandits and the rest, see their prices and whether they’re free on your dates, ask them about a date, chat, and book.',
         'We are not the vendor. When you book, the agreement is between you and them: what they’ll do, what it costs, the advance, and what happens if plans change.',
       ],
     },
@@ -34,7 +34,7 @@ export const TERMS: LegalDoc = {
       heading: 'Your account',
       body: [
         'You need to be 18 or older. You sign in with your email, your Google account or your phone number, and you’re responsible for what’s done from your account.',
-        'Tell us the truth about your wedding: vendors plan their days around your requests.',
+        'Tell us the truth about your ceremony: vendors plan their days around your requests.',
       ],
     },
     {
@@ -54,7 +54,7 @@ export const TERMS: LegalDoc = {
     {
       heading: 'Verified vendors',
       body: [
-        '“Verified” means our team checked the vendor’s photos, past weddings, social pages and documents in the month shown. It’s a good sign, not a promise: meet them, and agree the details in writing.',
+        '“Verified” means our team checked the vendor’s photos, past work, social pages and documents in the month shown. It’s a good sign, not a promise: meet them, and agree the details in writing.',
       ],
     },
     {
@@ -66,8 +66,8 @@ export const TERMS: LegalDoc = {
     {
       heading: 'Reviews',
       body: [
-        'After your wedding you can review each vendor you booked, once. Be honest and fair, and write about your own experience.',
-        'Reviews show with the first names on your wedding and the month. The vendor can reply once. We hide reviews that are abusive, share someone’s private details, or aren’t about the booking.',
+        'After the day you can review each vendor you booked, once. Be honest and fair, and write about your own experience.',
+        'Reviews show with the first name on your plan and the month. The vendor can reply once. We hide reviews that are abusive, share someone’s private details, or aren’t about the booking.',
       ],
     },
     {
@@ -107,7 +107,7 @@ export const PRIVACY: LegalDoc = {
       heading: 'What we keep',
       body: [
         'Couples: how you sign in (your email address, the name and email on your Google account, or your phone number); the names you give for the bride and groom; who’s planning; where you live and where each celebration is; your lagan dates, guest count, budget range and what you still need; your shortlist, requests, messages, bookings, malas and reviews.',
-        'Vendors: how you sign in, the phone number requests go to, and your name; your business details, photos, packages, prices and calendar; your messages and quotes; and what you send for verification (links, past weddings, registration and documents).',
+        'Vendors: how you sign in, the phone number requests go to, and your name; your business details, photos, packages, prices and calendar; your messages and quotes; and what you send for verification (links, past work, registration and documents).',
         'Payments: when you pay an advance in the app, the amount, the wallet you used (Khalti or eSewa) and the wallet’s reference for it. We never see your wallet PIN or password.',
         'Everyone: what you write to us from Help, the device token we use for notifications, your language, and a record of steps taken in the app (for example “opened a vendor”, “sent a request”), tied to a random id for your phone. We use that only to see where the app is hard to use.',
       ],
@@ -117,14 +117,14 @@ export const PRIVACY: LegalDoc = {
       body: [
         'When you send a request, that vendor sees your names, who’s planning, the city, the date, your guest count, budget range and message. They never see your email or phone number unless you share it.',
         'Couples see a vendor’s listing once it’s verified. Verification documents are seen only by our review team.',
-        'Reviews are public, with the first names on the wedding and the month.',
+        'Reviews are public, with the first name on the plan and the month.',
       ],
     },
     {
       heading: 'Who helps us run it',
       body: [
         'Supabase hosts our database, sign-in and photos. Google signs you in if you choose Google. Brevo sends sign-in codes by email, and a text message provider sends them by text. Expo delivers notifications. Khalti and eSewa handle advances paid in the app.',
-        'When you ask Mala, what you type and your wedding’s city, dates, guest count, budget range and needs go to an AI model through OpenRouter, to write your mala. Not your names, email or phone number.',
+        'When you ask Mala, what you type and the ceremony’s city, dates, guest count, budget range and needs go to an AI model through OpenRouter, to write your mala. Not your names, email or phone number.',
         'They handle your details only to provide their service to us. We don’t sell your details, and we don’t show ads.',
       ],
     },
@@ -132,7 +132,7 @@ export const PRIVACY: LegalDoc = {
       heading: 'How long we keep it',
       body: [
         'As long as you have an account. The record of steps in the app is deleted after about a year.',
-        'When a couple deletes their account, their wedding, requests, messages, bookings and reviews are deleted, including from vendors’ inboxes. When a vendor deletes theirs, the listing comes down, any open requests are answered, and couples keep the conversations they had with the business.',
+        'When you delete your account, your plans, requests, messages, bookings and reviews are deleted, including from vendors’ inboxes. When a vendor deletes theirs, the listing comes down, any open requests are answered, and families keep the conversations they had with the business.',
         'We keep a short note that an account was deleted (its id and when), so we can show we did it.',
       ],
     },

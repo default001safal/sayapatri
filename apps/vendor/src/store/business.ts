@@ -21,10 +21,13 @@ export type Message = { id: string; from: 'couple' | 'me'; text: string; time: s
 export type QuoteLine = { label: string; amount: number; note?: string };
 export type Quote = { lines: QuoteLine[]; advancePct: number; holdUntil: string; total: number; packageId?: string };
 
-/** A couple's request for one date. Mirrors `public.requests` + its messages. */
+/** A family's request for one date. Mirrors `public.requests` + its messages. */
 export type CoupleRequest = {
   id: string;
+  /** The names on the plan. The second is empty when the day isn't a wedding. */
   couple: [string, string];
+  /** Which ceremony the day is: "Pasni", "Bratabandha". Empty for a wedding. */
+  eventLabel?: string;
   side: string;
   livesIn?: string;
   dateKey: DateKey;
@@ -489,4 +492,4 @@ export const readyToSubmit = (v: Verification) => {
 export const packageFor = (packages: VendorPackage[], id?: string) => (id && packages.find((p) => p.id === id)) || packages.find((p) => p.popular) || packages[0];
 
 export const initials = (couple: [string, string]) => `${couple[0][0]}${couple[1][0]}`;
-export const coupleName = (couple: [string, string]) => `${couple[0]} & ${couple[1]}`;
+export const coupleName = (couple: [string, string]) => (couple[1] ? `${couple[0]} & ${couple[1]}` : couple[0]);

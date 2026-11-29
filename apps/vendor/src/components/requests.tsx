@@ -7,17 +7,22 @@ import { kindLabel, type CelebrationKind } from '@/data/world';
 import { coupleName, sayDay, useBusiness, usesAD, type CoupleRequest, type DayState, type RequestStatus } from '@/store/business';
 import { colors } from '@/theme/tokens';
 
-/** The couple’s initials in one marigold-tint circle: "P B", one in marigold, one in sindoor. */
+/**
+ * The initials in one marigold-tint circle: "P B" for a couple, one letter for every other
+ * ceremony, where there's a single name on the plan.
+ */
 export function CoupleAvatar({ couple, size = 40 }: { couple: [string, string]; size?: number }) {
   const font = Math.round(size * 0.36);
   return (
     <View accessible={false} style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
       <AppText font="display" size={font} lineHeight={font + 4} color={colors.marigoldDeep}>
-        {couple[0][0]}
+        {couple[0]?.[0]?.toUpperCase() ?? '·'}
       </AppText>
-      <AppText font="display" size={font} lineHeight={font + 4} color={colors.sindoor}>
-        {couple[1][0]}
-      </AppText>
+      {couple[1] ? (
+        <AppText font="display" size={font} lineHeight={font + 4} color={colors.sindoor}>
+          {couple[1][0].toUpperCase()}
+        </AppText>
+      ) : null}
     </View>
   );
 }
@@ -59,13 +64,13 @@ function Pill({ label, bg, fg, icon }: { label: string; bg: string; fg: string; 
   );
 }
 
-/** One couple's request in a list: who, the date and guests, the last message. */
+/** One family's request in a list: who, the ceremony, the date and guests, the last message. */
 export function RequestRow({ r, first, showDate = true, packageName }: { r: CoupleRequest; first?: boolean; showDate?: boolean; packageName?: string }) {
   const last = r.messages[r.messages.length - 1];
   const country = useBusiness((s) => s.country);
   const c = r.celebration;
   const what = c && c.kind !== 'wedding' ? `${kindLabel(c.kind as CelebrationKind)} in ${c.city}` : null;
-  const meta = [showDate ? sayDay(r.dateKey, usesAD(country, r)) : null, what, `${r.guests} guests`, packageName ? `${packageName} package` : null, r.source ? `via ${r.source}` : r.livesIn ? `planning from ${r.livesIn}` : r.budget]
+  const meta = [showDate ? sayDay(r.dateKey, usesAD(country, r)) : null, r.eventLabel, what, `${r.guests} guests`, packageName ? `${packageName} package` : null, r.source ? `via ${r.source}` : r.livesIn ? `planning from ${r.livesIn}` : r.budget]
     .filter(Boolean)
     .join(' · ');
   return (

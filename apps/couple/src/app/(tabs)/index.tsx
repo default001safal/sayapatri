@@ -12,7 +12,7 @@ import { EventRibbon, ExploreTiles, InspirationRow, SwitchSheet } from '@/compon
 import { Mark } from '@/components/Mark';
 import { HeartIcon, LovedPoster, VendorCard } from '@/components/vendors';
 import { whenLabel } from '@/components/celebrations';
-import { freeOnTitle } from '@/data/events';
+import { freeOnTitle, datesWord } from '@/data/events';
 import { getCategory, useVendors } from '@/data/vendors';
 import { kindLabel } from '@/data/world';
 import { freeCount } from '@/lib/availability';
@@ -347,7 +347,7 @@ export default function HomeScreen() {
                 {`${kindLabel(home.kind)} in ${home.city}`}
               </AppText>
               <AppText size={13.5} lineHeight={18} color={colors.muted}>
-                {planner.laganDates.length ? `On ${datesSentence(planner.laganDates)}. See who’s free at home.` : 'Add your lagan dates to see who’s free at home.'}
+                {planner.laganDates.length ? `On ${datesSentence(planner.laganDates)}. See who’s free at home.` : `Add your ${datesWord(planner.kind)} to see who’s free at home.`}
               </AppText>
             </View>
             <Icon name="arrow-right-01" size={18} strokeWidth={1.8} />

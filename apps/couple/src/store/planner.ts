@@ -10,7 +10,7 @@ import { packageFrom, type MalaRequest, type MalaTurn } from '@/lib/mala';
 import { DEMO } from '@/lib/mode';
 import * as api from '@/data/api';
 import { track } from '@/lib/track';
-import type { EventKind } from '@/data/events';
+import { getEvent, type EventKind } from '@/data/events';
 import { refusal } from '@/store/access';
 
 export const ROLES = ['Bride', 'Groom', 'Parent', 'Sibling', 'Other relative', 'Friend or planner'] as const;
@@ -111,9 +111,14 @@ export { celebrationsFor, newCelebrationId, type Celebration, type Plan } from '
 export type Lang = 'en' | 'ne';
 export type NotifyKey = 'replies' | 'mala' | 'saait';
 
-/** The message a request opens with. */
-export const requestMessage = (dateLabelText: string, guests: number) =>
-  `नमस्ते! We’re planning our wedding on ${dateLabelText} for about ${guests} guests. Are you free that day?`;
+/**
+ * The message a request opens with. It names the ceremony, because this is what the vendor reads:
+ * a caterer quoting for a shraddha should never be told it's a wedding.
+ */
+export const requestMessage = (dateLabelText: string, guests: number, kind: EventKind = 'wedding') => {
+  const what = kind === 'wedding' ? 'our wedding' : `a ${getEvent(kind).label.toLowerCase()}`;
+  return `नमस्ते! We’re planning ${what} on ${dateLabelText} for about ${guests} guests. Are you free that day?`;
+};
 
 type PlannerState = {
   /** True once the couple has finished onboarding (and, outside demo mode, their wedding is saved). */
@@ -480,7 +485,7 @@ export const usePlanner = create<PlannerState>()(
       const time = clock();
       const threads = { ...s.threads };
       for (const vendorId of vendorIds) {
-        const text = message ?? requestMessage(dateLabel(dateKey), guests ?? s.guests);
+        const text = message ?? requestMessage(dateLabel(dateKey), guests ?? s.guests, s.kind);
         const prev = threads[vendorId];
         threads[vendorId] = {
           vendorId,
@@ -499,7 +504,7 @@ export const usePlanner = create<PlannerState>()(
     });
     const weddingId = get().weddingId;
     if (weddingId) {
-      const text = message ?? requestMessage(dateLabel(dateKey), guests ?? get().guests);
+      const text = message ?? requestMessage(dateLabel(dateKey), guests ?? get().guests, get().kind);
       remote(async () => {
         const ids = await api.sendRequests({ weddingId, dateKey, vendorIds, guests: guests ?? get().guests, source: from, message: text, packageId });
         set((s) => ({ requestIds: { ...s.requestIds, ...ids } }));

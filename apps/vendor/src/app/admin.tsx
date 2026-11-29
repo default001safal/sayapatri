@@ -176,7 +176,7 @@ function ReviewQueue({ tabs }: { tabs: ReactNode }) {
                   <AppText size={13} color={colors.muted}>None given</AppText>
                 )}
 
-                <AppText size={13.5} weight="semibold" style={styles.gap}>{`Past weddings (${past.length})`}</AppText>
+                <AppText size={13.5} weight="semibold" style={styles.gap}>{`Past work (${past.length})`}</AppText>
                 {past.map((p, i) => (
                   <AppText key={i} size={13} color={colors.muted}>{`${p.couple} · ${p.date} · ${p.photos} photos`}</AppText>
                 ))}
@@ -216,7 +216,7 @@ function ReviewQueue({ tabs }: { tabs: ReactNode }) {
 
 /** What we send a vendor: what Sayapatri is, and how to claim their listing. */
 const inviteMessage = (name: string, code: string) =>
-  `Namaste! We’ve added ${name} to Sayapatri, the app where couples find wedding vendors and ask for their lagan dates. ` +
+  `Namaste! We’ve added ${name} to Sayapatri, the app where families find vendors for a wedding, a pasni, a bratabandha or a puja and ask for their dates. ` +
   `To make the listing yours: install “Sayapatri for vendors”, tap “I have an invite code”, and enter ${code}. ` +
   `Then add your photos and prices, and we’ll verify you.`;
 

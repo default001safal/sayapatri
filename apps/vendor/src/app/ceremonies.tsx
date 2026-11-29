@@ -11,7 +11,7 @@ import { useBusiness } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
 /**
- * Which ceremonies this business works. Couples planning anything else never see the listing, so
+ * Which ceremonies this business works. Families planning anything else never see the listing, so
  * a mandap maker isn't offered for a shraddha and a pandit turns up for all of them.
  */
 export default function CeremoniesScreen() {
@@ -33,7 +33,7 @@ export default function CeremoniesScreen() {
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <AppText size={14.5} lineHeight={20} color={colors.muted}>
-          {`Couples see you when they're planning one of these. Most ${getCategory(category).label.toLowerCase()} work more than one.`}
+          {`Families see you when they're planning one of these. Most ${getCategory(category).label.toLowerCase()} work more than one.`}
         </AppText>
         <View style={styles.chips}>
           {EVENT_KINDS.map((e) => (
@@ -45,7 +45,7 @@ export default function CeremoniesScreen() {
           <AppText size={13} lineHeight={18} color={colors.muted} style={styles.flex}>
             {chosen.length === EVENT_KINDS.length
               ? 'You turn up for every ceremony.'
-              : `You won't be shown to couples planning the ${EVENT_KINDS.filter((e) => !chosen.includes(e.kind)).map((e) => e.label.toLowerCase()).join(', ')}.`}
+              : `You won't be shown to families planning the ${EVENT_KINDS.filter((e) => !chosen.includes(e.kind)).map((e) => e.label.toLowerCase()).join(', ')}.`}
           </AppText>
         </View>
       </ScrollView>

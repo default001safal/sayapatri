@@ -44,7 +44,9 @@ export function AppText({
 /** A Devanagari word set inside an English heading, in red Eczar, like लगन on Home. */
 export function NeWord({ children, color = colors.sindoor }: { children: string; color?: string }) {
   return (
-    <Text style={{ fontFamily: fonts.ne.semibold, color }}>
+    // Eczar's ascenders (the curl on इ) sit above a Latin line box, so Android gets its font
+    // padding back rather than cropping them.
+    <Text style={{ fontFamily: fonts.ne.semibold, color, includeFontPadding: true }}>
       {children}
     </Text>
   );

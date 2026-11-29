@@ -11,8 +11,8 @@ import { readyToSubmit, useBusiness, type Verification } from '@/store/business'
 import { colors, layout, radius } from '@/theme/tokens';
 
 const STATUS: Record<Verification['status'], { icon: IconName; title: string; body: string; bg: string; fg: string }> = {
-  draft: { icon: 'checkmark-badge-01', title: 'Not sent yet', body: 'Add your photos, a social page and three past weddings, then send them to us. Couples can’t find you until you’re verified.', bg: colors.tint, fg: colors.marigoldDeep },
-  submitted: { icon: 'clock-01', title: 'In review', body: 'We’re checking your photos, pages and past weddings. Most reviews take two working days. We’ll text you.', bg: colors.tint, fg: colors.marigoldDeep },
+  draft: { icon: 'checkmark-badge-01', title: 'Not sent yet', body: 'Add your photos, a social page and three past jobs, then send them to us. Families can’t find you until you’re verified.', bg: colors.tint, fg: colors.marigoldDeep },
+  submitted: { icon: 'clock-01', title: 'In review', body: 'We’re checking your photos, pages and past work. Most reviews take two working days. We’ll text you.', bg: colors.tint, fg: colors.marigoldDeep },
   needs_more: { icon: 'information-circle', title: 'We need a little more', body: 'Our team left a note below. Add what’s missing and send it again.', bg: colors.tint, fg: colors.sindoor },
   approved: { icon: 'checkmark-badge-01', title: 'Verified', body: 'Couples see your badge and the month you were verified. Keep your photos and prices up to date.', bg: colors.greenBg, fg: colors.green },
 };
@@ -54,7 +54,7 @@ export default function VerificationScreen() {
         <View style={[styles.footer, { paddingBottom: insets.bottom + 20 }]}>
           {!ready ? (
             <AppText size={13} color={colors.muted} align="center">
-              Photos, a social page and three past weddings are needed to send.
+              Photos, a social page and three past jobs are needed to send.
             </AppText>
           ) : null}
           <PrimaryButton label="Send for review" disabled={!ready} onPress={submit} />

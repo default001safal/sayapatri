@@ -5,6 +5,8 @@ import { AppText } from '@/components/AppText';
 import { EventIcon } from '@/components/EventIcon';
 import { OnboardingScreen, stepOf } from '@/components/onboarding';
 import { EVENTS, getEvent, type EventKind } from '@/data/events';
+import { startAnother } from '@/data/sync';
+import { useEvents } from '@/store/events';
 import { usePlanner } from '@/store/planner';
 import { colors, festive, radius, shadow } from '@/theme/tokens';
 
@@ -19,8 +21,11 @@ export default function WhatScreen() {
 
   const choose = (k: EventKind) => {
     const spec = getEvent(k);
-    // Changing your mind here resets what you'd need, since a shraddha needs none of a wedding's list.
-    startEvent(k, spec.needs, spec.guests);
+    // Coming here from a finished plan means a second ceremony: keep the first one and its place
+    // in the switcher. Changing your mind after that just resets the new plan, since a shraddha
+    // needs none of a wedding's list.
+    if (usePlanner.getState().onboarded || useEvents.getState().pendingFrom) startAnother(k);
+    else startEvent(k, spec.needs, spec.guests);
     usePlanner.setState({ pickedKind: k });
   };
 

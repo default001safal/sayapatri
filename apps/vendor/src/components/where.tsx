@@ -58,8 +58,8 @@ function reachOptions(country: string): { id: Reach; title: string; sub: string 
   const name = countryByCode(country).name;
   return [
     { id: 'local', title: 'Just my area', sub: home ? 'The city you picked (the valley counts as one)' : 'The metro you picked' },
-    { id: 'country', title: `Anywhere in ${home ? 'Nepal' : name}`, sub: home ? 'Pokhara, Chitwan, Dharan: wherever the wedding is' : `Any Nepali wedding in ${name}` },
-    { id: 'abroad', title: home ? 'I travel abroad too' : 'I travel, Nepal too', sub: home ? 'Couples abroad can book you for their ceremony there' : 'For couples whose big wedding is back home' },
+    { id: 'country', title: `Anywhere in ${home ? 'Nepal' : name}`, sub: home ? 'Pokhara, Chitwan, Dharan: wherever the ceremony is' : `Any Nepali ceremony in ${name}` },
+    { id: 'abroad', title: home ? 'I travel abroad too' : 'I travel, Nepal too', sub: home ? 'Families abroad can book you for their ceremony there' : 'For families whose big day is back home' },
   ];
 }
 

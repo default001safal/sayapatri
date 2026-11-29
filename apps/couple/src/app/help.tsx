@@ -14,7 +14,7 @@ import { usePlanner } from '@/store/planner';
 import { colors, fonts, layout, radius, shadow } from '@/theme/tokens';
 
 const FAQ = [
-  ['How is a vendor verified?', 'Before a vendor appears, they send us photos of their space or work, links to their Instagram, Facebook, TikTok or website, three past weddings with dates, and their business registration if they have one. Our team checks it all, compares prices with what they charge, and calls if anything is unclear. The month we verified them shows on their profile.'],
+  ['How is a vendor verified?', 'Before a vendor appears, they send us photos of their space or work, links to their Instagram, Facebook, TikTok or website, three past jobs with dates, and their business registration if they have one. Our team checks it all, compares prices with what they charge, and calls if anything is unclear. The month we verified them shows on their profile.'],
   ['What does holding a date mean?', 'A vendor can keep a free date for you while you decide, usually for two weeks. Nothing is booked and nothing is paid until you confirm.'],
   ['How do advances and refunds work?', 'Most vendors ask for an advance of about a tenth to confirm the date, and the rest on the day. Each vendor’s refund terms are on your receipt.'],
   ['Can family help plan with me?', 'Yes. Family can sign in with their own phone number and see the same plan, shortlist and messages. Inviting them from Profile is coming soon.'],

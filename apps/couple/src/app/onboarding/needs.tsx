@@ -5,6 +5,7 @@ import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
 import { OnboardingScreen, stepOf } from '@/components/onboarding';
 import { CATEGORY_EVENTS, getEvent } from '@/data/events';
+import { useSession } from '@/data/sync';
 import { Chip } from '@/components/buttons';
 import { CATEGORIES, ESSENTIALS } from '@/data/vendors';
 import { usePlanner } from '@/store/planner';
@@ -16,6 +17,8 @@ export default function NeedsScreen() {
   // A shraddha is never offered a DJ.
   const fits = (id: (typeof CATEGORIES)[number]['id']) => CATEGORY_EVENTS[id]?.includes(kind) ?? true;
   const needs = usePlanner((s) => s.needs);
+  // Someone starting a second ceremony is already signed in: skip straight to the finish.
+  const signedIn = useSession((s) => s.status === 'signedIn');
   const toggleNeed = usePlanner((s) => s.toggleNeed);
   return (
     <OnboardingScreen
@@ -32,7 +35,7 @@ export default function NeedsScreen() {
         </>
       }
       cta={needs.length ? `Continue with ${needs.length}` : 'Continue'}
-      onNext={() => router.push('/onboarding/phone')}>
+      onNext={() => router.push(signedIn ? '/onboarding/ready' : '/onboarding/phone')}>
       <View accessibilityLabel="Categories you need" style={styles.grid}>
         {CATEGORIES.filter((c) => ESSENTIALS.includes(c.id) && fits(c.id)).map((c) => {
           const on = needs.includes(c.id);

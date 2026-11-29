@@ -19,7 +19,7 @@ const MAX_PACKAGES = 4;
 const UNITS: { value: PriceUnit; label: string }[] = [
   { value: 'plate', label: 'Per plate' },
   { value: 'piece', label: 'Per piece' },
-  { value: 'event', label: 'Per wedding' },
+  { value: 'event', label: 'Per event' },
 ];
 /** Per plate for food, per piece for cards and gifts, else per wedding: the units that fit what you do. */
 const unitsFor = (category: CategoryId, current?: PriceUnit) => {

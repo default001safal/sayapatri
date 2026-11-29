@@ -120,7 +120,7 @@ function AboutSheet({ onClose }: { onClose: () => void }) {
       title="About"
       sub="A few lines couples read on your listing"
       footer={<PrimaryButton label="Save" onPress={() => { update({ about: text.trim() }); showToast({ text: 'Saved. Couples see it from now.', icon: 'tick-02' }); onClose(); }} style={styles.flex} />}>
-      <TextField label="About your business" value={text} onChangeText={setText} multiline placeholder="What makes your weddings special, what’s included, parking, food…" />
+      <TextField label="About your business" value={text} onChangeText={setText} multiline placeholder="What makes your work special, what’s included, parking, food…" />
       <AppText size={12.5} color={colors.muted} style={styles.count}>{`${text.length} / 600`}</AppText>
     </Sheet>
   );
@@ -130,7 +130,7 @@ function CapacitySheet({ onClose }: { onClose: () => void }) {
   const { capacity, update } = useBusiness();
   const [n, setN] = useState(capacity);
   return (
-    <Sheet visible onClose={onClose} ne="पाहुना" title="Guests" sub="The most you can host at one wedding" footer={<PrimaryButton label="Save" onPress={() => { update({ capacity: n }); onClose(); }} style={styles.flex} />}>
+    <Sheet visible onClose={onClose} ne="पाहुना" title="Guests" sub="The most you can host at one event" footer={<PrimaryButton label="Save" onPress={() => { update({ capacity: n }); onClose(); }} style={styles.flex} />}>
       <View style={styles.capacity}>
         {/* The stepper shows the number; a second big copy of it beside the stepper only repeated it. */}
         <AppText size={16} weight="semibold">
@@ -139,7 +139,7 @@ function CapacitySheet({ onClose }: { onClose: () => void }) {
         <Stepper value={n} onChange={setN} step={50} min={50} max={3000} label="Guests" big />
       </View>
       <AppText size={13} lineHeight={18} color={colors.muted}>
-        Couples planning bigger weddings won’t see you in their results.
+        Families planning bigger events won’t see you in their results.
       </AppText>
     </Sheet>
   );

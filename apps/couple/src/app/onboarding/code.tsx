@@ -41,6 +41,8 @@ export default function CodeScreen() {
     await loadEverything();
     setBusy(false);
     if (!usePlanner.getState().onboarded) router.push(useFamily.getState().joining ? '/onboarding/join' : '/onboarding/ready');
+    // Signing back in on a plan that's already saved: loadEverything has it, so open the app.
+    else router.replace('/');
   };
 
   return (

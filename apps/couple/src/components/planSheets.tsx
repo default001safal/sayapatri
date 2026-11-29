@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { datesTitle } from '@/data/events';
+import { datesTitle, datesWord, getEvent } from '@/data/events';
 import { Chip, PrimaryButton } from '@/components/buttons';
 import { Stepper } from '@/components/controls';
 import { Tika } from '@/components/decor';
@@ -15,17 +15,18 @@ import { datesSummary } from '@/lib/bs-calendar';
 import { budgetsFor, usePlanner, type BudgetId } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
 
-/** Where the wedding is: eight cities with today's weather. */
+/** Where the day is: eight cities with today's weather. */
 export function CitySheet({ onClose }: { onClose: () => void }) {
   const city = usePlanner((s) => s.city);
+  const kind = usePlanner((s) => s.kind);
   const update = usePlanner((s) => s.update);
   const [pick, setPick] = useState(city);
   return (
     <Sheet
       visible
       onClose={onClose}
-      ne="बिहे कहाँ?"
-      title="Wedding city"
+      ne="कहाँ?"
+      title={`${getEvent(kind).label} city`}
       sub="Today’s weather beside each"
       footer={
         <PrimaryButton
@@ -66,7 +67,7 @@ export function CitySheet({ onClose }: { onClose: () => void }) {
       <View style={styles.note}>
         <Icon name="information-circle" size={15} color={colors.muted} strokeWidth={1.7} />
         <AppText size={13} lineHeight={18} color={colors.muted} style={styles.flex}>
-          Changing the city changes which vendors and what weather we show. Your lagan dates stay the same.
+          {`Changing the city changes which vendors and what weather we show. Your ${datesWord(kind)} stay the same.`}
         </AppText>
       </View>
     </Sheet>
@@ -137,7 +138,7 @@ function Label({ icon, children, note }: { icon: IconName; children: string; not
 }
 
 /**
- * The wedding details from onboarding, all in one place: city, dates, guests, budget and what's
+ * The plan's details from onboarding, all in one place: city, dates, guests, budget and what's
  * still to book. Mala and every vendor list read these.
  */
 export function DetailsSheet({ onClose, onCity }: { onClose: () => void; onCity: () => void }) {
@@ -151,8 +152,8 @@ export function DetailsSheet({ onClose, onCity }: { onClose: () => void; onCity:
     <Sheet
       visible
       onClose={onClose}
-      ne="हाम्रो बिहे"
-      title="Your wedding"
+      ne={p.kind === 'wedding' ? 'हाम्रो बिहे' : getEvent(p.kind).ne}
+      title={`Your ${getEvent(p.kind).label.toLowerCase()}`}
       sub="Mala and every vendor list use these"
       footer={
         <PrimaryButton

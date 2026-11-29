@@ -7,6 +7,7 @@ import { AppText } from '@/components/AppText';
 import { IconButton, PrimaryButton } from '@/components/buttons';
 import { Mark } from '@/components/Mark';
 import type { EventKind } from '@/data/events';
+import { cancelNewEvent } from '@/data/sync';
 import { usePlanner } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
 
@@ -62,11 +63,22 @@ export function OnboardingScreen({ step, eyebrow, title, lead, children, cta, on
   const insets = useSafeAreaInsets();
   const kind = usePlanner((s) => s.kind);
   const total = flowFor(kind).length;
+  /**
+   * Back, from the first step of a second ceremony, means "forget it" — there's nothing behind
+   * this screen, because the app's own screens are unmounted while a plan is being made.
+   */
+  const goBack = () => {
+    if (step > 1 && router.canGoBack()) return router.back();
+    // Putting the old plan back remounts the app's screens, so the move home waits a frame.
+    if (cancelNewEvent()) return void setTimeout(() => router.replace('/'), 120);
+    if (router.canGoBack()) return router.back();
+    router.replace('/onboarding');
+  };
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
-          <IconButton icon="arrow-left-01" label="Back" size={40} iconSize={20} bordered onPress={() => router.back()} style={styles.back} />
+          <IconButton icon="arrow-left-01" label="Back" size={40} iconSize={20} bordered onPress={goBack} style={styles.back} />
           <FlowerProgress step={step} total={total} />
           <View style={styles.spacer} />
         </View>

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { Mark } from '@/components/Mark';
 import { Sheet } from '@/components/sheet';
 import { SayapatriBadge } from '@/components/ui';
 import { PRIVACY, TERMS } from '@/data/legal';
+import { useEvents } from '@/store/events';
 import { usePlanner } from '@/store/planner';
 import { colors } from '@/theme/tokens';
 
@@ -48,6 +49,13 @@ const LEGAL = { terms: TERMS, privacy: PRIVACY };
 
 /** Opens like a wedding card: a tone-on-tone dhaka at the top, नमस्ते, the flower and three promises. */
 export default function WelcomeScreen() {
+  // Someone who tapped "Start another", or "Plan a pasni", is mid-way through setting up a second
+  // ceremony — Welcome is not where they asked to be.
+  const pending = useEvents((s) => s.pendingFrom);
+  const picked = usePlanner((s) => s.pickedKind);
+  useEffect(() => {
+    if (pending) router.replace(picked ? '/onboarding/couple' : '/onboarding/what');
+  }, [pending, picked]);
   const insets = useSafeAreaInsets();
   const width = useColumnWidth();
   const lang = usePlanner((s) => s.lang);
@@ -88,11 +96,11 @@ export default function WelcomeScreen() {
         </AppText>
         <View style={styles.divider} />
         {ne ? (
-          <AppText font="ne" weight="semibold" size={30} lineHeight={46} align="center" accessibilityRole="header" style={styles.title}>
+          <AppText font="ne" weight="semibold" size={30} lineHeight={54} align="center" accessibilityRole="header" style={styles.title}>
             <NeWord>साइत</NeWord> देखि <NeWord>सम्झना</NeWord> सम्म
           </AppText>
         ) : (
-          <AppText font="display" size={30} lineHeight={44} align="center" accessibilityRole="header" style={styles.title}>
+          <AppText font="display" size={30} lineHeight={54} align="center" accessibilityRole="header" style={styles.title}>
             From <NeWord>साइत</NeWord> to <NeWord>सम्झना</NeWord>
           </AppText>
         )}

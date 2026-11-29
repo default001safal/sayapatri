@@ -34,6 +34,9 @@ export type EventSpec = {
   needs: CategoryId[];
   /** A sensible number to start the guest stepper at. */
   guests: number;
+  /** The line Mala greets you with, and the chip that describes the day to her. */
+  malaLine: string;
+  malaAsk: string;
   /** The shape of the day, in order. Families differ; the screen says so. */
   steps: string[];
 };
@@ -51,6 +54,7 @@ export const EVENTS: EventSpec[] = [
     roles: ['Mother', 'Father', 'Mama', 'Kaka', 'Relative', 'Friend or planner'],
     needs: ['pandit', 'catering', 'venue', 'photo', 'decor', 'sweets'],
     guests: 80,
+    malaLine: 'A first rice worth remembering', malaAsk: 'A pasni at home',
     steps: [
       'The pandit gives the saait',
       'A puja, at home or a small hall',
@@ -67,6 +71,7 @@ export const EVENTS: EventSpec[] = [
     roles: ['Mother', 'Father', 'Mama', 'Kaka', 'Relative', 'Friend or planner'],
     needs: ['pandit', 'catering', 'venue', 'photo', 'decor', 'sweets', 'band'],
     guests: 120,
+    malaLine: 'His first big day, done properly', malaAsk: 'A bratabandha at a hall',
     steps: [
       'The pandit gives the saait',
       'Chhewar: the head is shaved',
@@ -83,6 +88,7 @@ export const EVENTS: EventSpec[] = [
     roles: ['Bride', 'Groom', 'Parent', 'Sibling', 'Other relative', 'Friend or planner'],
     needs: ['venue', 'photo', 'makeup', 'mehendi', 'catering', 'decor', 'pandit', 'band'],
     guests: 300,
+    malaLine: 'A perfect beginning to your forever', malaAsk: 'A garden wedding',
     steps: [
       'The pandit gives the lagan dates',
       'Mehendi and haldi, the days before',
@@ -100,6 +106,7 @@ export const EVENTS: EventSpec[] = [
     roles: ['Mine', 'Parent', 'Son or daughter', 'Relative', 'Friend or planner'],
     needs: ['pandit', 'catering', 'decor', 'photo', 'flowers', 'sweets'],
     guests: 100,
+    malaLine: 'A new home, warmed the right way', malaAsk: 'A griha pravesh puja',
     steps: [
       'The pandit gives the saait',
       'The kalash is carried in, right foot first',
@@ -115,6 +122,7 @@ export const EVENTS: EventSpec[] = [
     roles: ['Parent', 'Sibling', 'Partner', 'Friend', 'It’s mine'],
     needs: ['venue', 'catering', 'decor', 'photo', 'sweets', 'dj'],
     guests: 50,
+    malaLine: 'A birthday they’ll talk about', malaAsk: 'A birthday at a café',
     steps: [
       'Pick the day and the place',
       'Decor, and the cake',
@@ -131,6 +139,7 @@ export const EVENTS: EventSpec[] = [
     roles: ['Mine', 'Parent', 'Son or daughter', 'Relative', 'Friend or planner'],
     needs: ['pandit', 'catering', 'flowers', 'decor', 'sweets'],
     guests: 40,
+    malaLine: 'A puja done properly, start to finish', malaAsk: 'A puja at home',
     steps: [
       'The pandit gives the saait and the samagri list',
       'The samagri is gathered',
@@ -147,6 +156,7 @@ export const EVENTS: EventSpec[] = [
     roles: ['Son or daughter', 'Grandchild', 'Relative', 'Friend'],
     needs: ['pandit', 'catering', 'flowers'],
     guests: 30,
+    malaLine: 'Done with care, the way it should be', malaAsk: 'A shraddha with a pandit',
     steps: [
       'The tithi, from the patro or the pandit',
       'The pandit, and the samagri',
@@ -162,6 +172,7 @@ export const EVENTS: EventSpec[] = [
     roles: ['Mine', 'Parent', 'Son or daughter', 'Relative', 'Friend or planner'],
     needs: ['pandit', 'catering', 'venue', 'photo', 'decor'],
     guests: 80,
+    malaLine: 'A day worth getting right', malaAsk: 'The whole day, done simply',
     steps: [
       'Fix the day',
       'Book the place',
@@ -184,6 +195,8 @@ export const ASTROLOGY = {
 /** "Falgun 16" sits under "Your lagan dates" for a wedding, "Your saait" for the rest. */
 export const datesTitle = (kind: EventKind) => (kind === 'wedding' ? 'Your lagan dates' : 'Your saait');
 export const datesQuestion = (kind: EventKind) => (kind === 'wedding' ? 'When is the lagan?' : 'When is the saait?');
+/** The words for the days themselves, mid-sentence: "your lagan dates" / "your saait". */
+export const datesWord = (kind: EventKind) => (kind === 'wedding' ? 'lagan dates' : 'saait');
 /** "Free on your lagan dates" / "Free on your saait". */
 export const freeOnTitle = (kind: EventKind) => (kind === 'wedding' ? 'Free on your lagan dates' : 'Free on your saait');
 

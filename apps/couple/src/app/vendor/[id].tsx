@@ -65,7 +65,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
   const estimate = priceFor(vendor, guests, pkgId);
   const about =
     vendor.about ??
-    `${vendor.name} is a ${cat.short.toLowerCase()} team in ${vendor.area}. Our team checked their photos, past weddings, social pages and prices in ${vendor.verifiedIn}.`;
+    `${vendor.name} is a ${cat.short.toLowerCase()} team in ${vendor.area}. Our team checked their photos, past work, social pages and prices in ${vendor.verifiedIn}.`;
 
   const share = async () => {
     try {
@@ -115,7 +115,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
               <View style={[styles.badge, styles.badgeLokta]}>
                 <Icon name="favourite" size={13} color={colors.sindoor} fill={colors.sindoor} strokeWidth={1.8} />
                 <AppText size={12.5} lineHeight={16} weight="semibold">
-                  {`${weddingsFor(vendor)} Sayapatri weddings`}
+                  {`${weddingsFor(vendor)} booked on Sayapatri`}
                 </AppText>
               </View>
             ) : null}
@@ -234,7 +234,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
           {reviews.length ? (
             <>
               <AppText font="display" size={19} lineHeight={24} accessibilityRole="header" style={styles.section}>
-                {`What couples said${vendor.reviewCount && vendor.reviewCount > reviews.length ? ` · ${vendor.reviewCount}` : ''}`}
+                {`What families said${vendor.reviewCount && vendor.reviewCount > reviews.length ? ` · ${vendor.reviewCount}` : ''}`}
               </AppText>
               <View style={styles.reviews}>
                 {reviews.map((r) => (

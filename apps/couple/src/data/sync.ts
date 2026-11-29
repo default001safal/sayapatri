@@ -5,6 +5,7 @@
  * Demo mode has no session and nothing to sync.
  */
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
+import { router } from 'expo-router';
 import { create } from 'zustand';
 
 import * as api from '@/data/api';
@@ -375,17 +376,59 @@ export async function openEvent(id: string) {
  * saving at the end writes a new row rather than touching the plan they already had.
  */
 export function startAnother(kind: EventKind) {
-  const current = useEvents.getState().activeId;
-  if (DEMO && current) snapshotPlanner(current);
+  const { activeId: current, pendingFrom } = useEvents.getState();
+  // Only snapshot a plan the planner still holds. Partway through choosing a second ceremony it
+  // doesn't: beginAnother already put that plan away, and re-snapshotting would save it as
+  // unfinished and strand them in onboarding when they back out.
+  if (DEMO && current && !pendingFrom) snapshotPlanner(current);
+  // Remember where to come back to, unless we're already partway through choosing.
+  const back = pendingFrom ?? current;
   const spec = getEvent(kind);
   usePlanner.getState().startEvent(kind, spec.needs, spec.guests);
   if (DEMO) {
     const id = newEventId();
-    useEvents.setState((s) => ({ events: [...s.events, summaryOfPlanner(id)], activeId: id }));
+    useEvents.setState((s) => ({ events: [...s.events, summaryOfPlanner(id)], activeId: id, pendingFrom: back }));
   } else {
-    useEvents.getState().hydrate({ activeId: undefined });
+    useEvents.getState().hydrate({ activeId: undefined, pendingFrom: back });
   }
   useFamily.getState().reset();
+}
+
+/**
+ * "Start another", before a ceremony is chosen. The app's own screens are only mounted once a
+ * plan is finished, so the planner has to step out of the app before the picker can open at all.
+ */
+export function beginAnother() {
+  const current = useEvents.getState().activeId;
+  if (DEMO && current) snapshotPlanner(current);
+  useEvents.getState().hydrate({ pendingFrom: current });
+  usePlanner.setState({ onboarded: false, pickedKind: undefined });
+  // Leaving the app remounts the onboarding stack at Welcome, so the move to the picker waits a
+  // frame. Welcome sends a pending plan on anyway, in case this lands first.
+  setTimeout(() => router.replace('/onboarding/what'), 0);
+}
+
+/**
+ * Backing out of a second ceremony before it's saved. Without this, starting one and changing
+ * your mind leaves you in onboarding with no way back to the plan you already had, because the
+ * app's screens are only mounted once a plan is finished.
+ */
+export function cancelNewEvent(): boolean {
+  // Only ever drops a plan that hasn't been finished.
+  if (usePlanner.getState().onboarded) return false;
+  const { activeId, pendingFrom, events } = useEvents.getState();
+  if (!pendingFrom || !events.some((e) => e.id === pendingFrom)) return false;
+  // A row was made for the ceremony they were setting up; it goes with it.
+  const drop = activeId && activeId !== pendingFrom ? activeId : undefined;
+  useEvents.setState((s) => ({
+    events: drop ? s.events.filter((e) => e.id !== drop) : s.events,
+    snapshots: drop ? Object.fromEntries(Object.entries(s.snapshots).filter(([id]) => id !== drop)) : s.snapshots,
+    activeId: pendingFrom,
+    pendingFrom: undefined,
+  }));
+  if (DEMO) return restorePlanner(pendingFrom) && (useFamily.getState().reset(), true);
+  void loadEverything();
+  return true;
 }
 
 /** After asking to join someone's plan: listen for their answer (see checkJoining). */

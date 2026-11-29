@@ -3,15 +3,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { CelebrationList } from '@/components/celebrations';
+import { usePlanner } from '@/store/planner';
 import { BackHeader } from '@/components/ui';
 import { colors, layout } from '@/theme/tokens';
 
 /** Every celebration, editable: kind, place, date, guests. Reached from Home and Profile. */
 export default function CelebrationsScreen() {
+  const kind = usePlanner((s) => s.kind);
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.head}>
-        <BackHeader ne="बिहेका कार्यक्रम" title="Your celebrations" sub="Each one has its own place, date and money." />
+        <BackHeader ne={kind === 'wedding' ? 'बिहेका कार्यक्रम' : 'कार्यक्रमहरू'} title="Your celebrations" sub="Each one has its own place, date and money." />
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <CelebrationList />

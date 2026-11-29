@@ -31,11 +31,12 @@ export function RequestSheet({ vendor, onClose, initialDate, initialPackage }: {
   const [date, setDate] = useState<DateKey | undefined>(first);
   const [guests, setGuests] = useState(place.celebration?.guests ?? p.guests);
   const kind = place.celebration?.kind;
+  const eventKind = usePlanner((s) => s.kind);
   const [pkgId, setPkgId] = useState<string | undefined>(getPackage(vendor, initialPackage, kind)?.id);
   const pkg = getPackage(vendor, pkgId, kind);
   const [message, setMessage] = useState<string | null>(null);
   const where = place.abroad || place.celebration?.kind !== 'wedding' ? ` It’s our ${place.title.toLowerCase()}.` : '';
-  const text = message ?? (date ? `${requestMessage(say(date), guests)}${where}${pkg ? ` We’re interested in your ${pkg.name} package.` : ''}` : '');
+  const text = message ?? (date ? `${requestMessage(say(date), guests, eventKind)}${where}${pkg ? ` We’re interested in your ${pkg.name} package.` : ''}` : '');
 
   const send = () => {
     if (!date) return;

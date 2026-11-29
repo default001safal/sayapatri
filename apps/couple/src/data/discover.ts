@@ -8,6 +8,7 @@
  */
 import type { DemoPhoto } from '@/data/demo-photos';
 import { CATEGORIES, ESSENTIALS, getCategory, useVendors, vendorCurrency, type CategoryId, type Package, type Vendor } from '@/data/vendors';
+import { type EventKind } from '@/data/events';
 import { freeCount } from '@/lib/availability';
 import { fromKey, monthName, type DateKey } from '@/lib/bs-calendar';
 import { formatMoney } from '@/lib/format';
@@ -47,7 +48,7 @@ export type Offer = {
 };
 
 /** A wedding our vendors did, told through who did what. Shown only with the couple's yes. */
-export type Story = { id: string; couple: string; where: string; when: string; art: DemoPhoto; vendorIds: string[]; note: string };
+export type Story = { id: string; couple: string; where: string; when: string; art: DemoPhoto; vendorIds: string[]; note: string; kind: EventKind };
 
 // SAMPLE ONLY: editorial picks. `title` and `sub` of the offers poster are written from the live offers.
 const COLLECTIONS: Collection[] = [
@@ -71,10 +72,10 @@ const OFFERS: Offer[] = [
 
 // SAMPLE ONLY: weddings the sample vendors did.
 const STORIES: Story[] = [
-  { id: 's1', couple: 'Nisha & Prabin', where: 'Lalitpur', when: 'Falgun 2082', art: 'garlands', note: 'A garden lagan for 350, with the baja leading the janti in.', vendorIds: ['garden-lawn', 'candid-cinematic', 'bridal-makeup', 'mandap-floral', 'panche-baja', 'vedic-pandit'] },
-  { id: 's2', couple: 'Sneha & Bibek', where: 'Bhaktapur', when: 'Mangsir 2082', art: 'couple-hands', note: 'A Newari wedding in a courtyard, with a bhoj for 500.', vendorIds: ['heritage-courtyard', 'himal-films', 'newari-feast', 'phool-decor', 'glow-bridal'] },
-  { id: 's3', couple: 'Prerana & Aayush', where: 'Pokhara', when: 'Baisakh 2082', art: 'lake', note: 'Vows by the lake, then dinner on the lawn.', vendorIds: ['lakeside-resort', 'himal-films', 'glow-bridal', 'vedic-pandit'] },
-  { id: 's4', couple: 'Kriti & Sanjog', where: 'Kathmandu', when: 'Jestha 2082', art: 'couple-red', note: 'A party palace reception after a morning puja at home.', vendorIds: ['riverside-palace', 'patan-light', 'bridal-makeup', 'phool-decor', 'panche-baja'] },
+  { kind: 'wedding', id: 's1', couple: 'Nisha & Prabin', where: 'Lalitpur', when: 'Falgun 2082', art: 'garlands', note: 'A garden lagan for 350, with the baja leading the janti in.', vendorIds: ['garden-lawn', 'candid-cinematic', 'bridal-makeup', 'mandap-floral', 'panche-baja', 'vedic-pandit'] },
+  { kind: 'wedding', id: 's2', couple: 'Sneha & Bibek', where: 'Bhaktapur', when: 'Mangsir 2082', art: 'couple-hands', note: 'A Newari wedding in a courtyard, with a bhoj for 500.', vendorIds: ['heritage-courtyard', 'himal-films', 'newari-feast', 'phool-decor', 'glow-bridal'] },
+  { kind: 'wedding', id: 's3', couple: 'Prerana & Aayush', where: 'Pokhara', when: 'Baisakh 2082', art: 'lake', note: 'Vows by the lake, then dinner on the lawn.', vendorIds: ['lakeside-resort', 'himal-films', 'glow-bridal', 'vedic-pandit'] },
+  { kind: 'wedding', id: 's4', couple: 'Kriti & Sanjog', where: 'Kathmandu', when: 'Jestha 2082', art: 'couple-red', note: 'A party palace reception after a morning puja at home.', vendorIds: ['riverside-palace', 'patan-light', 'bridal-makeup', 'phool-decor', 'panche-baja'] },
 ];
 
 // SAMPLE ONLY: what the spotlight panel says for a few kinds; editors write these.
@@ -119,10 +120,12 @@ export type DiscoverInput = {
   /** Today, as a Bikram Sambat key. */
   today: DateKey;
   week: number;
+  /** The ceremony being planned, so the stories match it. */
+  kind: EventKind;
 };
 
 /** The rows of Discover, worked out from the plan. Pure, so it can be tested. */
-export function buildDiscover({ all, place, guests, needs, booked, today, week }: DiscoverInput) {
+export function buildDiscover({ all, place, guests, needs, booked, today, week, kind }: DiscoverInput) {
   // Vendors who work this place, and (abroad) those elsewhere who post what they make.
   const here = all.filter((v) => serves(v, place.country, place.city));
   // Sample offers and weddings point at sample vendors: by id in demo builds, by the sample they
@@ -156,8 +159,11 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week }
     })
     .sort((a, b) => rank(a.vendor.category) - rank(b.vendor.category) || Number(!!b.offer) - Number(!!a.offer) || reviewScore(b.vendor) - reviewScore(a.vendor));
 
-  // A real wedding needs at least three of its vendors on Sayapatri here to be worth telling.
-  const stories = STORIES.map((s) => ({ story: s, vendors: s.vendorIds.map((id) => byId.get(id)).filter(Boolean) as Vendor[] })).filter((s) => s.vendors.length >= MIN_ROW);
+  // A story needs at least three of its vendors on Sayapatri here to be worth telling — and it has
+  // to be the kind of day you're planning. Nobody planning a shraddha wants a row of weddings.
+  const stories = STORIES.filter((s) => s.kind === kind)
+    .map((s) => ({ story: s, vendors: s.vendorIds.map((id) => byId.get(id)).filter(Boolean) as Vendor[] }))
+    .filter((s) => s.vendors.length >= MIN_ROW);
 
   // The spotlight: an essential still to book with at least three vendors here, turning over weekly.
   const spotKinds = ESSENTIALS.filter((c) => !bookedKinds.has(c) && here.filter((v) => v.category === c).length >= MIN_ROW).sort((a, b) => rank(a) - rank(b));

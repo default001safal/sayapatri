@@ -7,6 +7,7 @@ import { AppText } from '@/components/AppText';
 import { DhakaBand } from '@/components/discover';
 import { PrimaryButton } from '@/components/buttons';
 import { BackHeader } from '@/components/ui';
+import { getEvent } from '@/data/events';
 import { VendorRow } from '@/components/vendors';
 import { DEMO_PHOTOS, demoFocus } from '@/data/demo-photos';
 import { useColumnWidth } from '@/components/decor';
@@ -28,9 +29,9 @@ export default function StoryScreen() {
     return (
       <SafeAreaView edges={['top']} style={styles.screen}>
         <View style={styles.pad}>
-          <BackHeader title="Real wedding" />
+          <BackHeader title="Real day" />
           <AppText size={15} color={colors.muted} style={styles.gone}>
-            This wedding isn’t shown any more.
+            This one isn’t shown any more.
           </AppText>
         </View>
       </SafeAreaView>
@@ -53,7 +54,7 @@ export default function StoryScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.pad}>
-        <BackHeader ne="साँचो बिहे" title={story.couple} sub={`${story.where} · ${story.when}`} />
+        <BackHeader ne={story.kind === 'wedding' ? 'साँचो बिहे' : getEvent(story.kind).ne} title={story.couple} sub={`${story.where} · ${story.when}`} />
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={[styles.poster, { height: H }]}>

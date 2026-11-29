@@ -86,6 +86,8 @@ export default function RootLayout() {
             <Stack.Screen name="story/[id]" />
             <Stack.Screen name="sent" options={{ gestureEnabled: false, contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="booked/[id]" options={{ gestureEnabled: false, contentStyle: { backgroundColor: colors.lokta } }} />
+            <Stack.Screen name="family/index" />
+            <Stack.Screen name="family/notify" />
             <Stack.Screen name="settings" />
             <Stack.Screen name="help" />
             <Stack.Screen name="legal" />

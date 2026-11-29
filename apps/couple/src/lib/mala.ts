@@ -233,9 +233,9 @@ function findDate(text: string, laganDates: DateKey[]): DateKey | undefined {
 export function readPrompt(text: string, laganDates: DateKey[], needs: CategoryId[], at?: { celebrationId?: string; place?: MalaPlace; kind?: string }): MalaRequest {
   const lower = text.toLowerCase();
   // "A photographer and makeup on Falgun 11" is about those two; "a garden wedding with a
-  // cinematic film" is the whole team, with those wishes.
+  // cinematic film", or "a pasni at home", is the whole day, with those wishes.
   const named = namedCategories(text);
-  const whole = /\b(wedding|biha|bihe|team|everything|all)\b/.test(lower);
+  const whole = /\b(wedding|biha|bihe|pasni|bratabandha|barta?bandha|puja|pooja|shraddha|sraddha|birthday|housewarming|griha ?pravesh|ceremony|team|everything|all)\b/.test(lower);
   const categories = new Set<CategoryId>(named.length && !whole ? named : [...(needs.length ? needs : ESSENTIALS), ...named]);
   const prefer: string[] = [];
   const cheaper: CategoryId[] = [];

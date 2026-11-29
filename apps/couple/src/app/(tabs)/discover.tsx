@@ -9,7 +9,9 @@ import { BeyondGrid, CategoryBubbles, HeroCarousel, OfferCard, PackageCard, Sect
 import { Icon } from '@/components/Icon';
 import { NeEyebrow } from '@/components/ui';
 import { type Collection } from '@/data/discover';
+import { getEvent } from '@/data/events';
 import { useDiscover } from '@/lib/useDiscover';
+import { usePlanner } from '@/store/planner';
 import { datesSentence } from '@/lib/bs-calendar';
 import { colors, festive, layout } from '@/theme/tokens';
 
@@ -20,6 +22,7 @@ import { colors, festive, layout } from '@/theme/tokens';
  */
 export default function DiscoverScreen() {
   const d = useDiscover();
+  const kind = usePlanner((s) => s.kind);
   const column = useColumnWidth();
   const width = column - layout.gutter * 2;
   const dates = d.place.dates;
@@ -90,7 +93,7 @@ export default function DiscoverScreen() {
 
         {d.stories.length ? (
           <View style={styles.section}>
-            <SectionHead title="Real weddings" sub="And the vendors who made them" />
+            <SectionHead title={`Real ${getEvent(kind).label.toLowerCase()}s`} sub="And the vendors who made them" />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
               {d.stories.map(({ story, vendors }) => (
                 <StoryPoster key={story.id} story={story} count={vendors.length} />

@@ -21,7 +21,7 @@ const FILTERS: { id: Filter; label: string; statuses: RequestStatus[] }[] = [
   { id: 'past', label: 'Closed', statuses: ['declined', 'cancelled'] },
 ];
 
-/** Every couple's request, filtered by where it stands and grouped by the date they asked for. */
+/** Every request, filtered by where it stands and grouped by the date they asked for. */
 export default function RequestsScreen() {
   const { requests, calendar, packages, country } = useBusiness();
   const ad = country !== 'NP';
@@ -49,7 +49,7 @@ export default function RequestsScreen() {
           right={<IconButton icon={searching ? 'cancel-01' : 'search-01'} label={searching ? 'Close search' : 'Search requests'} onPress={() => { setSearching(!searching); setQuery(''); }} style={styles.edge} />}
         />
         {searching ? (
-          <SearchBox value={query} onChangeText={setQuery} placeholder="Search by couple or date" autoFocus style={styles.search} />
+          <SearchBox value={query} onChangeText={setQuery} placeholder="Search by name or date" autoFocus style={styles.search} />
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsWrap} contentContainerStyle={styles.chips}>
             {FILTERS.map((f) => (
@@ -82,7 +82,7 @@ export default function RequestsScreen() {
               {q ? `No requests match “${query.trim()}”` : `No ${FILTERS.find((f) => f.id === filter)!.label.toLowerCase()} requests`}
             </AppText>
             <AppText size={14} lineHeight={20} color={colors.muted} align="center">
-              {filter === 'booked' ? 'When you mark a request booked, it moves here.' : filter === 'held' ? 'Dates you hold for a couple show here.' : `Couples who ask for your date show up here, ${plural(2, 'grouped')} by the date they want.`}
+              {filter === 'booked' ? 'When you mark a request booked, it moves here.' : filter === 'held' ? 'Dates you hold for a family show here.' : `Families who ask for your date show up here, ${plural(2, 'grouped')} by the date they want.`}
             </AppText>
           </View>
         )}

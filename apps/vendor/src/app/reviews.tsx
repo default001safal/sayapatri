@@ -52,7 +52,7 @@ export default function ReviewsScreen() {
               No reviews yet
             </AppText>
             <AppText size={14} lineHeight={20} color={colors.muted} align="center">
-              {`After each wedding you’re booked for, the couple can say how it went. Their reviews show on ${name || 'your listing'} for everyone to read.`}
+              {`After each day you’re booked for, the family can say how it went. Their reviews show on ${name || 'your listing'} for everyone to read.`}
             </AppText>
           </View>
         ) : null}

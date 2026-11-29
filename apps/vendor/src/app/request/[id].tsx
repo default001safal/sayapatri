@@ -28,7 +28,7 @@ export default function RequestScreen() {
   return <Request r={r} />;
 }
 
-/** One couple's request: what they asked for, pinned on lokta, the conversation, and one-tap replies. */
+/** One request: what they asked for, pinned on lokta, the conversation, and one-tap replies. */
 function Request({ r }: { r: CoupleRequest }) {
   const insets = useSafeAreaInsets();
   const b = useBusiness();
@@ -117,7 +117,7 @@ function Request({ r }: { r: CoupleRequest }) {
               </View>
               <View style={styles.flex}>
                 <AppText size={14.5} weight="bold" color={colors.paperInk}>{ad ? `${adLongLabel(r.dateKey)} · ${dateLabel(r.dateKey)}` : `${label} · ${weekdayShort(r.dateKey)}, ${adShort(r.dateKey)}`}</AppText>
-                <AppText size={12.5} color={colors.paperMuted}>{`Your calendar: ${takenByOther ? 'booked for another couple' : day}`}</AppText>
+                <AppText size={12.5} color={colors.paperMuted}>{`Your calendar: ${takenByOther ? 'booked for someone else' : day}`}</AppText>
               </View>
               {r.status === 'new' || r.status === 'replied' ? <DayPill state={day} /> : <StatusPill status={r.status} />}
             </View>
@@ -186,7 +186,7 @@ function Request({ r }: { r: CoupleRequest }) {
                 {`${label} is booked for ${coupleName(r.couple)}`}
               </AppText>
               <AppText size={13} lineHeight={18} color={colors.paperMuted}>
-                {r.quote ? `${money(r.quote.total, b.currency)} · advance ${money(Math.round((r.quote.total * r.quote.advancePct) / 100), b.currency)}` : 'It shows as taken to every couple.'}
+                {r.quote ? `${money(r.quote.total, b.currency)} · advance ${money(Math.round((r.quote.total * r.quote.advancePct) / 100), b.currency)}` : 'It shows as taken to everyone.'}
               </AppText>
               <AdvanceStatus requestId={r.id} advance={r.quote ? Math.round((r.quote.total * r.quote.advancePct) / 100) : 0} currency={b.currency} />
             </OutlineCard>
@@ -310,7 +310,7 @@ function QuoteSheet({ r, onClose }: { r: CoupleRequest; onClose: () => void }) {
   const until = sayDay(toKey(addDaysBs(todayBs(), HOLD_FOR[holdFor].days)), ad);
 
   const lines: QuoteLine[] = [];
-  if (pkg) lines.push({ label: `${pkg.name} package`, amount: packageTotal(pkg, r.guests), note: timesNote(pkg.unit, pkg.price, r.guests, b.currency) ?? 'Whole wedding' });
+  if (pkg) lines.push({ label: `${pkg.name} package`, amount: packageTotal(pkg, r.guests), note: timesNote(pkg.unit, pkg.price, r.guests, b.currency) ?? 'Whole event' });
   // With no packages, the prices themselves are the quote; with packages they're optional extras.
   const priceLines = b.prices.filter((p) => !b.packages.length || extras.includes(p.id));
   priceLines.forEach((p) => lines.push({ label: p.label, amount: p.amount * unitCount(p.unit, r.guests), note: timesNote(p.unit, p.amount, r.guests, b.currency) ?? p.note }));

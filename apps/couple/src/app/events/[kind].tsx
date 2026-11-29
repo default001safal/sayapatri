@@ -11,7 +11,7 @@ import { EventIcon } from '@/components/EventIcon';
 import { Icon } from '@/components/Icon';
 import { BackHeader } from '@/components/ui';
 import { VendorCard } from '@/components/vendors';
-import { categoriesFor, eventTitle, getEvent, servesEvent, type EventKind } from '@/data/events';
+import { categoriesFor, eventTitle, EVENT_KINDS, getEvent, servesEvent, type EventKind } from '@/data/events';
 import { openEvent } from '@/data/sync';
 import { CATEGORIES, getCategory, useVendors, type CategoryId, type Vendor } from '@/data/vendors';
 import { money } from '@/data/world';
@@ -38,7 +38,9 @@ function fromAmount(v: Vendor, guests: number): number {
  */
 export default function EventKindScreen() {
   const { kind: raw } = useLocalSearchParams<{ kind: string }>();
-  const kind = (raw ?? 'wedding') as EventKind;
+  // A link to a ceremony we don't have (an old link, a typo) shouldn't quietly show a wedding.
+  const known = EVENT_KINDS.includes(raw as EventKind);
+  const kind = (known ? raw : 'wedding') as EventKind;
   const spec = getEvent(kind);
   const place = usePlace();
   const guests = usePlanner((s) => s.guests);
@@ -64,6 +66,20 @@ export default function EventKindScreen() {
     return sum + (cheapest.length ? Math.min(...cheapest) : 0);
   }, 0);
   const countIn = (id: CategoryId) => free.filter((v) => v.category === id).length;
+
+  if (!known) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.screen}>
+        <View style={styles.pad}>
+          <BackHeader title="Not found" />
+          <AppText size={15} lineHeight={21} color={colors.muted} style={styles.gone}>
+            We don’t have that ceremony. Here’s everything Sayapatri plans.
+          </AppText>
+          <PrimaryButton label="See every ceremony" onPress={() => router.replace('/events')} />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -216,4 +232,5 @@ const styles = StyleSheet.create({
   costText: { marginTop: 10 },
   row: { gap: 12, paddingTop: 12, paddingBottom: 4 },
   footer: { paddingHorizontal: layout.gutter, paddingTop: 10, paddingBottom: 26 },
+  gone: { marginTop: 10, marginBottom: 18 },
 });

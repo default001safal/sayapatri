@@ -28,7 +28,7 @@ export default function PhotosScreen() {
         <View style={styles.tip}>
           <Icon name="image-01" size={18} color={colors.marigoldDeep} strokeWidth={1.7} />
           <AppText size={13.5} lineHeight={19} style={styles.flex}>
-            Show your space and real weddings you’ve done, in daylight and at night. Listings with 12 or more photos get more requests.
+            Show your space and real work you’ve done, in daylight and at night. Listings with 12 or more photos get more requests.
           </AppText>
         </View>
         <View style={styles.grid}>

@@ -629,7 +629,7 @@ export function vendorsByIds(ids: string[]): Vendor[] {
     .sort((a, b) => categoryRank(a.category) - categoryRank(b.category));
 }
 
-/** Weddings booked through Sayapatri. Sample vendors get a made-up number; real ones show only a real count. */
+/** Days booked through Sayapatri. Sample vendors get a made-up number; real ones show only a real count. */
 export const weddingsFor = (v: Vendor): number | undefined =>
   v.weddings ?? (DEMO ? 6 + ([...v.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 30) : undefined);
 

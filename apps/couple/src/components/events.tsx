@@ -11,7 +11,7 @@ import { Sheet } from '@/components/sheet';
 import { DEMO_PHOTOS, demoFocus } from '@/data/demo-photos';
 import { ASTROLOGY, eventTitle, EXPLORE, getEvent, type EventKind } from '@/data/events';
 import { ideasFor, type Idea } from '@/data/inspiration';
-import { openEvent, startAnother } from '@/data/sync';
+import { beginAnother, openEvent, startAnother } from '@/data/sync';
 import { dateLabel } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
 import { useActiveEvent, useOtherEvents } from '@/store/events';
@@ -157,7 +157,7 @@ export function SwitchSheet({ visible, onClose }: { visible: boolean; onClose: (
           label="Start another"
           onPress={() => {
             onClose();
-            router.push('/events/start');
+            beginAnother();
           }}
           style={styles.flex}
         />
@@ -235,7 +235,8 @@ function Row({
 /** Begin a ceremony: the eight tiles, then straight into onboarding for the one they picked. */
 export function startEventFlow(kind: EventKind) {
   startAnother(kind);
-  router.replace('/onboarding/couple');
+  // Same as beginAnother: the app's screens unmount first, so the move waits a frame.
+  setTimeout(() => router.replace('/onboarding/couple'), 0);
 }
 
 /** "4 of 9 booked" and the like, for anywhere that needs the words. */

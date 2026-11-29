@@ -228,7 +228,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
             <View style={styles.askReview}>
               <AppText size={15} weight="bold">{`How was ${vendor.name}?`}</AppText>
               <AppText size={13.5} lineHeight={19} color={colors.muted}>
-                Couples planning after you read these. It takes a minute.
+                Families planning after you read these. It takes a minute.
               </AppText>
               <PrimaryButton label="Leave a review" height={46} onPress={() => setReviewing(true)} style={styles.askReviewBtn} />
             </View>

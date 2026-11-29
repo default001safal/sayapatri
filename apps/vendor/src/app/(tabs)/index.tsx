@@ -78,7 +78,7 @@ export default function TodayScreen() {
                 {v.status === 'submitted' ? 'Your listing is in review' : 'Couples can’t find you yet'}
               </AppText>
               <AppText size={13} lineHeight={18} color={colors.muted}>
-                {v.status === 'submitted' ? 'We check your photos, pages and past weddings. You can still reply to requests.' : 'Finish verification and your listing goes live.'}
+                {v.status === 'submitted' ? 'We check your photos, pages and past work. You can still reply to requests.' : 'Finish verification and your listing goes live.'}
               </AppText>
             </View>
             <Icon name="arrow-right-01" size={16} color={colors.muted} strokeWidth={2} />

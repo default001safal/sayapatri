@@ -21,19 +21,25 @@ import { STRING_MS, stringMala } from '@/lib/askMala';
 import { followUps, freeOn, readPrompt, swapVendor, type MalaPackage, type MalaRequest, type MalaTurn } from '@/lib/mala';
 import { goToTab } from '@/lib/navigation';
 import { firstReply } from '@/lib/replies';
-import { getEvent } from '@/data/events';
+import { getEvent, type EventKind } from '@/data/events';
 import { getBudget, greetName, usePlanner, type SavedMala } from '@/store/planner';
 import { colors, fonts, layout, radius, shadow } from '@/theme/tokens';
 
 
-/** Suggestions on the start screen: what the row says, and what it sends. */
-const SUGGESTIONS = [
-  { label: 'A garden wedding', prompt: 'Garden wedding on Falgun 16. Cinematic film, simple decor.' },
-  { label: 'Everything for Falgun 16', prompt: 'Everything for Falgun 16.' },
-  { label: 'A Newari bhoj', prompt: 'A Newari bhoj, with panche baja.' },
-];
+/**
+ * Suggestions on the start screen: what the row says, and what it sends. Both bend to the ceremony
+ * and to the date actually picked — a chip that asks for someone else's day is worse than no chip.
+ */
+function suggestionsFor(kind: EventKind, when: string): { label: string; prompt: string }[] {
+  const spec = getEvent(kind);
+  return [
+    { label: spec.malaAsk, prompt: `${spec.malaAsk}${when ? ` on ${when}` : ''}. Simple decor.` },
+    ...(when ? [{ label: `Everything for ${when}`, prompt: `Everything for ${when}.` }] : []),
+    { label: 'A Newari bhoj', prompt: 'A Newari bhoj, with panche baja.' },
+  ];
+}
 
-/** Mala AI: describe the wedding, get a package of vendors free on your date. */
+/** Mala AI: describe the day, get a package of vendors free on your date. */
 export default function MalaScreen() {
   const planner = usePlanner();
   const { needs, budget, malaTurns: turns, setMalaTurns: setTurns, malaDraft: draft, setMalaDraft: setDraft } = planner;
@@ -42,6 +48,8 @@ export default function MalaScreen() {
   const laganDates = place.dates;
   const city = place.city;
   const guests = place.celebration?.guests ?? planner.guests;
+  // The chips speak about this plan's own ceremony and its first date.
+  const suggestions = suggestionsFor(planner.kind, laganDates[0] ? (place.abroad ? adChipLabel(laganDates[0]) : dateLabel(laganDates[0])) : '');
   const at = { celebrationId: place.celebration?.id, place: { country: place.country, city: place.city }, kind: place.celebration?.kind };
   const [hint, setHint] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'details' | 'city' | 'listen' | { turnId: string; vendorId: string }>(null);
@@ -126,7 +134,7 @@ export default function MalaScreen() {
                 {greetName(planner) ? `नमस्ते, ${greetName(planner)}` : 'नमस्ते'}
               </AppText>
               <AppText font="display" size={28} lineHeight={32} accessibilityRole="header" style={styles.title}>
-                A perfect beginning to your forever
+                {getEvent(planner.kind).malaLine}
               </AppText>
 
               <Pressable
@@ -153,7 +161,7 @@ export default function MalaScreen() {
                 Try asking
               </AppText>
               <View style={styles.suggestions}>
-                {SUGGESTIONS.map((s) => (
+                {suggestions.map((s) => (
                   <Pressable
                     key={s.label}
                     accessibilityRole="button"

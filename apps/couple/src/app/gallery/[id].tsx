@@ -105,7 +105,7 @@ export default function GalleryScreen() {
         </AppText>
         {DEMO ? (
           <AppText size={13} lineHeight={18} color="rgba(255,255,255,0.7)">
-            {`From a wedding on Mangsir 12 · photo by ${photographer}`}
+            {`A sample photo by ${photographer}`}
           </AppText>
         ) : null}
       </View>

@@ -2,6 +2,7 @@
  * Database rows into what the vendor app shows. Pure: no network, no stores, so they can be
  * tested on their own (mappers.test.ts). data/api.ts and data/sync.ts use them.
  */
+import { EVENT_KINDS } from '@/data/events';
 import type { DateKey } from '@/lib/bs-calendar';
 import type { Database, Tables } from '@/lib/database.types';
 import type { CoupleRequest, DayState, Message, PastWedding, Quote, RequestStatus, Verification } from '@/store/business';
@@ -59,13 +60,26 @@ export function livesIn(row: Pick<MyRequestRow, 'abroad' | 'lives_in' | 'lives_c
 const SHORT: Record<string, string> = { 'United States': 'US', 'United Kingdom': 'UK', 'United Arab Emirates': 'UAE' };
 const shortCountry = (name: string) => SHORT[name] ?? name;
 
+/**
+ * Who is asking. A wedding has two names; every other ceremony has one — the baby, the boy, the
+ * family — so the vendor is never shown a stand-in "Bride & Groom" for a pasni.
+ */
+function who(row: MyRequestRow): { couple: [string, string]; eventLabel?: string } {
+  const kind = (row as { event_kind?: string }).event_kind;
+  const subject = (row as { subject_name?: string }).subject_name;
+  const title = (row as { event_title?: string }).event_title;
+  if (!kind || kind === 'wedding') return { couple: [row.bride_name || 'Bride', row.groom_name || 'Groom'] };
+  const label = EVENT_KINDS.find((e) => e.kind === kind)?.label ?? 'Ceremony';
+  return { couple: [(subject || title || `A ${label.toLowerCase()}`).trim(), ''], eventLabel: label };
+}
+
 export function toRequest(row: MyRequestRow, messages: MessageRow[], myId: string): CoupleRequest {
   const mine = messages.filter((m) => m.request_id === row.id).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const quote = quoteFromJson(row.quote);
   const last = mine[mine.length - 1];
   return {
     id: row.id!,
-    couple: [row.bride_name || 'Bride', row.groom_name || 'Groom'],
+    ...who(row),
     side: sideLabel(row.planner_role),
     livesIn: livesIn(row),
     dateKey: row.date_bs as DateKey,

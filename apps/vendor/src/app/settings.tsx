@@ -17,8 +17,8 @@ import { useBusiness } from '@/store/business';
 import { colors, layout } from '@/theme/tokens';
 
 const FAQ = [
-  { q: 'How do couples find me?', a: 'Couples add their lagan dates and see vendors who are free on them. Keep your calendar up to date, and your packages and photos complete, and you show up for more weddings.' },
-  { q: 'How does verification work?', a: 'It’s all online. You send photos, your social pages and three past weddings. Our team checks them, may call a couple you worked for, and replies within two working days.' },
+  { q: 'How do couples find me?', a: 'Families add the dates for their ceremony and see vendors who are free on them. Keep your calendar up to date, and your packages and photos complete, and you show up for more of them.' },
+  { q: 'How does verification work?', a: 'It’s all online. You send photos, your social pages and three past jobs. Our team checks them, may call a family you worked for, and replies within two working days.' },
   { q: 'Can I change my prices?', a: 'Any time, from Business › Packages and prices. Couples see the change straight away. Quotes you’ve already sent keep their price.' },
   { q: 'What does it cost?', a: 'Listing on Sayapatri is free. Couples pay you directly for now.' },
 ];

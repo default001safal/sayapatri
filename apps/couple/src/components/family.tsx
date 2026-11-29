@@ -163,7 +163,7 @@ export function TogetherStrip() {
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`Family. ${line?.text ?? ''} ${todo.join(', ')}`}
-      onPress={() => router.push(asks.length && !waiting ? '/family' : '/family/chat')}
+      onPress={() => router.push('/family')}
       style={({ pressed }) => [styles.together, pressed && styles.stripPressed]}>
       <View style={styles.togetherTop}>
         {who ? <Face id={who.id} name={who.name} size={30} /> : <FaceStack people={members.filter((m) => m.id !== myId)} size={30} max={2} ring={colors.white} />}

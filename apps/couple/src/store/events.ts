@@ -19,7 +19,12 @@ type EventsState = {
   activeId?: string;
   /** Demo builds only: each plan's whole planner state, so switching isn't a lie. */
   snapshots: Record<string, unknown>;
-  hydrate: (patch: Partial<Pick<EventsState, 'events' | 'activeId' | 'snapshots'>>) => void;
+  /**
+   * While a second ceremony is being set up: the plan to go back to if they change their mind.
+   * Unset the rest of the time.
+   */
+  pendingFrom?: string;
+  hydrate: (patch: Partial<Pick<EventsState, 'events' | 'activeId' | 'snapshots' | 'pendingFrom'>>) => void;
   reset: () => void;
 };
 
@@ -29,8 +34,9 @@ export const useEvents = create<EventsState>()(
       events: [],
       activeId: undefined,
       snapshots: {},
+      pendingFrom: undefined,
       hydrate: (patch) => set(patch),
-      reset: () => set({ events: [], activeId: undefined, snapshots: {} }),
+      reset: () => set({ events: [], activeId: undefined, snapshots: {}, pendingFrom: undefined }),
     }),
     { name: 'sayapatri-events', version: 1, storage: createJSONStorage(() => localStorage) },
   ),
@@ -116,7 +122,7 @@ export function rememberDemoEvent() {
   const s = useEvents.getState();
   const id = s.activeId ?? newEventId();
   const row = summaryOfPlanner(id);
-  useEvents.setState({ events: [...s.events.filter((e) => e.id !== id), row], activeId: id });
+  useEvents.setState({ events: [...s.events.filter((e) => e.id !== id), row], activeId: id, pendingFrom: undefined });
   snapshotPlanner(id);
 }
 

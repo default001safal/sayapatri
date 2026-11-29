@@ -14,7 +14,7 @@ import { colors, radius } from '@/theme/tokens';
 const shortCity = (metro: string) => metro.split(/–| & /)[0].trim();
 
 /**
- * Where the wedding is, asked the way people think about it: where you live first, then (for
+ * Where the day is, asked the way people think about it: where you live first, then (for
  * couples abroad) home, here, or both, then which city in Nepal. Sets up their celebrations.
  */
 export default function WhereScreen() {
@@ -40,12 +40,12 @@ export default function WhereScreen() {
   return (
     <OnboardingScreen
       step={stepOf('where', kind)}
-      eyebrow="बिहे कहाँ?"
+      eyebrow={`${getEvent(kind).ne} कहाँ?`}
       title={`Where’s the ${getEvent(kind).label.toLowerCase()}?`}
-      lead={abroad ? 'Lots of couples abroad have a ceremony where they live and the big one back home.' : 'Living abroad? Pick your country first: you can plan a ceremony there too.'}
+      lead={abroad ? 'Lots of families abroad have a ceremony where they live and the big one back home.' : 'Living abroad? Pick your country first: you can plan a ceremony there too.'}
       cta="Continue"
       ctaNote={
-        <View accessible accessibilityLabel={`The wedding: ${places.map((p) => p.name).join(' and ')}. Dates next.`} style={styles.summary}>
+        <View accessible accessibilityLabel={`The ${getEvent(kind).label.toLowerCase()}: ${places.map((p) => p.name).join(' and ')}. Dates next.`} style={styles.summary}>
           {places.map((p, i) => (
             <View key={p.code + p.name} style={styles.summaryPlace}>
               {i > 0 ? (
@@ -76,7 +76,7 @@ export default function WhereScreen() {
       {abroad ? (
         <>
           <AppText size={14} weight="bold" style={styles.label}>
-            The wedding is
+            {`The ${getEvent(kind).label.toLowerCase()} is`}
           </AppText>
           <View accessibilityRole="radiogroup" accessibilityLabel="Where it is" style={styles.options}>
             {options.map((o) => {

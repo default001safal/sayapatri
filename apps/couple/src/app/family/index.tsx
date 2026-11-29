@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: festive.bg },
   pad: { paddingHorizontal: 20 },
   add: { width: 38, height: 38, borderRadius: 19, backgroundColor: festive.petal, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingHorizontal: 20, paddingBottom: 18, flexGrow: 1, justifyContent: 'flex-end' },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 18, flexGrow: 1, justifyContent: 'flex-end' },
   faces: { gap: 14, paddingVertical: 12, paddingRight: 8 },
   person: { width: 56, alignItems: 'center', gap: 6 },
   personName: { maxWidth: 56, textAlign: 'center' },
@@ -349,7 +349,9 @@ const styles = StyleSheet.create({
   bubbleTheirs: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, borderBottomLeftRadius: 6, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 8 },
   shared: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.lineSoft },
   sharedAlone: { paddingTop: 0, borderTopWidth: 0 },
-  top: { paddingHorizontal: 20 },
+  // A hairline under the pinned block, so the chat visibly passes beneath it rather than
+  // looking cut off.
+  top: { paddingHorizontal: 20, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
   timeMine: { marginTop: 3, textAlign: 'right' },
   timeTheirs: { marginTop: 3, marginLeft: 4 },
   bottom: { paddingHorizontal: 20, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white, gap: 10 },

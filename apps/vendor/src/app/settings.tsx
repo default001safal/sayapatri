@@ -9,6 +9,7 @@ import { Toggle } from '@/components/controls';
 import { TextField } from '@/components/fields';
 import { Dialog, Sheet } from '@/components/sheet';
 import { BackHeader, ListCard, ListRow } from '@/components/ui';
+import { EVENT_KINDS } from '@/data/events';
 import { deleteAccount, sendFeedback } from '@/data/api';
 import { useSession } from '@/data/sync';
 import { DEMO } from '@/lib/mode';
@@ -57,6 +58,7 @@ function TalkToUs() {
 /** Notifications, your number, help, and signing out. */
 export default function SettingsScreen() {
   const b = useBusiness();
+  const ceremonySub = b.events.length >= EVENT_KINDS.length ? 'Every ceremony' : b.events.map((k) => EVENT_KINDS.find((e) => e.kind === k)?.label).filter(Boolean).join(', ');
   const [help, setHelp] = useState(false);
   const [open, setOpen] = useState<number | null>(0);
   const [signOut, setSignOut] = useState(false);
@@ -84,6 +86,7 @@ export default function SettingsScreen() {
         <ListCard>
           <ListRow first icon="user-group" label="Owner" value={b.owner} />
           <ListRow icon="call-02" label="Phone" value={b.phone} />
+          <ListRow icon="calendar-heart" label="What you work" sub={ceremonySub} onPress={() => router.push('/ceremonies')} />
           <ListRow icon="help-circle" label="Help" onPress={() => setHelp(true)} />
           <ListRow icon="file-01" label="Terms" onPress={() => router.push({ pathname: '/legal', params: { doc: 'terms' } })} />
           <ListRow icon="lock-key" label="Privacy" onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })} />

@@ -13,6 +13,7 @@ import { colors, layout, radius } from '@/theme/tokens';
 
 /** My lagan: the pandit's dates in a patro calendar. Every vendor's availability is checked against them. */
 export default function LaganScreen() {
+  const kind = usePlanner((s) => s.kind);
   const laganDates = usePlanner((s) => s.laganDates);
   const toggleLaganDate = usePlanner((s) => s.toggleLaganDate);
   const n = laganDates.length;
@@ -20,7 +21,7 @@ export default function LaganScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <BackHeader ne="मेरो लगन" title="My lagan" sub="Tap the dates your pandit gave you" />
+        <BackHeader ne={kind === 'wedding' ? 'मेरो लगन' : 'मेरो साइत'} title={kind === 'wedding' ? 'My lagan' : 'My saait'} sub="Tap the dates your pandit gave you" />
 
         <View style={styles.calendar}>
           <PatroCalendar selected={laganDates} onToggle={toggleLaganDate} />

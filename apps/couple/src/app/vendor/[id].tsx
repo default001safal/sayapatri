@@ -36,7 +36,7 @@ export default function VendorScreen() {
 
 const STATUS: Record<Availability, string> = { free: 'Free', booked: 'Booked', pending: 'Ask' };
 /** The line beside a package estimate. */
-const x0 = (v: Vendor, guests: number) => (v.category === 'venue' || v.category === 'catering' ? `For your ${guests} guests` : 'For your wedding');
+const x0 = (v: Vendor, guests: number) => (v.category === 'venue' || v.category === 'catering' ? `For your ${guests} guests` : 'For the day');
 /** The page height of the photo, before the safe area. */
 const PHOTO = 280;
 /** "Request Classic · Falgun 16", or just the date when the package name would wrap the button. */

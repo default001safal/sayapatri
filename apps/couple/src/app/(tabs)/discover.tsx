@@ -101,7 +101,7 @@ export default function DiscoverScreen() {
 
         {d.topRated.length ? (
           <View style={styles.section}>
-            <SectionHead title="Top rated, kind by kind" sub="Rated by couples after their weddings" />
+            <SectionHead title="Top rated, kind by kind" sub="Rated by the families who booked them" />
             <TopRated groups={d.topRated} />
           </View>
         ) : null}

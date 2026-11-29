@@ -33,8 +33,14 @@ const CAPTIONS: Record<PhotoKey, string> = {
 
 export type GalleryPhoto = { key: string; caption: string; uri?: string; source?: number; art?: PhotoKey };
 
-/** SAMPLE ONLY: a sample vendor's stock photos, in demo builds. Never for a real vendor. */
-const demoPhotosOf = (vendor: Vendor) => (DEMO && !vendor.photoUrls?.length ? VENDOR_DEMO_PHOTOS[vendor.id] : undefined);
+/**
+ * SAMPLE ONLY: a sample vendor's stock photos, in demo builds or on the samples seeded into the
+ * database. Never for a real vendor, and never over photos a vendor uploaded.
+ */
+const demoPhotosOf = (vendor: Vendor) => {
+  const key = vendor.sampleOf ?? (DEMO ? vendor.id : undefined);
+  return key && !vendor.photoUrls?.length ? VENDOR_DEMO_PHOTOS[key] : undefined;
+};
 
 /** Whether a vendor has a picture to show, rather than their kind of work drawn on a plain ground. */
 export const hasPhoto = (vendor: Vendor) => !!vendor.photoUrls?.[0] || !!demoPhotosOf(vendor) || typeof vendor.photo === 'string';

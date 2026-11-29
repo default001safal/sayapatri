@@ -125,8 +125,11 @@ export type DiscoverInput = {
 export function buildDiscover({ all, place, guests, needs, booked, today, week }: DiscoverInput) {
   // Vendors who work this place, and (abroad) those elsewhere who post what they make.
   const here = all.filter((v) => serves(v, place.country, place.city));
+  // Sample offers and weddings point at sample vendors: by id in demo builds, by the sample they
+  // were seeded from in the database. Real vendors never match, and archiving the samples ends them.
+  const keyOf = (v: Vendor) => v.sampleOf ?? v.id;
   const shippers = all.filter((v) => (v.country ?? 'NP') !== place.country && ships(v));
-  const byId = new Map(here.map((v) => [v.id, v]));
+  const byId = new Map(here.map((v) => [keyOf(v), v]));
   const dates = place.dates;
 
   // Kinds already booked drop to the back; the ones still to book come first.
@@ -142,7 +145,7 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week }
     })
     .filter((x) => !dates.length || x.free > 0)
     .sort((a, b) => rank(a.vendor.category) - rank(b.vendor.category) || b.free - a.free || a.offer.endsOn.localeCompare(b.offer.endsOn));
-  const offerFor = (v: Vendor, pkg?: Package) => offers.find((o) => o.vendor.id === v.id && (!o.offer.packageId || o.offer.packageId === pkg?.id))?.offer;
+  const offerFor = (v: Vendor, pkg?: Package) => offers.find((o) => o.vendor === v && (!o.offer.packageId || o.offer.packageId === pkg?.id))?.offer;
 
   // One package per vendor: the most booked, else the cheapest; what's still to book first.
   const packages: PackagePick[] = here
@@ -225,5 +228,5 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week }
 export function useStory(id: string) {
   const all = useVendors();
   const story = STORIES.find((s) => s.id === id);
-  return story ? { story, vendors: story.vendorIds.map((v) => all.find((x) => x.id === v)).filter((v): v is Vendor => !!v) } : undefined;
+  return story ? { story, vendors: story.vendorIds.map((v) => all.find((x) => (x.sampleOf ?? x.id) === v)).filter((v): v is Vendor => !!v) } : undefined;
 }

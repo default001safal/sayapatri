@@ -4,6 +4,7 @@
  * through it. Each function throws on failure, with a message a couple can read.
  */
 import { toCelebrations, toThreads, toVendor, type CelebrationRow, type RequestRow, type VendorRow } from '@/data/mappers';
+import type { EventKind } from '@/data/events';
 import type { CategoryId, Vendor } from '@/data/vendors';
 import { fromKey, toAD, type DateKey } from '@/lib/bs-calendar';
 import type { Celebration, Plan } from '@/store/planner';
@@ -16,7 +17,7 @@ function check<T>(result: { data: T; error: { message: string; code?: string } |
   if (result.error) {
     const m = result.error.message;
     // The database's own refusals are written for people already (see the integrity migration).
-    if (/^(That|This|Only|Ask|A quote|The vendor|Slow down|Nothing|Say |Sign in|Approve|You|Admins)/.test(m)) throw new Error(m);
+    if (/^(That|This|Only|Ask|A quote|The vendor|Slow down|Nothing|Say |Sign in|Approve|You|Admins|Someone|Who is|Nobody|Not |They|The couple|A vote|Write|Which|Pick|Cancel)/.test(m)) throw new Error(m);
     if (/network|fetch|Failed to/i.test(m)) throw new Error('No connection. Check your internet and try again.');
     if (/JWT|session|auth/i.test(m)) throw new Error('You’ve been signed out. Sign in again to carry on.');
     throw new Error('Something went wrong. Please try again.');
@@ -81,9 +82,37 @@ export async function loadVendor(id: string, dates: DateKey[]): Promise<Vendor |
 // ============================================================================================
 
 export type WeddingFields = {
+  /** Which ceremony this plan is for. Weddings have lagan dates; the rest have a saait. */
+  kind: EventKind;
+  /** Whose it is, when it isn't a wedding: the boy, the baby, the family, the departed. */
+  subjectName: string;
+  /** What the family calls it, if they renamed it. */
+  title: string;
   role: string; brideName: string; groomName: string; city: string; abroad: boolean; livesIn: string;
   livesCountry: string; livesCity: string; plan: Plan; celebrations: Celebration[];
   guests: number; budget: string; needs: CategoryId[]; laganDates: DateKey[];
+};
+
+/** Enough of every plan to list them in the switcher without loading each one whole. */
+export type EventSummary = {
+  id: string;
+  kind: EventKind;
+  title: string;
+  subjectName: string;
+  brideName: string;
+  groomName: string;
+  role: string;
+  city: string;
+  dates: DateKey[];
+  needs: CategoryId[];
+  booked: number;
+  createdAt: string;
+};
+
+type EventRow = {
+  id: string; kind: string | null; title: string | null; subject_name: string | null; bride_name: string | null;
+  groom_name: string | null; planner_role: string | null; city: string; needs: string[] | null; created_at: string;
+  lagan_dates: { date_bs: string }[] | null; requests: { status: string }[] | null;
 };
 
 export const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -92,13 +121,42 @@ const isoDate = (k: DateKey) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-/** The couple's wedding (theirs, or one they were added to), or undefined if they haven't made one. */
-export async function loadWedding(): Promise<(WeddingFields & { id: string }) | undefined> {
-  const w = check(await supabase.from('weddings').select('*, lagan_dates(date_bs), celebrations(id, kind, country, city, date_bs, guests, sort)').order('created_at').limit(1).maybeSingle());
+/**
+ * Every plan this person can see — their own and any they were let into — oldest first, so the
+ * switcher and Home can show them all without loading each one whole.
+ */
+export async function loadEvents(): Promise<EventSummary[]> {
+  const rows = check(await supabase
+    .from('weddings')
+    .select('id, kind, title, subject_name, bride_name, groom_name, planner_role, city, needs, created_at, lagan_dates(date_bs), requests(status)')
+    .order('created_at')) as unknown as EventRow[] | null;
+  return (rows ?? []).map((w) => ({
+    id: w.id,
+    kind: (w.kind ?? 'wedding') as EventKind,
+    title: w.title ?? '',
+    subjectName: w.subject_name ?? '',
+    brideName: w.bride_name ?? '',
+    groomName: w.groom_name ?? '',
+    role: w.planner_role ?? '',
+    city: w.city,
+    dates: (w.lagan_dates ?? []).map((d) => d.date_bs).sort(),
+    needs: (w.needs ?? []) as CategoryId[],
+    booked: (w.requests ?? []).filter((r) => r.status === 'booked').length,
+    createdAt: w.created_at,
+  }));
+}
+
+/** One plan, whole. Without an id: the one they started first, which is all a single-plan user has. */
+export async function loadWedding(weddingId?: string): Promise<(WeddingFields & { id: string }) | undefined> {
+  const q = supabase.from('weddings').select('*, lagan_dates(date_bs), celebrations(id, kind, country, city, date_bs, guests, sort)');
+  const w = check(await (weddingId ? q.eq('id', weddingId).maybeSingle() : q.order('created_at').limit(1).maybeSingle()));
   if (!w) return undefined;
   const celebrations = toCelebrations((w.celebrations ?? []) as CelebrationRow[]);
   return {
     id: w.id,
+    kind: ((w as { kind?: string }).kind ?? 'wedding') as EventKind,
+    subjectName: (w as { subject_name?: string | null }).subject_name ?? '',
+    title: (w as { title?: string | null }).title ?? '',
     role: w.planner_role,
     brideName: w.bride_name ?? '',
     groomName: w.groom_name ?? '',
@@ -125,7 +183,8 @@ export async function saveWedding(fields: WeddingFields, weddingId?: string, onI
   const owner = await me();
   if (!owner) throw new Error('Sign in first.');
   const row = {
-    owner_id: owner, planner_role: fields.role, bride_name: fields.brideName || null, groom_name: fields.groomName || null,
+    owner_id: owner, kind: fields.kind, subject_name: fields.subjectName || null, title: fields.title || null,
+    planner_role: fields.role, bride_name: fields.brideName || null, groom_name: fields.groomName || null,
     city: fields.city, abroad: fields.abroad, lives_in: fields.livesIn || null, guests: fields.guests, budget: fields.budget,
     needs: fields.needs, plan: fields.plan, lives_country: fields.livesCountry || null, lives_city: fields.livesCity || null,
   };
@@ -417,3 +476,89 @@ export const ensureProfile = async () => check(await supabase.rpc('ensure_my_pro
 /** A note, a message or a call-back request, into the team's queue. */
 export const sendFeedback = async (kind: 'note' | 'chat' | 'call', body?: string) =>
   check(await supabase.from('feedback').insert({ app: 'couple', kind, body: body || null }));
+
+// ============================================================================================
+// Co-plan: members, invites, joining, the family chat and votes (migration 20261124)
+// ============================================================================================
+
+export type Access = 'couple' | 'book' | 'plan' | 'look';
+export type Notify = 'all' | 'mine' | 'evening';
+export type MemberRow = {
+  user_id: string; name: string | null; relation: string | null; side: 'bride' | 'groom' | null; access: Access;
+  sees_money: boolean; jobs: CategoryId[]; notify: Notify; joined_at: string;
+};
+export type InviteRow = {
+  id: string; code: string; name: string; relation: string | null; side: 'bride' | 'groom' | null; access: Access; sees_money: boolean;
+  phone: string | null; created_at: string; expires_at: string; used_at: string | null; cancelled_at: string | null; created_by: string | null;
+};
+export type JoinRequestRow = {
+  id: string; name: string; phone: string | null; created_at: string; decided_at: string | null; approved: boolean | null; user_id: string;
+  /** The invite they used: who it was for and what it lets them do. Only the couple reads it. */
+  invite?: { relation: string | null; side: 'bride' | 'groom' | null; access: Access; sees_money: boolean; phone: string | null } | null;
+};
+export type InvitePreview = {
+  result: 'ok' | 'wrong' | 'used' | 'expired' | 'member';
+  bride_name: string | null; groom_name: string | null; city: string | null; dates: string[] | null;
+  invite_name: string | null; relation: string | null; side: 'bride' | 'groom' | null; access: Access | null; sees_money: boolean | null;
+  /** Sent to the number they signed in with: joining is instant. */
+  for_me: boolean | null;
+};
+export type FamilyMessageRow = {
+  id: string; author_id: string | null; author_name: string | null; kind: 'text' | 'vendor' | 'vote' | 'activity';
+  body: string | null; vendor_id: string | null; vote_id: string | null; created_at: string;
+};
+export type VoteRow = { id: string; question: string; vendor_id: string | null; ends_at: string; created_by: string | null; created_at: string; family_ballots: { user_id: string; choice: 'yes' | 'unsure' | 'no' }[] };
+
+// The co-plan tables arrive with the migration; until the generated types know them, they're read through this.
+const db = supabase as unknown as { from: (t: string) => ReturnType<typeof supabase.from>; rpc: (f: string, a?: object) => ReturnType<typeof supabase.rpc> };
+
+export const loadMembers = async (weddingId: string) =>
+  check(await db.from('wedding_members').select('user_id, name, relation, side, access, sees_money, jobs, notify, joined_at').eq('wedding_id', weddingId).order('joined_at')) as unknown as MemberRow[];
+export const loadInvites = async (weddingId: string) =>
+  check(await db.from('wedding_invites').select('*').eq('wedding_id', weddingId).is('used_at', null).is('cancelled_at', null).order('created_at', { ascending: false })) as unknown as InviteRow[];
+export const loadJoinRequests = async (weddingId: string) =>
+  check(await db.from('join_requests').select('id, name, phone, created_at, decided_at, approved, user_id, invite:wedding_invites(relation, side, access, sees_money, phone)').eq('wedding_id', weddingId).is('decided_at', null).order('created_at')) as unknown as JoinRequestRow[];
+/** The asker's own request, if they're waiting to be let in. */
+export const myJoinRequest = async () =>
+  (check(await db.from('join_requests').select('id, name, phone, created_at, decided_at, approved, user_id').order('created_at', { ascending: false }).limit(1)) as unknown as JoinRequestRow[])[0];
+export const loadFamily = async (weddingId: string) =>
+  check(await db.from('family_messages').select('*').eq('wedding_id', weddingId).order('created_at').limit(400)) as unknown as FamilyMessageRow[];
+export const loadVotes = async (weddingId: string) =>
+  check(await db.from('family_votes').select('*, family_ballots(user_id, choice)').eq('wedding_id', weddingId)) as unknown as VoteRow[];
+export const loadBudget = async (weddingId: string) => check(await db.rpc('wedding_budget', { w: weddingId })) as unknown as string | null;
+
+export const createInvite = async (weddingId: string, i: { name: string; relation?: string; side?: string; access: Access; seesMoney: boolean; phone?: string }) =>
+  must(await db.rpc('create_invite', {
+    p_wedding: weddingId, p_name: i.name, p_relation: i.relation ?? null, p_side: i.side ?? null,
+    p_access: i.access, p_sees_money: i.seesMoney, p_phone: i.phone ?? null,
+  })) as unknown as InviteRow;
+export const resendInvite = async (id: string) => must(await db.rpc('resend_invite', { p_invite: id })) as unknown as InviteRow;
+export const cancelInvite = async (id: string) => check(await db.rpc('cancel_invite', { p_invite: id }));
+/** What a code opens, without using it. */
+export async function previewInvite(code: string): Promise<InvitePreview> {
+  const rows = must(await db.rpc('preview_invite', { p_code: code })) as unknown as InvitePreview[];
+  return rows[0] ?? ({ result: 'wrong' } as InvitePreview);
+}
+export async function redeemInvite(code: string): Promise<{ result: 'joined' | 'asked' | 'member' | 'wrong'; wedding: string | null; invite_name: string | null }> {
+  const rows = must(await db.rpc('redeem_invite', { p_code: code })) as unknown as { result: 'joined' | 'asked' | 'member' | 'wrong'; wedding: string | null; invite_name: string | null }[];
+  return rows[0] ?? { result: 'wrong', wedding: null, invite_name: null };
+}
+export const decideJoin = async (id: string, approve: boolean) => check(await db.rpc('decide_join', { p_request: id, p_approve: approve }));
+export const updateMember = async (weddingId: string, userId: string, p: { access?: Access; seesMoney?: boolean; side?: string; name?: string; jobs?: CategoryId[] }) =>
+  check(await db.rpc('update_member', {
+    p_wedding: weddingId, p_user: userId, p_access: p.access ?? null, p_sees_money: p.seesMoney ?? null,
+    p_side: p.side ?? null, p_name: p.name ?? null, p_jobs: p.jobs ?? null,
+  }));
+export const removeMember = async (weddingId: string, userId: string) => check(await db.rpc('remove_member', { p_wedding: weddingId, p_user: userId }));
+export const leaveWedding = async (weddingId: string) => check(await db.rpc('leave_wedding', { p_wedding: weddingId }));
+export const setMyNotify = async (weddingId: string, notify: Notify) => check(await db.rpc('set_my_notify', { p_wedding: weddingId, p_notify: notify }));
+export async function sendFamily(weddingId: string, m: { text?: string; vendorId?: string }) {
+  const myId = await me();
+  if (!myId) throw new Error('Sign in first.');
+  return must(await db.from('family_messages').insert({
+    wedding_id: weddingId, author_id: myId, kind: m.vendorId ? 'vendor' : 'text', body: m.text ?? null, vendor_id: m.vendorId ?? null,
+  }).select('*').single()) as unknown as FamilyMessageRow;
+}
+export const startVote = async (weddingId: string, question: string, vendorId: string | undefined, hours: number) =>
+  must(await db.rpc('start_vote', { p_wedding: weddingId, p_question: question, p_vendor: vendorId ?? null, p_hours: hours }));
+export const castVote = async (voteId: string, choice: 'yes' | 'unsure' | 'no') => check(await db.rpc('cast_vote', { p_vote: voteId, p_choice: choice }));

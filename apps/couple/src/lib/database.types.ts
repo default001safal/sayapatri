@@ -228,6 +228,152 @@ export type Database = {
           },
         ];
       };
+      family_ballots: {
+        Row: {
+          vote_id: string;
+          user_id: string;
+          choice: string;
+          at: string;
+        };
+        Insert: {
+          vote_id: string;
+          user_id: string;
+          choice: string;
+          at?: string;
+        };
+        Update: {
+          vote_id?: string;
+          user_id?: string;
+          choice?: string;
+          at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'family_ballots_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'family_ballots_vote_id_fkey';
+            columns: ['vote_id'];
+            isOneToOne: false;
+            referencedRelation: 'family_votes';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      family_messages: {
+        Row: {
+          id: string;
+          wedding_id: string;
+          author_id: string | null;
+          author_name: string | null;
+          kind: string;
+          body: string | null;
+          vendor_id: string | null;
+          vote_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          wedding_id: string;
+          author_id?: string | null;
+          author_name?: string | null;
+          kind?: string;
+          body?: string | null;
+          vendor_id?: string | null;
+          vote_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          wedding_id?: string;
+          author_id?: string | null;
+          author_name?: string | null;
+          kind?: string;
+          body?: string | null;
+          vendor_id?: string | null;
+          vote_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'family_messages_author_id_fkey';
+            columns: ['author_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'family_messages_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'family_messages_wedding_id_fkey';
+            columns: ['wedding_id'];
+            isOneToOne: false;
+            referencedRelation: 'weddings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      family_votes: {
+        Row: {
+          id: string;
+          wedding_id: string;
+          question: string;
+          vendor_id: string | null;
+          ends_at: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          wedding_id: string;
+          question: string;
+          vendor_id?: string | null;
+          ends_at: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          wedding_id?: string;
+          question?: string;
+          vendor_id?: string | null;
+          ends_at?: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'family_votes_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'family_votes_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'family_votes_wedding_id_fkey';
+            columns: ['wedding_id'];
+            isOneToOne: false;
+            referencedRelation: 'weddings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       feedback: {
         Row: {
           id: string;
@@ -296,6 +442,74 @@ export type Database = {
           source?: string | null;
         };
         Relationships: [];
+      };
+      join_requests: {
+        Row: {
+          id: string;
+          wedding_id: string;
+          invite_id: string | null;
+          user_id: string;
+          name: string;
+          phone: string | null;
+          created_at: string;
+          decided_at: string | null;
+          approved: boolean | null;
+          decided_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          wedding_id: string;
+          invite_id?: string | null;
+          user_id: string;
+          name: string;
+          phone?: string | null;
+          created_at?: string;
+          decided_at?: string | null;
+          approved?: boolean | null;
+          decided_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          wedding_id?: string;
+          invite_id?: string | null;
+          user_id?: string;
+          name?: string;
+          phone?: string | null;
+          created_at?: string;
+          decided_at?: string | null;
+          approved?: boolean | null;
+          decided_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'join_requests_decided_by_fkey';
+            columns: ['decided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'join_requests_invite_id_fkey';
+            columns: ['invite_id'];
+            isOneToOne: false;
+            referencedRelation: 'wedding_invites';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'join_requests_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'join_requests_wedding_id_fkey';
+            columns: ['wedding_id'];
+            isOneToOne: false;
+            referencedRelation: 'weddings';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       lagan_dates: {
         Row: {
@@ -759,6 +973,7 @@ export type Database = {
           hold_until: string | null;
           hold_reminded_at: string | null;
           celebration_id: string | null;
+          asked_by: string | null;
         };
         Insert: {
           id?: string;
@@ -778,6 +993,7 @@ export type Database = {
           hold_until?: string | null;
           hold_reminded_at?: string | null;
           celebration_id?: string | null;
+          asked_by?: string | null;
         };
         Update: {
           id?: string;
@@ -797,8 +1013,16 @@ export type Database = {
           hold_until?: string | null;
           hold_reminded_at?: string | null;
           celebration_id?: string | null;
+          asked_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'requests_asked_by_fkey';
+            columns: ['asked_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'requests_celebration_id_fkey';
             columns: ['celebration_id'];
@@ -929,18 +1153,28 @@ export type Database = {
           wedding_id: string;
           vendor_id: string;
           created_at: string;
+          added_by: string | null;
         };
         Insert: {
           wedding_id: string;
           vendor_id: string;
           created_at?: string;
+          added_by?: string | null;
         };
         Update: {
           wedding_id?: string;
           vendor_id?: string;
           created_at?: string;
+          added_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'shortlist_added_by_fkey';
+            columns: ['added_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'shortlist_vendor_id_fkey';
             columns: ['vendor_id'];
@@ -1261,6 +1495,7 @@ export type Database = {
           archived_reason: string | null;
           rating: number | null;
           review_count: number;
+          events: Database['public']['Enums']['event_kind'][];
         };
         Insert: {
           id?: string;
@@ -1289,6 +1524,7 @@ export type Database = {
           archived_reason?: string | null;
           rating?: number | null;
           review_count?: number;
+          events?: Database['public']['Enums']['event_kind'][];
         };
         Update: {
           id?: string;
@@ -1317,6 +1553,7 @@ export type Database = {
           archived_reason?: string | null;
           rating?: number | null;
           review_count?: number;
+          events?: Database['public']['Enums']['event_kind'][];
         };
         Relationships: [
           {
@@ -1335,23 +1572,130 @@ export type Database = {
           },
         ];
       };
+      wedding_invites: {
+        Row: {
+          id: string;
+          wedding_id: string;
+          code: string;
+          name: string;
+          relation: string | null;
+          side: string | null;
+          access: string;
+          sees_money: boolean;
+          phone: string | null;
+          created_by: string | null;
+          created_at: string;
+          expires_at: string;
+          used_by: string | null;
+          used_at: string | null;
+          cancelled_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          wedding_id: string;
+          code: string;
+          name: string;
+          relation?: string | null;
+          side?: string | null;
+          access?: string;
+          sees_money?: boolean;
+          phone?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          used_by?: string | null;
+          used_at?: string | null;
+          cancelled_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          wedding_id?: string;
+          code?: string;
+          name?: string;
+          relation?: string | null;
+          side?: string | null;
+          access?: string;
+          sees_money?: boolean;
+          phone?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          used_by?: string | null;
+          used_at?: string | null;
+          cancelled_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'wedding_invites_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'wedding_invites_used_by_fkey';
+            columns: ['used_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'wedding_invites_wedding_id_fkey';
+            columns: ['wedding_id'];
+            isOneToOne: false;
+            referencedRelation: 'weddings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       wedding_members: {
         Row: {
           wedding_id: string;
           user_id: string;
           relation: string | null;
+          name: string | null;
+          side: string | null;
+          access: string;
+          sees_money: boolean;
+          jobs: Database['public']['Enums']['category'][];
+          notify: string;
+          invited_by: string | null;
+          joined_at: string;
         };
         Insert: {
           wedding_id: string;
           user_id: string;
           relation?: string | null;
+          name?: string | null;
+          side?: string | null;
+          access?: string;
+          sees_money?: boolean;
+          jobs?: Database['public']['Enums']['category'][];
+          notify?: string;
+          invited_by?: string | null;
+          joined_at?: string;
         };
         Update: {
           wedding_id?: string;
           user_id?: string;
           relation?: string | null;
+          name?: string | null;
+          side?: string | null;
+          access?: string;
+          sees_money?: boolean;
+          jobs?: Database['public']['Enums']['category'][];
+          notify?: string;
+          invited_by?: string | null;
+          joined_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'wedding_members_invited_by_fkey';
+            columns: ['invited_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'wedding_members_user_id_fkey';
             columns: ['user_id'];
@@ -1386,6 +1730,9 @@ export type Database = {
           plan: string;
           lives_country: string | null;
           lives_city: string | null;
+          kind: Database['public']['Enums']['event_kind'];
+          title: string | null;
+          subject_name: string | null;
         };
         Insert: {
           id?: string;
@@ -1404,6 +1751,9 @@ export type Database = {
           plan?: string;
           lives_country?: string | null;
           lives_city?: string | null;
+          kind?: Database['public']['Enums']['event_kind'];
+          title?: string | null;
+          subject_name?: string | null;
         };
         Update: {
           id?: string;
@@ -1422,6 +1772,9 @@ export type Database = {
           plan?: string;
           lives_country?: string | null;
           lives_city?: string | null;
+          kind?: Database['public']['Enums']['event_kind'];
+          title?: string | null;
+          subject_name?: string | null;
         };
         Relationships: [
           {
@@ -1441,45 +1794,64 @@ export type Database = {
       archive_vendor: { Args: { p_vendor: string; p_reason: string }; Returns: undefined };
       booking_payment: { Args: { p_request: string }; Returns: { booking_id: string | null; amount: number | null; advance: number | null; currency: string | null; paid_at: string | null; paid_with: string | null; payable: boolean | null }[] };
       bs_label: { Args: { p_date_bs: string }; Returns: string };
+      can_plan: { Args: { w: string }; Returns: boolean };
       can_see_request: { Args: { req: string }; Returns: boolean };
+      can_write_request: { Args: { req: string }; Returns: boolean };
+      cancel_invite: { Args: { p_invite: string }; Returns: undefined };
       cancel_request: { Args: { p_request: string }; Returns: Database['public']['Tables']['requests']['Row'] };
+      cast_vote: { Args: { p_vote: string; p_choice: string }; Returns: undefined };
       category_from_word: { Args: { w: string }; Returns: Database['public']['Enums']['category'] };
       claim_vendor: { Args: { p_code: string }; Returns: string };
       confirm_booking: { Args: { p_request: string; p_amount?: number }; Returns: Database['public']['Tables']['bookings']['Row'] };
+      create_invite: { Args: { p_wedding: string; p_name: string; p_relation?: string; p_side?: string; p_access?: string; p_sees_money?: boolean; p_phone?: string }; Returns: Database['public']['Tables']['wedding_invites']['Row'] };
+      decide_join: { Args: { p_request: string; p_approve: boolean }; Returns: undefined };
       decline_request: { Args: { p_request: string }; Returns: Database['public']['Tables']['requests']['Row'] };
       delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       ensure_my_profile: { Args: Record<PropertyKey, never>; Returns: Database['public']['Tables']['profiles']['Row'] };
+      event_title: { Args: { w: string }; Returns: string };
       feedback_done: { Args: { p_id: string }; Returns: undefined };
       feedback_inbox: { Args: Record<PropertyKey, never>; Returns: { id: string | null; at: string | null; app: string | null; kind: string | null; body: string | null; name: string | null; phone: string | null }[] };
       funnel: { Args: { p_app?: string; p_since?: string; p_until?: string }; Returns: { step: number | null; name: string | null; devices: number | null; of_first: number | null }[] };
       hide_review: { Args: { p_review: string; p_hidden?: boolean }; Returns: undefined };
       hold_date: { Args: { p_request: string; p_days?: number }; Returns: Database['public']['Tables']['requests']['Row'] };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_couple: { Args: { w: string }; Returns: boolean };
       is_vendor_owner: { Args: { v: string }; Returns: boolean };
       is_wedding_member: { Args: { w: string }; Returns: boolean };
       leave_review: { Args: { p_request: string; p_rating: number; p_body?: string }; Returns: Database['public']['Tables']['reviews']['Row'] };
+      leave_wedding: { Args: { p_wedding: string }; Returns: undefined };
       mala_candidates: { Args: { p_wedding: string; p_date_bs: string; p_per_category?: number; p_celebration?: string }; Returns: Json };
       mark_advance_paid: { Args: { p_request: string; p_method?: Database['public']['Enums']['payment_provider'] }; Returns: Database['public']['Tables']['bookings']['Row'] };
       my_requests: { Args: Record<PropertyKey, never>; Returns: { id: string | null; vendor_id: string | null; date_bs: string | null; guests: number | null; status: Database['public']['Enums']['request_status'] | null; source: string | null; package_id: string | null; quote: Json | null; quote_amount: number | null; hold_until: string | null; visit_at: string | null; created_at: string | null; updated_at: string | null; bride_name: string | null; groom_name: string | null; planner_role: string | null; city: string | null; abroad: boolean | null; lives_in: string | null; budget: string | null; plan: string | null; lives_city: string | null; celebration_kind: string | null; celebration_country: string | null; celebration_city: string | null }[] };
       my_vendor_id: { Args: Record<PropertyKey, never>; Returns: string };
       open_invites: { Args: Record<PropertyKey, never>; Returns: { code: string | null; vendor_id: string | null; vendor_name: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; country: string | null; note: string | null; created_at: string | null; expires_at: string | null }[] };
+      preview_invite: { Args: { p_code: string }; Returns: { result: string | null; bride_name: string | null; groom_name: string | null; city: string | null; dates: string[] | null; invite_name: string | null; relation: string | null; side: string | null; access: string | null; sees_money: boolean | null; for_me: boolean | null }[] };
+      redeem_invite: { Args: { p_code: string }; Returns: { result: string | null; wedding: string | null; invite_name: string | null }[] };
+      remove_member: { Args: { p_wedding: string; p_user: string }; Returns: undefined };
       reply_to_review: { Args: { p_review: string; p_reply: string }; Returns: Database['public']['Tables']['reviews']['Row'] };
+      resend_invite: { Args: { p_invite: string }; Returns: Database['public']['Tables']['wedding_invites']['Row'] };
       review_queue: { Args: Record<PropertyKey, never>; Returns: { vendor_id: string | null; vendor_name: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; country: string | null; owner_phone: string | null; status: Database['public']['Enums']['verification_status'] | null; instagram: string | null; facebook: string | null; tiktok: string | null; website: string | null; past_work: Json | null; registration_no: string | null; document_paths: string[] | null; reviewer_note: string | null; submitted_at: string | null; photos: number | null; packages: number | null }[] };
       review_vendor: { Args: { p_vendor: string; p_decision: Database['public']['Enums']['verification_status']; p_note?: string; p_badge?: string }; Returns: Database['public']['Tables']['vendor_verifications']['Row'] };
       search_vendors: { Args: { p_query?: string; p_category?: Database['public']['Enums']['category']; p_dates?: string[]; p_guests?: number; p_area?: string; p_limit?: number; p_country?: string; p_city?: string; p_ships?: boolean }; Returns: { id: string | null; slug: string | null; name: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; place: string | null; kind: string | null; capacity: number | null; verified_in: string | null; film: string | null; reply_minutes: number | null; from_amount: number | null; free_dates: string[] | null; free_count: number | null; cover_path: string | null; country: string | null; currency: string | null; reach: string | null; ships_abroad: boolean | null; languages: string[] | null }[] };
+      sees_money: { Args: { w: string }; Returns: boolean };
       send_quote: { Args: { p_request: string; p_quote: Json }; Returns: Database['public']['Tables']['requests']['Row'] };
+      set_my_notify: { Args: { p_wedding: string; p_notify: string }; Returns: undefined };
       set_visit: { Args: { p_request: string; p_at: string }; Returns: Database['public']['Tables']['requests']['Row'] };
       start_payment: { Args: { p_request: string; p_provider: Database['public']['Enums']['payment_provider']; p_test?: boolean }; Returns: Database['public']['Tables']['payments']['Row'] };
+      start_vote: { Args: { p_wedding: string; p_question: string; p_vendor?: string; p_hours?: number }; Returns: Database['public']['Tables']['family_votes']['Row'] };
       try_uuid: { Args: { t: string }; Returns: string };
+      update_member: { Args: { p_wedding: string; p_user: string; p_access?: string; p_sees_money?: boolean; p_side?: string; p_name?: string; p_jobs?: Database['public']['Enums']['category'][] }; Returns: undefined };
       vendor_free_on: { Args: { p_vendor: string; p_date_bs: string }; Returns: boolean };
       vendor_from_amount: { Args: { p_vendor: string; p_guests: number }; Returns: number };
       vendor_visible: { Args: { v: string }; Returns: boolean };
+      wedding_budget: { Args: { w: string }; Returns: string };
       word_describes: { Args: { w: string }; Returns: boolean };
     };
     Enums: {
       app_role: 'couple' | 'vendor' | 'admin';
       availability: 'free' | 'booked' | 'pending';
       category: 'venue' | 'photo' | 'makeup' | 'mehendi' | 'catering' | 'decor' | 'pandit' | 'band' | 'planner' | 'astrologer' | 'mandap' | 'flowers' | 'bridal_wear' | 'groom_wear' | 'jewellery' | 'cards' | 'video_invites' | 'gifts' | 'dj' | 'singers' | 'choreography' | 'emcee' | 'sweets' | 'photo_booth' | 'transport' | 'stays' | 'reels';
+      event_kind: 'pasni' | 'bratabandha' | 'wedding' | 'housewarming' | 'birthday' | 'puja' | 'rites' | 'other';
       lagan_time: 'day' | 'night' | 'both';
       mala_status: 'draft' | 'saved' | 'sent';
       payment_provider: 'khalti' | 'esewa' | 'cash' | 'bank';

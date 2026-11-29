@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
-import { OnboardingScreen } from '@/components/onboarding';
+import { OnboardingScreen, stepOf } from '@/components/onboarding';
+import { CATEGORY_EVENTS, getEvent } from '@/data/events';
 import { Chip } from '@/components/buttons';
 import { CATEGORIES, ESSENTIALS } from '@/data/vendors';
 import { usePlanner } from '@/store/planner';
@@ -11,26 +12,29 @@ import { colors, radius } from '@/theme/tokens';
 
 /** Anything not booked yet becomes the starting shortlist on Home. */
 export default function NeedsScreen() {
+  const kind = usePlanner((s) => s.kind);
+  // A shraddha is never offered a DJ.
+  const fits = (id: (typeof CATEGORIES)[number]['id']) => CATEGORY_EVENTS[id]?.includes(kind) ?? true;
   const needs = usePlanner((s) => s.needs);
   const toggleNeed = usePlanner((s) => s.toggleNeed);
   return (
     <OnboardingScreen
-      step={6}
+      step={stepOf('needs', kind)}
       eyebrow="के-के चाहिन्छ?"
       title="What do you still need?"
       lead={
         <>
-          {'Pick everything you haven’t booked yet. '}
+          {`Picked for a ${getEvent(kind).label.toLowerCase()}. Change any of it, then `}
           <AppText size={15} lineHeight={22} weight="bold">
             Mala
           </AppText>
-          {', your AI planner, will build your first package from these.'}
+          {', your AI planner, builds your first package from what’s left.'}
         </>
       }
       cta={needs.length ? `Continue with ${needs.length}` : 'Continue'}
       onNext={() => router.push('/onboarding/phone')}>
       <View accessibilityLabel="Categories you need" style={styles.grid}>
-        {CATEGORIES.filter((c) => ESSENTIALS.includes(c.id)).map((c) => {
+        {CATEGORIES.filter((c) => ESSENTIALS.includes(c.id) && fits(c.id)).map((c) => {
           const on = needs.includes(c.id);
           return (
             <Pressable
@@ -61,7 +65,7 @@ export default function NeedsScreen() {
         And the rest
       </AppText>
       <View accessibilityLabel="More you might need" style={styles.more}>
-        {CATEGORIES.filter((c) => !ESSENTIALS.includes(c.id)).map((c) => (
+        {CATEGORIES.filter((c) => !ESSENTIALS.includes(c.id) && fits(c.id)).map((c) => (
           <Chip key={c.id} label={c.label} selected={needs.includes(c.id)} height={38} size={14} onPress={() => toggleNeed(c.id)} />
         ))}
       </View>

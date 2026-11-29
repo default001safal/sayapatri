@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Chip, IconButton } from '@/components/buttons';
 import { Icon } from '@/components/Icon';
-import { OnboardingScreen } from '@/components/onboarding';
+import { OnboardingScreen, stepOf } from '@/components/onboarding';
+import { getEvent } from '@/data/events';
 import { groupLakh } from '@/lib/format';
 import { BUDGETS, getBudget, usePlanner } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
@@ -23,15 +24,16 @@ function budgetHint(min: number, max: number, guests: number) {
 
 /** Guest count and budget in lakh, converted to USD for families abroad, with a per-guest estimate. */
 export default function SizeScreen() {
+  const kind = usePlanner((s) => s.kind);
   const { guests, budget, abroad, update } = usePlanner();
   const band = getBudget(budget);
   const hint = budgetHint(band.min, band.max, guests);
 
   return (
     <OnboardingScreen
-      step={5}
+      step={stepOf('size', kind)}
       eyebrow="कति जना?"
-      title="How big is the wedding?"
+      title={`How big is the ${getEvent(kind).label.toLowerCase()}?`}
       lead="Rough numbers are fine. You can change them anytime."
       cta="Continue"
       onNext={() => router.push('/onboarding/needs')}>

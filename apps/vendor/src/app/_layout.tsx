@@ -78,6 +78,7 @@ export default function RootLayout() {
             <Stack.Screen name="photos" />
             <Stack.Screen name="verification" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="preview" />
+            <Stack.Screen name="ceremonies" />
             <Stack.Screen name="settings" />
             <Stack.Screen name="where" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="reviews" />

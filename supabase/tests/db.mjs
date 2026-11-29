@@ -27,6 +27,9 @@ export async function boot() {
     await server.initialise();
     await server.start();
     const client = new pg.Client({ host: 'localhost', port, user: 'postgres', password: 'postgres', database: 'postgres' });
+    // Shutting the server down raises on the client too; without this the teardown noise
+    // crashes node and hides the migration error that actually caused it.
+    client.on('error', () => {});
     await client.connect();
     await client.query(readFileSync(join(here, 'shim.sql'), 'utf8'));
     for (const file of readdirSync(migrations).filter((f) => f.endsWith('.sql')).sort()) {

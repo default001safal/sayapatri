@@ -31,6 +31,7 @@ ok('"Most booked" survives', v.packages?.[1].popular === true);
 ok('prices come in their order, with units', v.prices[0].label === 'Per plate' && v.prices[0].unit === 'plate' && v.prices[1].unit === undefined, v.prices);
 ok('what they said about a date is kept', v.availability['2083-11-11'] === 'booked');
 ok('a vendor from the samples keeps its illustration', v.photo === 'lawn', v.photo);
+ok('a vendor from the samples says which sample it is', v.sampleOf === 'garden-lawn', v.sampleOf);
 ok('no uploads: no photo urls', v.photoUrls === undefined);
 const real = toVendor(vendorRow({ slug: 'someone-new', vendor_photos: [{ storage_path: 'uuid-1/b.jpg', sort: 1 }, { storage_path: 'uuid-1/a.jpg', sort: 0 }] }), url);
 ok('a new vendor gets the plain placeholder', typeof real.photo === 'object');
@@ -46,7 +47,7 @@ const ME = 'me', VENDOR = 'them';
 const req = (over: Partial<RequestRow>): RequestRow => ({
   id: 'r1', wedding_id: 'w', vendor_id: 'v1', mala_id: null, celebration_id: null, source: 'Garden mala', date_bs: '2083-11-16', guests: 300, status: 'waiting',
   hold_until: null, hold_reminded_at: null, visit_at: null, quote_amount: null, quote: null, package_id: null,
-  created_at: '2026-11-08T10:00:00Z', updated_at: '2026-11-08T10:00:00Z', messages: [], ...over,
+  created_at: '2026-11-08T10:00:00Z', updated_at: '2026-11-08T10:00:00Z', asked_by: null, messages: [], ...over,
 });
 const t1 = toThreads([
   req({ id: 'r1', messages: [

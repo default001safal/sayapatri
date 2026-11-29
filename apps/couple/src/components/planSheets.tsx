@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { datesTitle } from '@/data/events';
 import { Chip, PrimaryButton } from '@/components/buttons';
 import { Stepper } from '@/components/controls';
 import { Tika } from '@/components/decor';
@@ -164,10 +165,10 @@ export function DetailsSheet({ onClose, onCity }: { onClose: () => void; onCity:
           style={styles.flex}
         />
       }>
-      <SheetRow icon="location-01" label="Wedding city" value={p.city} onPress={onCity} />
+      <SheetRow icon="location-01" label="City" value={p.city} onPress={onCity} />
       <SheetRow
         icon="calendar-heart"
-        label="Lagan dates"
+        label={datesTitle(p.kind)}
         value={p.laganDates.length ? datesSummary(p.laganDates).replace(/, /g, ' · ') : 'Add dates'}
         onPress={() => {
           onClose();

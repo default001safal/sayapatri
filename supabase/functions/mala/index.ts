@@ -80,11 +80,15 @@ Deno.serve(async (req) => {
 
     // ---------- The wedding, and the dates the pandit gave them ----------
     const weddingQuery = db.from('weddings').select('id, city, guests, budget, needs').limit(1);
+    // Row level security decides which wedding this is: their own, or one they plan with.
     const { data: weddingRow, error: weddingError } = body.wedding_id
       ? await weddingQuery.eq('id', body.wedding_id).maybeSingle()
-      : await weddingQuery.eq('owner_id', user.id).maybeSingle();
+      : await weddingQuery.order('created_at').maybeSingle();
     if (weddingError) return done({ error: weddingError.message }, 400);
     if (!weddingRow) return done({ error: 'Add your wedding details first' }, 400);
+    // Family the couple hasn't shown the money to get Mala without the budget.
+    const { data: shownBudget, error: budgetError } = await db.rpc('wedding_budget', { w: weddingRow.id });
+    const budget = !budgetError && typeof shownBudget === 'string' ? shownBudget : weddingRow.budget;
 
     // ---------- Which celebration: the one asked for, else the wedding at home ----------
     const { data: celebrationRows } = await db
@@ -119,7 +123,7 @@ Deno.serve(async (req) => {
       city: weddingRow.city,
       place,
       guests: celebration?.guests ?? weddingRow.guests,
-      budget: weddingRow.budget,
+      budget,
       needs: weddingRow.needs ?? [],
       lagan,
     };

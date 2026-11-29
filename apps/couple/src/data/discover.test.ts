@@ -43,6 +43,14 @@ const makeup = buildDiscover({ ...base, needs: ['makeup'] });
 ok('makeup offers first', makeup.offers[0]?.vendor.category === 'makeup', makeup.offers[0]?.vendor.id);
 ok('makeup first in top rated', makeup.topRated[0]?.category.id === 'makeup', makeup.topRated.map((g) => g.category.id));
 
+// In the live app the samples come from the database with new ids; their offers still follow them.
+const seeded = allVendors().map((v) => ({ ...v, id: `uuid-${v.id}`, sampleOf: v.id }));
+const live = buildDiscover({ ...base, all: seeded });
+ok('seeded samples keep their offers in the live app', live.offers.length === d.offers.length, live.offers.length);
+ok('and their real weddings', live.stories.length === d.stories.length);
+const realOnly = buildDiscover({ ...base, all: seeded.map((v) => ({ ...v, sampleOf: undefined })) });
+ok('real vendors never pick up sample offers', realOnly.offers.length === 0 && realOnly.stories.length === 0);
+
 if (failures) {
   console.log(`\n${failures} failed`);
   process.exit(1);

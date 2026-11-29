@@ -6,6 +6,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { AppText } from '@/components/AppText';
 import { PrimaryButton } from '@/components/buttons';
+import { Face, VIA_LABEL, type Via } from '@/components/family';
+import { InviteSheet } from '@/components/familySheets';
 import { Icon } from '@/components/Icon';
 import { useColumnWidth } from '@/components/decor';
 import { LaganCard } from '@/components/LaganCard';
@@ -18,9 +20,10 @@ import { dateLabel } from '@/lib/bs-calendar';
 import { formatMoney } from '@/lib/format';
 import { buildPackage, readPrompt } from '@/lib/mala';
 import { servingPlace, usePlace } from '@/lib/place';
-import { completeOnboarding } from '@/data/sync';
-import { greetName, usePlanner } from '@/store/planner';
-import { colors, radius } from '@/theme/tokens';
+import { eventTitle } from '@/data/events';
+import { completeOnboarding, saveWeddingNow } from '@/data/sync';
+import { usePlanner } from '@/store/planner';
+import { colors, festive, radius } from '@/theme/tokens';
 
 const DHAKA = require('../../../assets/images/dhaka-tone.png');
 
@@ -34,6 +37,9 @@ export default function ReadyScreen() {
   const laganDates = place.dates;
   const guests = place.celebration?.guests ?? planner.guests;
   const [saving, setSaving] = useState(false);
+  const [via, setVia] = useState<Via | null>(null);
+  // Who they'd plan with first: the other half of the couple, when it's the bride or groom setting up.
+  const partner = planner.role === 'Bride' ? planner.groomName.trim() : planner.role === 'Groom' ? planner.brideName.trim() : '';
   /** Saves the wedding (outside demo mode), then opens the app at `to`. */
   const finish = async (to: '/mala' | '/') => {
     if (saving) return;
@@ -69,7 +75,7 @@ export default function ReadyScreen() {
           शुभकामना!
         </AppText>
         <AppText font="display" size={28} lineHeight={32} accessibilityRole="header" style={styles.title}>
-          {`Your plan is ready, ${greetName(planner)}`}
+          {`${eventTitle(planner)} is ready to plan`}
         </AppText>
         <View style={styles.card}>
           <LaganCard />
@@ -124,7 +130,39 @@ export default function ReadyScreen() {
             </View>
           </Pressable>
         ) : null}
+
+        {/* Planning together: right after the plan is saved, when there's something to share. */}
+        <View style={styles.invite}>
+          <View style={styles.inviteTop}>
+            <View style={styles.pair}>
+              {partner ? <Face name={partner} id="partner" size={34} /> : null}
+              <View style={[styles.plus, partner ? styles.plusAfter : null]}>
+                <AppText size={16} weight="bold" color={festive.maroon}>
+                  +
+                </AppText>
+              </View>
+            </View>
+            <View style={styles.flex}>
+              <AppText size={16} lineHeight={21} weight="semibold" color={festive.maroon}>
+                {partner ? `Plan it with ${partner} and family` : 'Plan it with your family'}
+              </AppText>
+              <AppText size={13.5} lineHeight={18} color={colors.muted}>
+                They see the same plan on their own phones
+              </AppText>
+            </View>
+          </View>
+          <View style={styles.vias}>
+            {(['whatsapp', 'viber', 'more'] as Via[]).map((v) => (
+              <Pressable key={v} accessibilityRole="button" accessibilityLabel={`Invite on ${VIA_LABEL[v]}`} onPress={() => setVia(v)} style={({ pressed }) => [styles.via, pressed && { backgroundColor: colors.fill }]}>
+                <AppText size={14} weight="semibold" color={v === 'whatsapp' ? colors.green : v === 'viber' ? '#59267C' : colors.ink}>
+                  {VIA_LABEL[v]}
+                </AppText>
+              </Pressable>
+            ))}
+          </View>
+        </View>
       </ScrollView>
+      <InviteSheet visible={!!via} onClose={() => setVia(null)} via={via ?? 'whatsapp'} partnerFirst beforeSend={saveWeddingNow} />
       <View style={[styles.footer, { paddingBottom: insets.bottom + 32 }]}>
         <PrimaryButton label={saving ? 'Saving your plan…' : 'See my wedding team'} disabled={saving} onPress={() => finish('/')} />
       </View>
@@ -149,4 +187,11 @@ const styles = StyleSheet.create({
   total: { marginTop: 12, flexDirection: 'row', alignItems: 'center' },
   well: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: 20, paddingTop: 12 },
+  invite: { marginTop: 16, padding: 14, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1.5, borderStyle: 'dashed', borderColor: festive.marigold, gap: 12 },
+  inviteTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  pair: { flexDirection: 'row', alignItems: 'center' },
+  plus: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.white, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#D9B98A', alignItems: 'center', justifyContent: 'center' },
+  plusAfter: { marginLeft: -8 },
+  vias: { flexDirection: 'row', gap: 8 },
+  via: { flex: 1, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
 });

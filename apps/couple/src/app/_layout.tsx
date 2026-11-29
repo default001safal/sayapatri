@@ -73,6 +73,8 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="browse" />
             <Stack.Screen name="categories" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
+            <Stack.Screen name="events/index" />
+            <Stack.Screen name="events/[kind]" />
             <Stack.Screen name="celebrations" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="search" options={{ animation: 'fade' }} />
             <Stack.Screen name="vendor/[id]" />

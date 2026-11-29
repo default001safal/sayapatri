@@ -7,10 +7,13 @@ import { Icon } from '@/components/Icon';
 import { BackHeader } from '@/components/ui';
 import { CATEGORIES, CATEGORY_GROUPS, NEW_CATEGORIES, useVendors } from '@/data/vendors';
 import { servingPlace, shippingTo, usePlace } from '@/lib/place';
+import { getEvent } from '@/data/events';
+import { usePlanner } from '@/store/planner';
 import { colors, layout, radius } from '@/theme/tokens';
 
 /** Everyone a wedding needs: every kind of vendor, grouped, with how many work this place. */
 export default function CategoriesScreen() {
+  const kind = usePlanner((s) => s.kind);
   const all = useVendors();
   const place = usePlace();
   const here = [...servingPlace(all, place), ...(place.abroad ? shippingTo(all, place) : [])];
@@ -21,7 +24,7 @@ export default function CategoriesScreen() {
       <View style={styles.head}>
         <BackHeader
           ne="सबै किसिम"
-          title="Everyone your wedding needs"
+          title={`Everyone your ${getEvent(kind).label.toLowerCase()} needs`}
           sub={`${CATEGORIES.length} kinds of vendors · ${place.abroad ? `around ${place.city}` : place.city}`}
         />
       </View>

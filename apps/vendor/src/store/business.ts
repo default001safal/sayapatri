@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { IconName } from '@/components/Icon';
+import { defaultEvents, type EventKind } from '@/data/events';
 import type { CategoryId } from '@/data/categories';
 import * as api from '@/data/api';
 import type { DateKey } from '@/lib/bs-calendar';
@@ -78,6 +79,8 @@ type BusinessState = {
   phone: string;
   name: string;
   category: CategoryId;
+  /** The ceremonies this business works. */
+  events: EventKind[];
   area: string;
   place: string;
   /** Where the business is: 'NP', or a country abroad ('US'). `area` is then a metro ("Dallas–Fort Worth"). */
@@ -103,7 +106,7 @@ type BusinessState = {
   notify: { requests: boolean; reminders: boolean };
   toast: Toast | null;
 
-  update: (patch: Partial<Pick<BusinessState, 'owner' | 'phone' | 'name' | 'category' | 'area' | 'place' | 'country' | 'currency' | 'reach' | 'shipsAbroad' | 'languages' | 'capacity' | 'about'>>) => void;
+  update: (patch: Partial<Pick<BusinessState, 'owner' | 'phone' | 'name' | 'category' | 'area' | 'place' | 'country' | 'currency' | 'reach' | 'shipsAbroad' | 'languages' | 'capacity' | 'about' | 'events'>>) => void;
   finishOnboarding: () => void;
   signOut: () => void;
   setDay: (key: DateKey, state: DayState) => void;
@@ -191,6 +194,7 @@ const DEMO_START: Data = {
   phone: '980 123 4567',
   name: 'Garden lawn banquet',
   category: 'venue',
+  events: defaultEvents('venue'),
   area: 'Lalitpur',
   place: 'Jhamsikhel, Lalitpur',
   country: 'NP',

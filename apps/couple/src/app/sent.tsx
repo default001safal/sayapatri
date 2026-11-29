@@ -13,7 +13,7 @@ import { colors, radius } from '@/theme/tokens';
 const STEPS = [
   ['Vendors reply in Inbox', 'Most answer within a few hours.'],
   ['They hold the date', 'A free date can be held for you while you decide.'],
-  ['You confirm', 'Then it’s on your wedding team, with a receipt.'],
+  ['You confirm', 'Then they’re on your team, with a receipt.'],
 ];
 
 /** After sending a mala's requests: what happens next, and Inbox one tap away. */

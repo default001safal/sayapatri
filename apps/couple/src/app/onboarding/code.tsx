@@ -4,14 +4,16 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from '
 
 import { AppText } from '@/components/AppText';
 import { TextButton } from '@/components/buttons';
-import { OnboardingScreen } from '@/components/onboarding';
+import { OnboardingScreen, stepOf } from '@/components/onboarding';
 import { loadEverything } from '@/data/sync';
 import { EMAIL_CODE_LENGTH, sendCode, sendEmailCode, verifyCode, verifyEmailCode } from '@/lib/auth';
+import { useFamily } from '@/store/family';
 import { usePlanner } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
 
 /** The code from a text or an email, with autofill. In demo mode any digits work. */
 export default function CodeScreen() {
+  const kind = usePlanner((s) => s.kind);
   const { to, e164, email } = useLocalSearchParams<{ to?: string; e164?: string; email?: string }>();
   const LENGTH = email ? EMAIL_CODE_LENGTH : 6;
   const [code, setCode] = useState('');
@@ -38,12 +40,12 @@ export default function CodeScreen() {
     // loading it opens the app. Everyone else finishes onboarding.
     await loadEverything();
     setBusy(false);
-    if (!usePlanner.getState().onboarded) router.push('/onboarding/ready');
+    if (!usePlanner.getState().onboarded) router.push(useFamily.getState().joining ? '/onboarding/join' : '/onboarding/ready');
   };
 
   return (
     <OnboardingScreen
-      step={7}
+      step={stepOf('signin', kind)}
       eyebrow="कोड हाल्नुहोस्"
       title="Enter the code"
       lead={`We sent ${LENGTH} digits to ${to ?? (email ? 'your email' : 'your phone')}.${email ? ' Check spam if it isn’t there in a minute.' : ''}`}

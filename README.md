@@ -212,6 +212,16 @@ main, after the functions' tests pass. It needs a `SUPABASE_ACCESS_TOKEN` reposi
 personal access token from supabase.com › Account › Access Tokens). Database changes are still
 pasted into the SQL editor; every migration from 11 Nov on is safe to paste twice.
 
+Two are waiting to be pasted, in this order:
+
+1. `supabase/migrations/20261124000000_coplan.sql` — planning together: members and what each can
+   do, invites, the family chat and its votes, and hiding the budget from whoever shouldn't see it.
+2. `supabase/migrations/20261128000000_events.sql` — every ceremony, not just weddings: a plan gains
+   the kind of ceremony it is, vendors say which ceremonies they work, and Mala stops offering a DJ
+   for a shraddha.
+
+Redeploy the `mala` edge function after the second one, since it reads the new column.
+
 ## Paying the advance
 
 Couples pay a booking's advance from the chat, with Khalti or eSewa; the vendor sees it paid on the

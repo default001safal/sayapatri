@@ -103,7 +103,7 @@ export default function SettingsScreen() {
         visible={sheet === 'delete'}
         onClose={() => (deleting ? undefined : setSheet(null))}
         title="Delete your account?"
-        body="Your wedding plan, lagan dates, shortlist, malas and requests are deleted for good. Vendors keep the messages you sent them, without your name. This can’t be undone.">
+        body="Every plan you have — its dates, shortlist, malas and requests — is deleted for good. Vendors keep the messages you sent them, without your name. This can’t be undone.">
         <PrimaryButton
           label={deleting ? 'Deleting…' : 'Delete everything'}
           height={50}

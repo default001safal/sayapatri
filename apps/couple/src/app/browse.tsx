@@ -10,6 +10,7 @@ import { Sheet, SheetLabel } from '@/components/sheet';
 import { BackHeader, TikaChip } from '@/components/ui';
 import { VendorRow } from '@/components/vendors';
 import { CATEGORIES, CATEGORY_GROUPS, getCategory, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
+import { servesEvent, type EventKind } from '@/data/events';
 import { availabilityFor, freeCount } from '@/lib/availability';
 import { adChipLabel, dateLabel, datesSentence, type DateKey } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
@@ -18,7 +19,7 @@ import { goToTab } from '@/lib/navigation';
 import { servingPlace, shippingTo, usePlace } from '@/lib/place';
 import { colors, layout } from '@/theme/tokens';
 
-type Params = { category?: string; group?: string; list?: 'free' | 'ships' };
+type Params = { category?: string; group?: string; list?: 'free' | 'ships'; event?: string };
 
 type Guests = 'u300' | '300' | '600';
 type Plate = 'u1500' | '1500' | '2500';
@@ -62,8 +63,11 @@ const toggleIn = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter(
 
 /** A category, or everyone free on your dates, as list rows with quick filters and a full filter sheet. */
 export default function BrowseScreen() {
-  const ALL = useVendors();
-  const { category, group, list } = useLocalSearchParams<Params>();
+  const { category, group, list, event } = useLocalSearchParams<Params>();
+  // Opened from a ceremony's page: show who works THAT ceremony, not the one being planned.
+  const planning = useVendors();
+  const everyone = useVendors({ all: true });
+  const ALL = event ? everyone.filter((v) => servesEvent(v, event as EventKind)) : planning;
   const place = usePlace();
   const laganDates = place.dates;
   const city = place.city;

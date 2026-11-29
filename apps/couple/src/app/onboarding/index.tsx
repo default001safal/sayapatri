@@ -7,6 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppText, NeWord } from '@/components/AppText';
 import { PrimaryButton, TextButton } from '@/components/buttons';
 import { useColumnWidth } from '@/components/decor';
+import { FaceStack } from '@/components/family';
 import { Icon, type IconName } from '@/components/Icon';
 import { Mark } from '@/components/Mark';
 import { Sheet } from '@/components/sheet';
@@ -23,19 +24,21 @@ const COPY = {
     toggle: 'नेपाली',
     toggleLabel: 'नेपालीमा हेर्नुहोस् (View in Nepali)',
     hello: 'Welcome to',
-    sub: 'Find trusted vendors for your perfect day.',
-    promises: ['Verified vendors', 'Free on your dates', 'Prices upfront'],
+    sub: 'Every ceremony, one place to plan it.',
+    promises: ['Verified vendors', 'Free on your saait', 'Prices upfront'],
     cta: 'Get started',
     account: 'I already have an account',
+    join: 'Joining family? Enter an invite code',
   },
   ne: {
     toggle: 'English',
     toggleLabel: 'View in English',
     hello: 'स्वागत छ',
-    sub: 'बिहेको तयारी, एकै ठाउँमा।',
-    promises: ['जाँचेका मान्छे', 'तपाईंको लगनमा खाली', 'रेट पहिल्यै'],
+    sub: 'बिहे, ब्रतबन्ध, पास्नी — सबैको तयारी एकै ठाउँमा।',
+    promises: ['जाँचेका मान्छे', 'तपाईंको साइतमा खाली', 'रेट पहिल्यै'],
     cta: 'सुरु गरौं',
     account: 'मेरो खाता पहिले नै छ',
+    join: 'परिवारको योजनामा जोडिने? कोड हाल्नुस्',
   },
 };
 const PROMISE_ICONS: IconName[] = ['checkmark-badge-01', 'calendar-heart', 'wallet-01'];
@@ -86,11 +89,11 @@ export default function WelcomeScreen() {
         <View style={styles.divider} />
         {ne ? (
           <AppText font="ne" weight="semibold" size={30} lineHeight={40} align="center" accessibilityRole="header" style={styles.title}>
-            <NeWord>साइत</NeWord> देखि <NeWord>बिदाइ</NeWord> सम्म
+            <NeWord>साइत</NeWord> देखि <NeWord>सम्झना</NeWord> सम्म
           </AppText>
         ) : (
           <AppText font="display" size={30} lineHeight={36} align="center" accessibilityRole="header" style={styles.title}>
-            From <NeWord>साइत</NeWord> to <NeWord>बिदाइ</NeWord>
+            From <NeWord>साइत</NeWord> to <NeWord>सम्झना</NeWord>
           </AppText>
         )}
         <AppText font={bodyFont} size={15.5} lineHeight={22} color={colors.muted} align="center" style={styles.sub}>
@@ -109,8 +112,18 @@ export default function WelcomeScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 22 }]}>
-        <PrimaryButton label={t.cta} onPress={() => router.push('/onboarding/couple')} />
+        <PrimaryButton label={t.cta} onPress={() => router.push('/onboarding/what')} />
         <TextButton label={t.account} onPress={() => router.push('/onboarding/phone')} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.join}
+          onPress={() => router.push('/onboarding/join')}
+          style={({ pressed }) => [styles.join, pressed && { backgroundColor: colors.fillPressed }]}>
+          <FaceStack people={[{ id: 'ama', name: 'Am' }, { id: 'buwa', name: 'Bu' }]} size={24} ring={colors.fill} />
+          <AppText font={bodyFont} size={14} weight="semibold" color={colors.sindoor}>
+            {t.join}
+          </AppText>
+        </Pressable>
         {ne ? (
           <AppText font="neBody" size={12} lineHeight={17} color={colors.muted} align="center">
             जारी राख्दा तपाईं हाम्रा{' '}
@@ -192,5 +205,6 @@ const styles = StyleSheet.create({
   promise: { flex: 1, alignItems: 'center', gap: 8 },
   footer: { paddingHorizontal: 20, paddingTop: 12, gap: 6 },
   link: { textDecorationLine: 'underline' },
+  join: { alignSelf: 'center', marginBottom: 6, height: 40, paddingLeft: 8, paddingRight: 14, borderRadius: 20, backgroundColor: colors.fill, flexDirection: 'row', alignItems: 'center', gap: 8 },
   para: { marginBottom: 12 },
 });

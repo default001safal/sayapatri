@@ -6,6 +6,7 @@ import { create } from 'zustand';
 
 import type { IconName } from '@/components/Icon';
 import type { DateKey } from '@/lib/bs-calendar';
+import { servesEvent, type EventKind } from '@/data/events';
 import { DEMO } from '@/lib/mode';
 import { CITIES } from '@/data/places';
 import { money, type Reach } from '@/data/world';
@@ -54,7 +55,7 @@ export const CATEGORIES: Category[] = [
   { id: 'bridal_wear', label: 'Bridal wear', short: 'Bridal wear', icon: 'cat-bridal', ne: 'दुलहीको लुगा', group: 'wear' },
   { id: 'groom_wear', label: 'Daura & suits', short: 'Groom wear', icon: 'cat-groom', ne: 'दौरा–सुरुवाल, सुट', group: 'wear' },
   { id: 'jewellery', label: 'Jewellery', short: 'Jewellery', icon: 'cat-jewellery', ne: 'गहना', group: 'wear' },
-  { id: 'cards', label: 'Wedding cards', short: 'Cards', icon: 'cat-cards', ne: 'निम्तो कार्ड', group: 'cards' },
+  { id: 'cards', label: 'Invitation cards', short: 'Cards', icon: 'cat-cards', ne: 'निम्तो कार्ड', group: 'cards' },
   { id: 'video_invites', label: 'Video invites', short: 'Video invite', icon: 'cat-video', ne: 'भिडियो निम्तो', group: 'cards' },
   { id: 'gifts', label: 'Return gifts', short: 'Return gifts', icon: 'cat-gifts', ne: 'कोसेली', group: 'cards' },
   { id: 'dj', label: 'DJ & sound', short: 'DJ', icon: 'cat-dj', ne: 'डीजे', group: 'party' },
@@ -141,6 +142,10 @@ export type Vendor = {
   /** What couples said after their weddings: the average out of 5, and how many reviews. */
   rating?: number;
   reviewCount?: number;
+  /** SAMPLE ONLY: the sample this listing was seeded from, so its demo photos and offers follow it. Gone once the samples are archived. */
+  sampleOf?: string;
+  /** The ceremonies this vendor works. Empty or missing: whatever their category usually does. */
+  events?: EventKind[];
 };
 
 export const vendorCurrency = (v: Pick<Vendor, 'currency'>) => v.currency ?? 'NPR';
@@ -573,7 +578,7 @@ export const SAMPLE_VENDORS: Vendor[] = [
 // Demo mode starts with the samples. Otherwise it starts empty and fills from the database
 // (see data/catalog.ts), and screens that subscribe with useVendors() re-render when it does.
 
-type Catalog = { vendors: Vendor[]; byId: Map<string, Vendor>; loaded: boolean };
+type Catalog = { vendors: Vendor[]; byId: Map<string, Vendor>; loaded: boolean; activeKind?: EventKind };
 const index = (vendors: Vendor[]): Catalog => ({ vendors, byId: new Map(vendors.map((v) => [v.id, v])), loaded: true });
 
 export const useCatalog = create<Catalog>(() => (DEMO ? index(SAMPLE_VENDORS) : { vendors: [], byId: new Map(), loaded: false }));
@@ -588,7 +593,25 @@ export function setVendors(vendors: Vendor[], { merge = false } = {}) {
 /** Every known vendor, for code outside components. */
 export const allVendors = () => useCatalog.getState().vendors;
 /** Every known vendor, re-rendering when the list changes. */
-export const useVendors = () => useCatalog((s) => s.vendors);
+/**
+ * The vendors worth showing for the ceremony being planned. Every screen that lists vendors uses
+ * this, so switching from a wedding to a shraddha quietly empties the mandap makers out of
+ * Discover, search and browse without any screen knowing why. Pass `all` where the ceremony
+ * genuinely doesn't matter.
+ */
+export const useVendors = (opts?: { all?: boolean }) => {
+  const vendors = useCatalog((s) => s.vendors);
+  const kind = useCatalog((s) => s.activeKind);
+  if (opts?.all) return vendors;
+  return vendors.filter((v) => servesEvent(v, kind));
+};
+
+/**
+ * Which ceremony the catalogue is being read for. The planner keeps this in step (see the bottom
+ * of store/planner.ts); the catalogue holds it itself so this file stays free of the app's stores
+ * and can be tested on its own.
+ */
+export const setActiveKind = (kind: EventKind | undefined) => useCatalog.setState({ activeKind: kind });
 /** One vendor, re-rendering when it arrives. */
 export const useVendor = (id: string | undefined) => useCatalog((s) => (id ? s.byId.get(id) : undefined));
 

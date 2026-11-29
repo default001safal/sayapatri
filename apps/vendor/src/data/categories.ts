@@ -38,7 +38,7 @@ export const CATEGORIES: Category[] = [
   { id: 'bridal_wear', label: 'Bridal wear', ne: 'दुलहीको लुगा', icon: 'cat-bridal', unit: 'event', group: 'wear' },
   { id: 'groom_wear', label: 'Daura & suits', ne: 'दौरा–सुरुवाल, सुट', icon: 'cat-groom', unit: 'event', group: 'wear' },
   { id: 'jewellery', label: 'Jewellery', ne: 'गहना', icon: 'cat-jewellery', unit: 'event', group: 'wear' },
-  { id: 'cards', label: 'Wedding cards', ne: 'निम्तो कार्ड', icon: 'cat-cards', unit: 'piece', group: 'cards' },
+  { id: 'cards', label: 'Invitation cards', ne: 'निम्तो कार्ड', icon: 'cat-cards', unit: 'piece', group: 'cards' },
   { id: 'video_invites', label: 'Video invites', ne: 'भिडियो निम्तो', icon: 'cat-video', unit: 'event', group: 'cards' },
   { id: 'gifts', label: 'Return gifts', ne: 'कोसेली', icon: 'cat-gifts', unit: 'piece', group: 'cards' },
   { id: 'dj', label: 'DJ & sound', ne: 'डीजे', icon: 'cat-dj', unit: 'event', group: 'party' },

@@ -5,6 +5,7 @@ import Svg, { Circle, Ellipse, G, Line } from 'react-native-svg';
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
 import { adShort, BS_MONTHS_NE, datesSentence, fromKey, toAD, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
+import { datesTitle, getEvent } from '@/data/events';
 import { usePlanner } from '@/store/planner';
 import { colors, festive as fest } from '@/theme/tokens';
 
@@ -67,7 +68,7 @@ function Lotus({ marigold }: { marigold: string }) {
 }
 
 /** One lagan date at the heart of a lotus, with a chip saying how far off it is. */
-function DateMedallion({ dateKey, festive: f }: { dateKey: DateKey; festive?: boolean }) {
+export function DateMedallion({ dateKey, festive: f }: { dateKey: DateKey; festive?: boolean }) {
   const { day, month } = fromKey(dateKey);
   return (
     <View style={styles.medallion}>
@@ -99,19 +100,22 @@ function DateMedallion({ dateKey, festive: f }: { dateKey: DateKey; festive?: bo
 export function LaganCard({ onPress, festive: f }: { onPress?: () => void; /** Home's festive look: Space Grotesk and maroon chips. */ festive?: boolean }) {
   const link = f ? fest.maroon : colors.sindoor;
   const laganDates = usePlanner((s) => s.laganDates);
+  const kind = usePlanner((s) => s.kind);
+  // Only a wedding has a lagan. Everything else has a saait.
+  const word = getEvent(kind).dateWord === 'lagan' ? 'lagan dates' : 'saait';
   const shown = laganDates.slice(0, 3);
   const more = laganDates.length - shown.length;
   const year = shown[0] ? fromKey(shown[0]).year : undefined;
 
   const label = shown.length
-    ? `Your selected lagan dates: ${datesSentence(laganDates)}${year ? `, ${year}` : ''}.`
-    : 'No lagan dates yet.';
+    ? `Your selected ${word}: ${datesSentence(laganDates)}${year ? `, ${year}` : ''}.`
+    : `No ${word} yet.`;
 
   return (
     <View accessible={!onPress} accessibilityLabel={onPress ? undefined : label}>
       <View style={styles.top}>
         <AppText size={20} lineHeight={26} weight="semibold" color={f ? fest.heading : colors.ink}>
-          Your lagan dates
+          {datesTitle(kind)}
         </AppText>
         {onPress ? (
           <Pressable

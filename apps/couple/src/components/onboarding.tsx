@@ -6,9 +6,27 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppText } from '@/components/AppText';
 import { IconButton, PrimaryButton } from '@/components/buttons';
 import { Mark } from '@/components/Mark';
+import type { EventKind } from '@/data/events';
+import { usePlanner } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
 
-export const ONBOARDING_STEPS = 7;
+/**
+ * The way through setup. A wedding has celebrations of its own (mehendi, sangeet, a reception
+ * abroad); the other ceremonies are one day, so that step isn't shown and the flower count is
+ * one shorter.
+ */
+const WEDDING_FLOW = ['what', 'who', 'where', 'celebrations', 'when', 'size', 'needs', 'signin'] as const;
+const PLAIN_FLOW = ['what', 'who', 'where', 'when', 'size', 'needs', 'signin'] as const;
+export type OnboardingStep = (typeof WEDDING_FLOW)[number];
+
+export const flowFor = (kind: EventKind): readonly OnboardingStep[] => (kind === 'wedding' ? WEDDING_FLOW : PLAIN_FLOW);
+/** Which flower this screen lights up, for the ceremony being planned. */
+export const stepOf = (name: OnboardingStep, kind: EventKind) => Math.max(1, flowFor(kind).indexOf(name) + 1);
+/** Where to go after this screen. */
+export const nextAfter = (name: OnboardingStep, kind: EventKind): OnboardingStep | undefined => {
+  const flow = flowFor(kind);
+  return flow[flow.indexOf(name) + 1];
+};
 
 /** Progress: one sayapatri for each step reached, centred. No counter, no empty spots. */
 function FlowerProgress({ step, total }: { step: number; total: number }) {
@@ -42,12 +60,14 @@ type OnboardingScreenProps = {
 /** Screens 2–9: flat warm lokta and a Nepali eyebrow over each question. */
 export function OnboardingScreen({ step, eyebrow, title, lead, children, cta, onNext, ctaDisabled, ctaNote }: OnboardingScreenProps) {
   const insets = useSafeAreaInsets();
+  const kind = usePlanner((s) => s.kind);
+  const total = flowFor(kind).length;
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
           <IconButton icon="arrow-left-01" label="Back" size={40} iconSize={20} bordered onPress={() => router.back()} style={styles.back} />
-          <FlowerProgress step={step} total={ONBOARDING_STEPS} />
+          <FlowerProgress step={step} total={total} />
           <View style={styles.spacer} />
         </View>
         <ScrollView

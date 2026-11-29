@@ -32,7 +32,7 @@ export default function BookedScreen() {
       title={`Your ${vendor ? NOUN[vendor.category] : 'vendor'} is booked`}
       lead={
         <>
-          {`${vendor?.name ?? 'They'} ${vendor ? 'is' : 'are'} on your wedding team${date ? ' for ' : ''}`}
+          {`${vendor?.name ?? 'They'} ${vendor ? 'is' : 'are'} on your team${date ? ' for ' : ''}`}
           {date ? (
             <AppText size={15} weight="bold">
               {say(date)}
@@ -49,7 +49,7 @@ export default function BookedScreen() {
       }>
       <View style={styles.team}>
         <AppText size={13.5} color={colors.muted} style={styles.teamLabel}>
-          {`Your wedding team · ${bookedCats.length} of ${total} booked`}
+          {`Your team · ${bookedCats.length} of ${total} booked`}
         </AppText>
         <TeamBeads needs={needs} booked={bookedCats} size={36} />
         {vendor ? (

@@ -21,6 +21,7 @@ import { STRING_MS, stringMala } from '@/lib/askMala';
 import { followUps, freeOn, readPrompt, swapVendor, type MalaPackage, type MalaRequest, type MalaTurn } from '@/lib/mala';
 import { goToTab } from '@/lib/navigation';
 import { firstReply } from '@/lib/replies';
+import { getEvent } from '@/data/events';
 import { getBudget, greetName, usePlanner, type SavedMala } from '@/store/planner';
 import { colors, fonts, layout, radius, shadow } from '@/theme/tokens';
 
@@ -122,7 +123,7 @@ export default function MalaScreen() {
           {turns.length === 0 ? (
             <View>
               <AppText font="ne" weight="semibold" size={17} lineHeight={22} color={colors.sindoor} style={styles.greet}>
-                {`नमस्ते, ${greetName(planner)}`}
+                {greetName(planner) ? `नमस्ते, ${greetName(planner)}` : 'नमस्ते'}
               </AppText>
               <AppText font="display" size={28} lineHeight={32} accessibilityRole="header" style={styles.title}>
                 A perfect beginning to your forever
@@ -252,7 +253,7 @@ export default function MalaScreen() {
               ref={input}
               value={draft}
               onChangeText={setDraft}
-              placeholder="Describe your wedding…"
+              placeholder={`Describe the ${getEvent(planner.kind).label.toLowerCase()}…`}
               placeholderTextColor={colors.placeholder}
               accessibilityLabel="Message Mala"
               multiline

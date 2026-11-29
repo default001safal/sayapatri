@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 
 import { AppText } from '@/components/AppText';
 import { CelebrationList } from '@/components/celebrations';
-import { OnboardingScreen } from '@/components/onboarding';
+import { OnboardingScreen, stepOf } from '@/components/onboarding';
 import { usePlanner } from '@/store/planner';
 import { colors } from '@/theme/tokens';
 
@@ -13,7 +13,7 @@ export default function EventsScreen() {
   const usesLagan = celebrations.some((c) => c.country === 'NP' && !c.dateKey);
   return (
     <OnboardingScreen
-      step={3}
+      step={stepOf('celebrations', 'wedding')}
       eyebrow="उत्सवहरू"
       title="Your celebrations"
       lead="Each one has its own place and date. We match vendors to where it happens, and show prices in that country’s money."

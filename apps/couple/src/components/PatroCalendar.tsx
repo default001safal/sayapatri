@@ -21,6 +21,7 @@ import {
   type DateKey,
 } from '@/lib/bs-calendar';
 import { saaitDays } from '@/lib/saait';
+import { usePlanner } from '@/store/planner';
 import { colors } from '@/theme/tokens';
 
 type PatroCalendarProps = {
@@ -81,7 +82,7 @@ export function PatroCalendar({ selected, onToggle, showSaait = true }: PatroCal
           const on = selected.includes(key);
           const isSaait = saait.includes(day);
           const past = isPast(date);
-          const label = `${monthLabel(year, month).split(' ')[0]} ${day}, ${WEEKDAYS_LONG[wd]}${on ? ', lagan date' : ''}${isSaait ? ', wedding saait' : ''}`;
+          const label = `${monthLabel(year, month).split(' ')[0]} ${day}, ${WEEKDAYS_LONG[wd]}${on ? ', picked' : ''}${isSaait ? ', saait' : ''}`;
           return (
             <View key={key} style={styles.col}>
               <Pressable
@@ -120,12 +121,13 @@ export function PatroCalendar({ selected, onToggle, showSaait = true }: PatroCal
 }
 
 export function CalendarLegend() {
+  const kind = usePlanner((s) => s.kind);
   return (
     <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.legendItem}>
         <View style={[styles.dot, { width: 7, height: 7, backgroundColor: colors.sindoor }]} />
         <AppText size={12.5} color={colors.muted}>
-          Your lagan
+          {kind === 'wedding' ? 'Your lagan' : 'Picked'}
         </AppText>
       </View>
       <View style={styles.legendItem}>

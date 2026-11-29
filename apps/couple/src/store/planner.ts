@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { IconName } from '@/components/Icon';
-import type { CategoryId } from '@/data/vendors';
+import { setActiveKind, type CategoryId } from '@/data/vendors';
 import { celebrationsFor, newCelebrationId, type Celebration, type Plan } from '@/data/celebrations';
 import { countryByCode, type CelebrationKind } from '@/data/world';
 import { dateLabel, type DateKey } from '@/lib/bs-calendar';
@@ -10,9 +10,12 @@ import { packageFrom, type MalaRequest, type MalaTurn } from '@/lib/mala';
 import { DEMO } from '@/lib/mode';
 import * as api from '@/data/api';
 import { track } from '@/lib/track';
+import type { EventKind } from '@/data/events';
+import { refusal } from '@/store/access';
 
 export const ROLES = ['Bride', 'Groom', 'Parent', 'Sibling', 'Other relative', 'Friend or planner'] as const;
-export type Role = (typeof ROLES)[number];
+/** Who's doing the planning. The words differ by ceremony — a bratabandha has a Mama, not a Bride. */
+export type Role = string;
 
 /** Budget bands in rupees. `max` is used to say whether a package is within budget. */
 export const BUDGETS = [
@@ -35,10 +38,17 @@ export type BookingRequest = {
   from: string;
 };
 
-export type Message = { id: string; from: 'me' | 'vendor'; text: string; time: string };
+/** A message in a vendor chat: from me, from the vendor, or from someone else in the family (with their name). */
+export type Message = { id: string; from: 'me' | 'vendor' | 'family'; by?: string; text: string; time: string };
 
 /** One conversation with a vendor, opened by a request. */
-export type Thread = { vendorId: string; dateKey: DateKey; guests: number; messages: Message[]; unread: boolean; time: string; /** The package asked about, when the vendor offers packages. */ packageId?: string };
+export type Thread = {
+  vendorId: string; dateKey: DateKey; guests: number; messages: Message[]; unread: boolean; time: string;
+  /** The package asked about, when the vendor offers packages. */
+  packageId?: string;
+  /** Who in the family asked this vendor (a user id), so nobody asks twice. */
+  askedBy?: string;
+};
 
 /** A date a vendor is holding for the couple while they decide. */
 export type Hold = { dateKey: DateKey; until: string; visit?: string };
@@ -75,6 +85,14 @@ type PlannerState = {
   /** The database request behind each conversation, by vendor id. */
   requestIds: Record<string, string>;
   role: Role;
+  /** Which ceremony this plan is for. */
+  kind: EventKind;
+  /** Whose it is, when it isn't a wedding. */
+  subjectName: string;
+  /** What the family renamed it to, if they did. */
+  title: string;
+  /** Set once they tap a ceremony in setup, so the first step can't be walked past. */
+  pickedKind?: EventKind;
   brideName: string;
   groomName: string;
   /** The home city in Nepal, for the wedding there. */
@@ -117,7 +135,7 @@ type PlannerState = {
   notify: Record<NotifyKey, boolean>;
   toast: Toast | null;
 
-  update: (patch: Partial<Pick<PlannerState, 'role' | 'brideName' | 'groomName' | 'city' | 'abroad' | 'livesIn' | 'guests' | 'budget' | 'phone' | 'needs'>>) => void;
+  update: (patch: Partial<Pick<PlannerState, 'role' | 'brideName' | 'groomName' | 'city' | 'abroad' | 'livesIn' | 'guests' | 'budget' | 'phone' | 'needs' | 'subjectName' | 'title'>>) => void;
   /** Nepal, abroad or both; rebuilds the celebrations, keeping what still fits. */
   setPlan: (plan: Plan) => void;
   /** Where they live: a country code (NP for Nepal) and a metro abroad. */
@@ -153,6 +171,8 @@ type PlannerState = {
   /** Fills the store from the database after sign-in (see data/sync.ts). */
   hydrate: (patch: Partial<PlannerState>) => void;
   /** Forgets everything on this device: answers, chats, the lot. */
+  /** Empty the planner for another ceremony, keeping where they are and where they live. */
+  startEvent: (kind: EventKind, needs: CategoryId[], guests: number) => void;
   signOut: () => void;
 };
 
@@ -213,6 +233,10 @@ type StartingPoint = Omit<PlannerData, 'toast' | 'weddingId'>;
 const DEMO_START: StartingPoint = {
   onboarded: false,
   role: 'Bride',
+  kind: 'wedding',
+  subjectName: '',
+  title: '',
+  pickedKind: undefined,
   brideName: 'Aasha',
   groomName: 'Rohan',
   city: 'Kathmandu',
@@ -289,10 +313,17 @@ export const usePlanner = create<PlannerState>()(
           get().showToast({ text: err.message, icon: 'information-circle' });
         });
       };
+      /** Co-plan: true (with a toast saying why) when this person can't do that on this wedding. */
+      const refuse = (need: 'plan' | 'book' | 'couple') => {
+        const why = DEMO || get().weddingId ? refusal(need) : null;
+        if (why) get().showToast({ text: why, icon: 'information-circle' });
+        return !!why;
+      };
       /** The wedding as the database wants it. */
       const weddingFields = (): api.WeddingFields => {
         const w = get();
         return {
+          kind: w.kind, subjectName: w.subjectName, title: w.title,
           role: w.role, brideName: w.brideName, groomName: w.groomName, city: w.city, abroad: w.abroad, livesIn: w.livesIn,
           livesCountry: w.livesCountry, livesCity: w.livesCity, plan: w.plan, celebrations: w.celebrations,
           guests: w.guests, budget: w.budget, needs: w.needs, laganDates: w.laganDates,
@@ -323,12 +354,14 @@ export const usePlanner = create<PlannerState>()(
   toast: null,
 
   update: (patch) => {
+    if (Object.keys(patch).some((k) => k !== 'phone') && refuse('couple')) return;
     set(patch);
     // The wedding at home follows the home city.
     if (patch.city) set((s) => ({ celebrations: s.celebrations.map((c) => (c.country === 'NP' && !c.dateKey ? { ...c, city: patch.city! } : c)) }));
     saveWeddingSoon();
   },
   setPlan: (plan) => {
+    if (refuse('couple')) return;
     const s = get();
     const celebrations = celebrationsFor(plan, s.city, s.livesCountry, s.livesCity, s.celebrations);
     const active = celebrations.find((c) => c.id === s.activeCelebration) ?? celebrations.find((c) => c.country === 'NP') ?? celebrations[0];
@@ -336,6 +369,7 @@ export const usePlanner = create<PlannerState>()(
     saveWeddingSoon();
   },
   setLivesIn: (country, city) => {
+    if (refuse('couple')) return;
     const c = countryByCode(country);
     const livesCity = country === 'NP' ? '' : city ?? (c.metros.includes(get().livesCity) ? get().livesCity : c.metros[0] ?? '');
     const s = get();
@@ -346,10 +380,12 @@ export const usePlanner = create<PlannerState>()(
     saveWeddingSoon();
   },
   updateCelebration: (id, patch) => {
+    if (refuse('couple')) return;
     set((s) => ({ celebrations: s.celebrations.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
     saveWeddingSoon();
   },
   addCelebration: (kind) => {
+    if (refuse('couple')) return;
     const s = get();
     // Pre-wedding events go where the wedding is; a party goes where they live.
     const home = s.celebrations.find((c) => c.kind === 'wedding') ?? s.celebrations[0];
@@ -360,6 +396,7 @@ export const usePlanner = create<PlannerState>()(
     saveWeddingSoon();
   },
   removeCelebration: (id) => {
+    if (refuse('couple')) return;
     const s = get();
     if (s.celebrations.length <= 1) return;
     const celebrations = s.celebrations.filter((c) => c.id !== id);
@@ -368,6 +405,7 @@ export const usePlanner = create<PlannerState>()(
   },
   setActiveCelebration: (id) => set({ activeCelebration: id }),
   toggleLaganDate: (key) => {
+    if (refuse('couple')) return;
     set((s) => ({
       laganDates: s.laganDates.includes(key)
         ? s.laganDates.filter((k) => k !== key)
@@ -376,10 +414,12 @@ export const usePlanner = create<PlannerState>()(
     saveWeddingSoon();
   },
   toggleNeed: (id) => {
+    if (refuse('couple')) return;
     set((s) => ({ needs: s.needs.includes(id) ? s.needs.filter((n) => n !== id) : [...s.needs, id] }));
     saveWeddingSoon();
   },
   toggleShortlist: (vendorId) => {
+    if (refuse('plan')) return;
     const before = get().shortlist;
     const on = !before.includes(vendorId);
     set({ shortlist: on ? [...before, vendorId] : before.filter((id) => id !== vendorId) });
@@ -388,6 +428,7 @@ export const usePlanner = create<PlannerState>()(
     if (weddingId) remote(() => api.setShortlisted(weddingId, vendorId, on), () => set({ shortlist: before }));
   },
   addToShortlist: (vendorIds) => {
+    if (refuse('plan')) return;
     const before = get().shortlist;
     const added = vendorIds.filter((id) => !before.includes(id));
     set({ shortlist: [...before, ...added] });
@@ -395,6 +436,7 @@ export const usePlanner = create<PlannerState>()(
     if (weddingId) remote(() => Promise.all(added.map((id) => api.setShortlisted(weddingId, id, true))), () => set({ shortlist: before }));
   },
   sendRequests: (dateKey, vendorIds, from, message, guests, packageId) => {
+    if (refuse('plan')) return;
     set((s) => {
       const now = new Date();
       const time = clock();
@@ -428,6 +470,7 @@ export const usePlanner = create<PlannerState>()(
     }
   },
   sendMessage: (vendorId, text) => {
+    if (refuse('plan')) return;
     set((s) => {
       const t = s.threads[vendorId];
       if (!t) return {};
@@ -455,6 +498,7 @@ export const usePlanner = create<PlannerState>()(
   setVisit: (vendorId, visit) =>
     set((s) => (s.holds[vendorId] ? { holds: { ...s.holds, [vendorId]: { ...s.holds[vendorId], visit } } } : {})),
   confirmBooking: async (vendorId) => {
+    if (refuse('book')) return false;
     const before = get().booked;
     const dateKey = get().holds[vendorId]?.dateKey ?? get().threads[vendorId]?.dateKey;
     if (!dateKey) return false;
@@ -510,6 +554,19 @@ export const usePlanner = create<PlannerState>()(
   hideToast: () => set({ toast: null }),
   finishOnboarding: () => set({ onboarded: true }),
   hydrate: (patch) => set(patch),
+  startEvent: (kind, needs, guests) => {
+    clearTimeout(saveTimer);
+    // A clean plan for another ceremony. The one they had is kept elsewhere (store/events.ts);
+    // where they live and which city they're in carry over, because those rarely change.
+    const { city, abroad, livesIn, livesCountry, livesCity } = get();
+    set({
+      ...BLANK_START,
+      kind, needs, guests, pickedKind: kind,
+      city, abroad, livesIn, livesCountry, livesCity,
+      role: '', subjectName: '', title: '', brideName: '', groomName: '',
+      laganDates: [], shortlist: [], onboarded: false, weddingId: undefined, toast: null,
+    });
+  },
   signOut: () => {
     clearTimeout(saveTimer);
     // Back to a clean slate: nothing of this couple's stays on the device for the next person.
@@ -544,10 +601,19 @@ export const usePlanner = create<PlannerState>()(
 );
 
 /** The name we greet: the bride's or groom's, depending on who is planning. */
-export const greetName = (s: Pick<PlannerState, 'role' | 'brideName' | 'groomName'>) =>
-  (s.role === 'Groom' ? s.groomName : s.brideName).trim() || 'there';
+export const greetName = (s: Pick<PlannerState, 'role' | 'brideName' | 'groomName' | 'kind'>) =>
+  s.kind !== 'wedding'
+    ? ''
+    : (s.role === 'Groom' ? s.groomName : s.brideName).trim();
 
 /** A saved mala as a package, priced for the current guest count. */
 /** A saved mala, rebuilt at today's prices in the money of the place it was planned for. */
 export const malaPackage = (m: SavedMala, guests: number) =>
   packageFrom(m.title, m.dateKey, m.vendorIds, guests, m.request.place, m.request.kind);
+
+// The catalogue filters itself by the ceremony being planned, so every list in the app — Discover,
+// search, browse, the mala — follows a switch without each screen knowing about events.
+setActiveKind(usePlanner.getState().kind);
+usePlanner.subscribe((s, prev) => {
+  if (s.kind !== prev.kind) setActiveKind(s.kind);
+});

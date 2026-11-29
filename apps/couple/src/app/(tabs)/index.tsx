@@ -1,21 +1,27 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText, NeWord } from '@/components/AppText';
+import { AppText } from '@/components/AppText';
 import { useColumnWidth } from '@/components/decor';
 import { Icon } from '@/components/Icon';
-import { LaganCard } from '@/components/LaganCard';
+import { HeaderFaces, InviteStrip, TogetherStrip } from '@/components/family';
+import { InviteSheet } from '@/components/familySheets';
+import { EventRibbon, ExploreTiles, InspirationRow, SwitchSheet } from '@/components/events';
 import { Mark } from '@/components/Mark';
 import { HeartIcon, LovedPoster, VendorCard } from '@/components/vendors';
-import { CountryTag, whenLabel } from '@/components/celebrations';
-import { CATEGORIES, ESSENTIALS, getCategory, useVendors } from '@/data/vendors';
+import { whenLabel } from '@/components/celebrations';
+import { freeOnTitle } from '@/data/events';
+import { getCategory, useVendors } from '@/data/vendors';
 import { kindLabel } from '@/data/world';
 import { freeCount } from '@/lib/availability';
 import { adChipLabel, datesSentence } from '@/lib/bs-calendar';
 import { placesOf, servingPlace, shippingTo, usePlace } from '@/lib/place';
 import { goToTab } from '@/lib/navigation';
+import { rememberDemoEvent, useActiveEvent } from '@/store/events';
+import { useAccess } from '@/store/access';
+import { useFamily, useMembers, useMyName } from '@/store/family';
 import { greetName, usePlanner } from '@/store/planner';
 import { colors, festive, layout, shadow } from '@/theme/tokens';
 
@@ -28,6 +34,19 @@ export default function HomeScreen() {
   // Most-loved posters fill the column; a swipe moves one poster.
   const posterW = column - layout.gutter * 2;
   const [lovedAt, setLovedAt] = useState(0);
+  // Co-plan: everyone on the plan, and whether to offer bringing the family in.
+  const members = useMembers();
+  const myId = useFamily((s) => s.myId);
+  const stripDismissed = useFamily((s) => s.stripDismissed);
+  const { isCouple } = useAccess();
+  const together = members.length > 1;
+  const [inviting, setInviting] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const { kind } = useActiveEvent();
+  // A demo build has no database to list plans from, so the plan on the device becomes the list.
+  useEffect(() => rememberDemoEvent(), []);
+  const name = useMyName(greetName(planner));
+  const partner = planner.role === 'Bride' ? planner.groomName.trim() : planner.role === 'Groom' ? planner.brideName.trim() : '';
   const { shortlist, celebrations, setActiveCelebration } = planner;
   const place = usePlace();
   const city = place.city;
@@ -59,7 +78,7 @@ export default function HomeScreen() {
           <View style={styles.brand}>
             <Mark size={36} />
             <AppText font="neBody" weight="semibold" size={16} lineHeight={22} color={festive.soft}>
-              {`नमस्ते, ${greetName(planner)}`}
+              {name ? `नमस्ते, ${name}` : 'नमस्ते'}
             </AppText>
           </View>
           <View style={styles.headerRight}>
@@ -77,15 +96,29 @@ export default function HomeScreen() {
                 </View>
               ) : null}
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Profile"
-              onPress={() => goToTab('/profile')}
-              style={({ pressed }) => [styles.round, pressed && { opacity: 0.7 }]}>
-              <AppText size={16} weight="bold" color={festive.soft}>
-                {greetName(planner).charAt(0).toUpperCase()}
-              </AppText>
-            </Pressable>
+            {together ? (
+              <HeaderFaces members={members} myId={myId} />
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Profile"
+                onPress={() => goToTab('/profile')}
+                style={({ pressed }) => [styles.round, pressed && { opacity: 0.7 }]}>
+                {name ? (
+                  <AppText size={16} weight="bold" color={festive.soft}>
+                    {name.charAt(0).toUpperCase()}
+                  </AppText>
+                ) : (
+                  <Icon name="user-group" size={19} color={festive.soft} strokeWidth={1.7} />
+                )}
+                {/* Planning alone, for now: a small plus says the family can come in. */}
+                {isCouple ? (
+                  <View style={styles.badgePlus}>
+                    <Icon name="plus-sign" size={10} color={colors.white} strokeWidth={3} />
+                  </View>
+                ) : null}
+              </Pressable>
+            )}
           </View>
         </View>
 
@@ -96,7 +129,7 @@ export default function HomeScreen() {
           color={festive.ink}
           accessibilityRole="header"
           style={styles.title}>
-          Your <NeWord>लगन</NeWord>,{"\n"}crafted and perfected
+          The <AppText weight="bold" size={narrow ? 24 : 26} lineHeight={narrow ? 30 : 32} color={colors.sindoor}>days that matter</AppText>,{"\n"}crafted and perfected
         </AppText>
 
         {places.length > 1 ? (
@@ -133,35 +166,24 @@ export default function HomeScreen() {
           </AppText>
         </Pressable>
 
-        <View style={styles.divider} />
+        <EventRibbon onPress={() => setSwitching(true)} />
 
-        <View style={styles.card}>
-          {place.usesLagan ? (
-            <LaganCard festive onPress={() => router.push('/lagan')} />
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${place.title}, ${laganDates[0] ? whenLabel(place.celebration!, []) : 'no date yet'}. Change`}
-              onPress={() => router.push('/celebrations')}
-              style={({ pressed }) => [styles.dateCard, pressed && { opacity: 0.85 }]}>
-              <View style={styles.dateWell}>
-                <Icon name="calendar-heart" size={22} color={colors.sindoor} strokeWidth={1.6} />
-              </View>
-              <View style={styles.flex}>
-                <AppText size={15} weight="bold">
-                  {laganDates[0] ? whenLabel(place.celebration!, []) : 'Add the date'}
-                </AppText>
-                <View style={styles.inline}>
-                  <CountryTag code={place.country} />
-                  <AppText size={13} color={colors.muted} numberOfLines={1} style={styles.flex}>
-                    {place.title}
-                  </AppText>
-                </View>
-              </View>
-              <Icon name="arrow-right-01" size={18} strokeWidth={1.8} />
+        <View style={styles.section}>
+          <View style={styles.sectionHead}>
+            <AppText size={19} lineHeight={25} weight="semibold" color={festive.heading} accessibilityRole="header" style={styles.flex}>
+              A little inspiration
+            </AppText>
+            <Pressable accessibilityRole="link" onPress={() => goToTab('/discover')} hitSlop={12} style={styles.seeAll}>
+              <AppText size={13.5} weight="semibold" color={festive.maroon}>
+                View all
+              </AppText>
+              <Icon name="arrow-right-01" size={16} color={festive.maroon} strokeWidth={2} />
             </Pressable>
-          )}
+          </View>
+          <InspirationRow />
         </View>
+
+        {together ? <TogetherStrip /> : isCouple && !stripDismissed ? <InviteStrip partner={partner || undefined} onInvite={() => setInviting(true)} /> : null}
 
         <View style={styles.divider} />
 
@@ -169,35 +191,18 @@ export default function HomeScreen() {
           <AppText size={20} lineHeight={26} weight="semibold" color={festive.heading} accessibilityRole="header">
             Explore
           </AppText>
-          <Pressable accessibilityRole="link" onPress={() => router.push('/categories')} hitSlop={10} style={styles.link}>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/events')} hitSlop={10} style={styles.link}>
             <AppText size={14} weight="semibold" color={festive.maroon}>
-              {`See all ${CATEGORIES.length}`}
+              See all
             </AppText>
             <Icon name="arrow-right-01" size={16} color={festive.maroon} strokeWidth={2} />
           </Pressable>
         </View>
 
-        <View accessibilityLabel="Categories" style={styles.grid}>
-          {ESSENTIALS.map((id) => CATEGORIES.find((c) => c.id === id)!).map((c) => (
-            <Pressable
-              key={c.id}
-              accessibilityRole="link"
-              accessibilityLabel={c.label}
-              onPress={() => router.push({ pathname: '/browse', params: { category: c.id } })}
-              style={styles.tile}>
-              {({ pressed }) => (
-                <>
-                  <View style={[styles.well, pressed && styles.pressedIn]}>
-                    <Icon name={c.icon} size={26} color={colors.sindoor} strokeWidth={1.6} />
-                  </View>
-                  <AppText size={13} weight="medium" align="center" lineHeight={16} color={festive.heading}>
-                    {c.label}
-                  </AppText>
-                </>
-              )}
-            </Pressable>
-          ))}
-        </View>
+        <AppText size={13.5} lineHeight={18} color={colors.muted} style={styles.exploreLead}>
+          Every ceremony, planned the same way.
+        </AppText>
+        <ExploreTiles />
 
         <Pressable
           accessibilityRole="link"
@@ -217,7 +222,7 @@ export default function HomeScreen() {
           <View style={styles.sectionHead}>
             <View style={styles.flex}>
               <AppText size={20} lineHeight={26} weight="semibold" color={festive.heading} accessibilityRole="header">
-                {place.abroad ? 'Nepali vendors near you' : 'Free on your lagan dates'}
+                {place.abroad ? 'Nepali vendors near you' : freeOnTitle(kind)}
               </AppText>
               <AppText size={14} lineHeight={19} color={colors.muted}>
                 {!laganDates.length
@@ -259,7 +264,7 @@ export default function HomeScreen() {
                   {place.abroad ? 'Most loved near you' : `Most loved in ${city}`}
                 </AppText>
                 <AppText size={14} lineHeight={19} color={colors.muted}>
-                  Rated by couples after their weddings
+                  Rated by the families who booked them
                 </AppText>
               </View>
               <ScrollView
@@ -349,6 +354,8 @@ export default function HomeScreen() {
           </Pressable>
         ) : null}
       </ScrollView>
+      <InviteSheet visible={inviting} onClose={() => setInviting(false)} partnerFirst={!!partner} />
+      <SwitchSheet visible={switching} onClose={() => setSwitching(false)} />
     </SafeAreaView>
   );
 }
@@ -362,6 +369,7 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: -4 },
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1.5, borderColor: festive.border, alignItems: 'center', justifyContent: 'center' },
+  badgePlus: { position: 'absolute', right: -2, bottom: -2, width: 17, height: 17, borderRadius: 9, backgroundColor: colors.sindoor, borderWidth: 2, borderColor: festive.bg, alignItems: 'center', justifyContent: 'center' },
   count: { position: 'absolute', top: -3, right: -3, width: 18, height: 18, borderRadius: 9, backgroundColor: festive.marigold, alignItems: 'center', justifyContent: 'center' },
   places: { marginTop: 14, padding: 4, borderRadius: 14, backgroundColor: colors.loktaDeep, flexDirection: 'row', gap: 4 },
   placeTab: { flex: 1, minHeight: 52, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
@@ -375,6 +383,7 @@ const styles = StyleSheet.create({
   title: { marginTop: 14, letterSpacing: -0.6 },
   search: { marginTop: 14, height: 50, paddingHorizontal: 18, borderRadius: 25, backgroundColor: colors.white, borderWidth: 1.5, borderColor: festive.border, flexDirection: 'row', alignItems: 'center', gap: 10 },
   divider: { marginTop: 18, height: 1, backgroundColor: festive.divider },
+  exploreLead: { marginTop: 4 },
   head: { marginTop: 18, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   // A white strip lifted off the page like the tiles above it: the flower, the words and a chevron.

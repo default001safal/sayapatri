@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { CitySheetFor, CountrySheet, CountryTag, GRID_CITIES, HomeCityGrid, PickRow } from '@/components/celebrations';
-import { OnboardingScreen } from '@/components/onboarding';
+import { getEvent } from '@/data/events';
+import { OnboardingScreen, stepOf } from '@/components/onboarding';
 import { countryByCode } from '@/data/world';
 import { usePlanner, type Plan } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
@@ -17,6 +18,7 @@ const shortCity = (metro: string) => metro.split(/–| & /)[0].trim();
  * couples abroad) home, here, or both, then which city in Nepal. Sets up their celebrations.
  */
 export default function WhereScreen() {
+  const kind = usePlanner((s) => s.kind);
   const { plan, city, livesCountry, livesCity, setPlan, setLivesIn, update } = usePlanner();
   const [picker, setPicker] = useState<'country' | 'city' | 'home' | null>(null);
   const abroad = livesCountry !== 'NP';
@@ -37,9 +39,9 @@ export default function WhereScreen() {
 
   return (
     <OnboardingScreen
-      step={2}
+      step={stepOf('where', kind)}
       eyebrow="बिहे कहाँ?"
-      title="Where’s the wedding?"
+      title={`Where’s the ${getEvent(kind).label.toLowerCase()}?`}
       lead={abroad ? 'Lots of couples abroad have a ceremony where they live and the big one back home.' : 'Living abroad? Pick your country first: you can plan a ceremony there too.'}
       cta="Continue"
       ctaNote={
@@ -62,7 +64,7 @@ export default function WhereScreen() {
           </AppText>
         </View>
       }
-      onNext={() => router.push('/onboarding/events')}>
+      onNext={() => router.push(kind === 'wedding' ? '/onboarding/events' : '/onboarding/dates')}>
       <AppText size={14} weight="bold" style={styles.label}>
         We live in
       </AppText>
@@ -76,7 +78,7 @@ export default function WhereScreen() {
           <AppText size={14} weight="bold" style={styles.label}>
             The wedding is
           </AppText>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Where the wedding is" style={styles.options}>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Where it is" style={styles.options}>
             {options.map((o) => {
               const on = plan === o.plan;
               return (

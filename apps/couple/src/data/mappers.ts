@@ -5,12 +5,13 @@
 import { SAMPLE_VENDORS, type Availability, type CategoryId, type Package, type Vendor, type VenueKind } from '@/data/vendors';
 import type { CelebrationKind, Reach } from '@/data/world';
 import type { DateKey } from '@/lib/bs-calendar';
+import type { EventKind } from '@/data/events';
 import type { Tables } from '@/lib/database.types';
 import type { Celebration } from '@/data/celebrations';
 import type { BookingRequest, Hold, Message, SavedMala, Thread } from '@/store/planner';
 
 export type VendorRow = Pick<Tables<'vendors'>, 'id' | 'slug' | 'name' | 'category' | 'area' | 'place' | 'kind' | 'capacity' | 'about' | 'film' | 'verified_in' | 'reply_minutes'> &
-  Partial<Pick<Tables<'vendors'>, 'country' | 'currency' | 'reach' | 'ships_abroad' | 'languages' | 'rating' | 'review_count'>> & {
+  Partial<Pick<Tables<'vendors'>, 'country' | 'currency' | 'reach' | 'ships_abroad' | 'languages' | 'rating' | 'review_count' | 'events'>> & {
   vendor_packages: Pick<Tables<'vendor_packages'>, 'id' | 'name' | 'price' | 'unit' | 'includes' | 'popular' | 'sort'>[];
   vendor_prices: Pick<Tables<'vendor_prices'>, 'label' | 'amount' | 'unit' | 'sort'>[];
   vendor_photos: Pick<Tables<'vendor_photos'>, 'storage_path' | 'sort'>[];
@@ -48,6 +49,8 @@ export function toVendor(row: VendorRow, photoUrl: (path: string) => string): Ve
     languages: row.languages?.length ? row.languages : undefined,
     rating: row.review_count ? Number(row.rating) : undefined,
     reviewCount: row.review_count || undefined,
+    sampleOf: sample?.id,
+    events: row.events?.length ? (row.events as EventKind[]) : undefined,
   };
 }
 
@@ -68,16 +71,22 @@ const clock = (iso: string) => {
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-export const toMessage = (m: RequestRow['messages'][number], myId: string): Message => ({
-  id: m.id, from: m.sender_id === myId ? 'me' : 'vendor', text: m.body, time: clock(m.created_at),
-});
+/** Family members by user id, with their names, so their messages in a vendor chat say who wrote them. */
+export type Family = Record<string, string>;
+
+export const toMessage = (m: RequestRow['messages'][number], myId: string, family: Family = {}): Message =>
+  m.sender_id === myId
+    ? { id: m.id, from: 'me', text: m.body, time: clock(m.created_at) }
+    : m.sender_id && family[m.sender_id] !== undefined
+      ? { id: m.id, from: 'family', by: family[m.sender_id], text: m.body, time: clock(m.created_at) }
+      : { id: m.id, from: 'vendor', text: m.body, time: clock(m.created_at) };
 
 /**
  * The couple's conversations, one per vendor: the latest request to each (a couple can ask the
  * same vendor about two dates; the newest one is the conversation). Holds and bookings come from
  * the request's status.
  */
-export function toThreads(rows: RequestRow[], myId: string) {
+export function toThreads(rows: RequestRow[], myId: string, family: Family = {}) {
   const latest = new Map<string, RequestRow>();
   for (const r of [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at))) {
     if (r.status !== 'cancelled' || !latest.has(r.vendor_id)) latest.set(r.vendor_id, r);
@@ -87,12 +96,13 @@ export function toThreads(rows: RequestRow[], myId: string) {
   const booked: Record<string, DateKey> = {};
   const requestIds: Record<string, string> = {};
   for (const [vendorId, r] of latest) {
-    const messages = [...r.messages].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((m) => toMessage(m, myId));
+    const messages = [...r.messages].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((m) => toMessage(m, myId, family));
     const last = r.messages.length ? r.messages.reduce((a, b) => (a.created_at > b.created_at ? a : b)) : undefined;
     threads[vendorId] = {
       vendorId, dateKey: r.date_bs, guests: r.guests, packageId: r.package_id ?? undefined, messages,
-      unread: r.messages.some((m) => m.sender_id !== myId && !m.read_at),
+      unread: r.messages.some((m) => m.sender_id !== myId && !(m.sender_id && family[m.sender_id] !== undefined) && !m.read_at),
       time: clock(last?.created_at ?? r.created_at),
+      askedBy: r.asked_by ?? undefined,
     };
     requestIds[vendorId] = r.id;
     if (r.status === 'held' && r.hold_until) {

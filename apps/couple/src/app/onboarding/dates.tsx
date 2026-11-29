@@ -4,14 +4,19 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Tika } from '@/components/decor';
-import { OnboardingScreen } from '@/components/onboarding';
+import { OnboardingScreen, stepOf } from '@/components/onboarding';
+import { datesQuestion, getEvent } from '@/data/events';
+import { EventIcon } from '@/components/EventIcon';
+import { Icon } from '@/components/Icon';
 import { CalendarLegend, PatroCalendar } from '@/components/PatroCalendar';
 import { datesSentence } from '@/lib/bs-calendar';
 import { usePlanner } from '@/store/planner';
-import { colors } from '@/theme/tokens';
+import { colors, festive, radius } from '@/theme/tokens';
 
 /** The pandit’s dates go into a patro calendar. No dates yet? The patro’s wedding saait help. */
 export default function DatesScreen() {
+  const kind = usePlanner((s) => s.kind);
+  const spec = getEvent(kind);
   const laganDates = usePlanner((s) => s.laganDates);
   const toggleLaganDate = usePlanner((s) => s.toggleLaganDate);
   const [haveDates, setHaveDates] = useState(true);
@@ -19,13 +24,13 @@ export default function DatesScreen() {
 
   return (
     <OnboardingScreen
-      step={4}
-      eyebrow="लगन कहिले?"
-      title="When is the lagan?"
+      step={stepOf('when', kind)}
+      eyebrow={`${spec.dateWordNe} कहिले?`}
+      title={datesQuestion(kind)}
       lead={
         haveDates
-          ? 'Add the dates your pandit gave you. Still deciding? Pick a few.'
-          : 'Orange dots are wedding saait in the patro. Pick a few to start; you can change them later.'
+          ? `Add the ${spec.dateWord === 'lagan' ? 'dates' : 'days'} your pandit gave you. Still deciding? Pick a few.`
+          : `Orange dots are good days in the patro for a ${spec.label.toLowerCase()}. Pick a few to start; you can change them later.`
       }
       cta={n === 0 ? 'Pick at least one date' : `Continue with ${n === 1 ? '1 date' : `${n} dates`}`}
       ctaDisabled={n === 0}
@@ -40,9 +45,9 @@ export default function DatesScreen() {
           </View>
         ) : null
       }>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Do you have lagan dates?" style={styles.segment}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={`Do you have the ${spec.dateWord}?`} style={styles.segment}>
         {[
-          ['We have dates', true],
+          [spec.dateWord === 'lagan' ? 'We have dates' : 'We have the day', true],
           ['Not yet, show saait', false],
         ].map(([label, value]) => {
           const on = haveDates === value;
@@ -64,6 +69,26 @@ export default function DatesScreen() {
         <PatroCalendar selected={laganDates} onToggle={toggleLaganDate} />
       </View>
       <CalendarLegend />
+
+      {/* Nobody's given them a day yet: a jyotishi can, and that's what Astrology is for. */}
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`No ${spec.dateWord} yet? Ask a jyotishi`}
+        onPress={() => router.push({ pathname: '/browse', params: { category: 'astrologer' } })}
+        style={({ pressed }) => [styles.jyotishi, pressed && { opacity: 0.9 }]}>
+        <View style={styles.jyotishiWell}>
+          <EventIcon kind="astrology" size={24} />
+        </View>
+        <View style={styles.flex}>
+          <AppText size={14.5} weight="bold" color={festive.maroon}>
+            {`No ${spec.dateWord} yet?`}
+          </AppText>
+          <AppText size={12.5} lineHeight={17} color={colors.muted}>
+            Ask a jyotishi — they reply with the days.
+          </AppText>
+        </View>
+        <Icon name="arrow-right-01" size={16} color={festive.maroon} strokeWidth={2} />
+      </Pressable>
     </OnboardingScreen>
   );
 }
@@ -89,4 +114,7 @@ const styles = StyleSheet.create({
     boxShadow: '0 1px 2px rgba(90, 70, 50, 0.06)',
   },
   note: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  flex: { flex: 1 },
+  jyotishi: { marginTop: 18, padding: 12, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1.5, borderStyle: 'dashed', borderColor: festive.marigold, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  jyotishiWell: { width: 36, height: 36, borderRadius: 12, backgroundColor: festive.petal, alignItems: 'center', justifyContent: 'center' },
 });

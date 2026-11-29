@@ -5,11 +5,12 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { SecondaryButton, TextButton } from '@/components/buttons';
 import { Icon } from '@/components/Icon';
-import { OnboardingScreen } from '@/components/onboarding';
+import { OnboardingScreen, stepOf } from '@/components/onboarding';
 import { DIAL_CODES } from '@/data/places';
 import { loadEverything } from '@/data/sync';
 import { isEmail, sendCode, sendEmailCode, SIGN_IN, signInWithGoogle, toE164, useGoogleSignIn } from '@/lib/auth';
 import { track } from '@/lib/track';
+import { useFamily } from '@/store/family';
 import { usePlanner } from '@/store/planner';
 import { colors, fonts, radius } from '@/theme/tokens';
 
@@ -18,6 +19,7 @@ import { colors, fonts, radius } from '@/theme/tokens';
  * Asked last, once the plan is worth saving.
  */
 export default function PhoneScreen() {
+  const kind = usePlanner((s) => s.kind);
   const { phone, update, abroad, livesIn } = usePlanner();
   // Nepal, unless they told us they're planning from abroad (the same rule as Settings).
   const [dial, setDial] = useState(() => {
@@ -36,6 +38,8 @@ export default function PhoneScreen() {
   const both = SIGN_IN.email && SIGN_IN.phone;
   const googleOn = useGoogleSignIn();
   const ready = by === 'email' ? isEmail(email) : digits.length >= 7;
+  // Joining the family's plan rather than starting one.
+  const joining = useFamily((s) => s.joining);
 
   const next = async () => {
     setSending(true);
@@ -68,15 +72,19 @@ export default function PhoneScreen() {
     await new Promise((r) => setTimeout(r, 300));
     await loadEverything();
     setGoogle(false);
-    if (!usePlanner.getState().onboarded) router.push('/onboarding/ready');
+    if (!usePlanner.getState().onboarded) router.push(useFamily.getState().joining ? '/onboarding/join' : '/onboarding/ready');
   };
 
   return (
     <OnboardingScreen
-      step={7}
-      eyebrow="योजना बचाऊँ"
-      title="Save your plan"
-      lead={`Sign in so your plan is on any phone you use. Vendors never see your ${by === 'email' ? 'email' : 'number'} unless you give it to them.`}
+      step={stepOf('signin', kind)}
+      eyebrow={joining ? 'परिवारसँगै' : 'योजना बचाऊँ'}
+      title={joining ? 'Sign in to join' : 'Save your plan'}
+      lead={
+        joining
+          ? `So the couple knows it’s you. Then you’ll see their plan. Vendors never see your ${by === 'email' ? 'email' : 'number'}.`
+          : `Sign in so your plan is on any phone you use. Vendors never see your ${by === 'email' ? 'email' : 'number'} unless you give it to them.`
+      }
       cta={sending ? 'Sending…' : 'Send code'}
       ctaDisabled={!ready || sending || google}
       onNext={next}>

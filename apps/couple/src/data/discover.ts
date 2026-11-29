@@ -142,21 +142,26 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
   const wanted = new Set((needs.length ? needs : ESSENTIALS).filter((c) => !bookedKinds.has(c)));
   const rank = (c: CategoryId) => (wanted.has(c) ? 0 : bookedKinds.has(c) ? 2 : 1);
 
+  // A package made for a wedding (the mandap, the bridal room) isn't offered for another ceremony.
+  const fits = (p: Package) => !p.events?.length || p.events.includes(kind);
+
   // Live offers from vendors here who are free on at least one date (or any, before dates are set).
   const offers: OfferPick[] = OFFERS.filter((o) => o.endsOn >= today && byId.has(o.vendorId))
     .map((o) => {
       const vendor = byId.get(o.vendorId)!;
       return { offer: o, vendor, pkg: vendor.packages?.find((p) => p.id === o.packageId), free: freeCount(vendor, dates) };
     })
+    .filter((x) => !x.pkg || fits(x.pkg))
     .filter((x) => !dates.length || x.free > 0)
     .sort((a, b) => rank(a.vendor.category) - rank(b.vendor.category) || b.free - a.free || a.offer.endsOn.localeCompare(b.offer.endsOn));
   const offerFor = (v: Vendor, pkg?: Package) => offers.find((o) => o.vendor === v && (!o.offer.packageId || o.offer.packageId === pkg?.id))?.offer;
 
   // One package per vendor: the most booked, else the cheapest; what's still to book first.
   const packages: PackagePick[] = here
-    .filter((v) => v.packages?.length && !bookedKinds.has(v.category))
+    .filter((v) => v.packages?.some(fits) && !bookedKinds.has(v.category))
     .map((v) => {
-      const pkg = v.packages!.find((p) => p.popular) ?? [...v.packages!].sort((a, b) => a.price - b.price)[0];
+      const mine = v.packages!.filter(fits);
+      const pkg = mine.find((p) => p.popular) ?? [...mine].sort((a, b) => a.price - b.price)[0];
       return { vendor: v, pkg, total: priceFor(v, guests, pkg.id).amount, offer: offerFor(v, pkg) };
     })
     .sort((a, b) => rank(a.vendor.category) - rank(b.vendor.category) || Number(!!b.offer) - Number(!!a.offer) || reviewScore(b.vendor) - reviewScore(a.vendor));
@@ -236,7 +241,7 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
     spotlight,
     topRated,
     beyond: beyond.length >= 2 ? beyond : [],
-    total: CATEGORIES.length,
+    total: CATEGORIES.filter((c) => mine(c.id)).length,
   };
 }
 

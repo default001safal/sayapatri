@@ -97,6 +97,8 @@ export type Package = {
   includes: string[];
   /** Shown as "Most booked". */
   popular?: boolean;
+  /** The ceremonies it suits. Left out, it suits any the vendor works. */
+  events?: EventKind[];
 };
 
 export type PhotoKey = 'lawn' | 'bokeh' | 'palace' | 'courtyard' | 'lake' | 'hall' | 'studio';
@@ -186,7 +188,7 @@ export const SAMPLE_VENDORS: Vendor[] = [
     weddings: 32,
     packages: [
       { id: 'lawn', name: 'Lawn', price: 1500, unit: 'plate', includes: ['The lawn for one evening', 'Veg buffet, 3 mains', 'Basic stage and lights'] },
-      { id: 'classic', name: 'Classic', price: 1800, unit: 'plate', popular: true, includes: ['Lawn and covered hall', 'Veg and non-veg buffet', 'Mandap and bridal room', 'Parking for 80 cars'] },
+      { id: 'classic', name: 'Classic', price: 1800, unit: 'plate', popular: true, events: ['wedding'], includes: ['Lawn and covered hall', 'Veg and non-veg buffet', 'Mandap and bridal room', 'Parking for 80 cars'] },
       { id: 'royal', name: 'Royal', price: 2400, unit: 'plate', includes: ['Everything in Classic', 'Newari bhoj counter', 'Stage and entrance decor', 'Valet parking'] },
     ],
     verifiedIn: 'Kartik 2083',
@@ -227,8 +229,8 @@ export const SAMPLE_VENDORS: Vendor[] = [
     ],
     weddings: 44,
     packages: [
-      { id: 'bride', name: 'Bride', price: 25000, unit: 'event', includes: ['Bridal makeup and hair', 'Saree draping', 'Touch-ups for 4 hours'] },
-      { id: 'bride-family', name: 'Bride + family', price: 45000, unit: 'event', popular: true, includes: ['Everything in Bride', 'Makeup for 4 family members', 'A trial a week before'] },
+      { id: 'bride', name: 'Bride', price: 25000, unit: 'event', events: ['wedding'], includes: ['Bridal makeup and hair', 'Saree draping', 'Touch-ups for 4 hours'] },
+      { id: 'bride-family', name: 'Bride + family', price: 45000, unit: 'event', popular: true, events: ['wedding'], includes: ['Everything in Bride', 'Makeup for 4 family members', 'A trial a week before'] },
       { id: 'full-day', name: 'Full day', price: 65000, unit: 'event', includes: ['Two looks: ceremony and reception', 'Artist stays all day', 'Family of 6'] },
     ],
     verifiedIn: 'Kartik 2083',

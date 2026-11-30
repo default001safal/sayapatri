@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { kv } from '@/lib/storage';
+
 import type { IconName } from '@/components/Icon';
 import { setActiveKind, type CategoryId } from '@/data/vendors';
 import { celebrationsFor, newCelebrationId, type Celebration, type Plan } from '@/data/celebrations';
@@ -636,7 +638,7 @@ export const usePlanner = create<PlannerState>()(
         }
         return p as PlannerState;
       },
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(kv),
       // Toasts and the open Mala conversation are for this session only.
       partialize: ({ toast, malaTurns, ...rest }) => rest,
     },

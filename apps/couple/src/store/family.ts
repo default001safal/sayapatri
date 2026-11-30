@@ -6,6 +6,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { kv } from '@/lib/storage';
+
 import * as api from '@/data/api';
 import {
   inviteMessage, toInvite, type Choice, type FamilyMessage, type Invite, type JoinAsk, type Member, type Notify, type Side, type Vote,
@@ -262,7 +264,7 @@ export const useFamily = create<FamilyState>()(
     {
       name: 'sayapatri-family',
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(kv),
     },
   ),
 );

@@ -5,6 +5,7 @@
  */
 import { DEMO } from '@/lib/mode';
 import { supabase } from '@/lib/supabase';
+import { kv } from '@/lib/storage';
 
 const APP = 'couple';
 const KEY = 'sayapatri.device';
@@ -14,7 +15,7 @@ let device: string | undefined;
 function deviceId(): string {
   if (device) return device;
   try {
-    device = localStorage.getItem(KEY) ?? undefined;
+    device = kv().getItem(KEY) ?? undefined;
   } catch {
     device = undefined;
   }
@@ -22,7 +23,7 @@ function deviceId(): string {
     const abc = '0123456789abcdefghijklmnopqrstuvwxyz';
     device = `d-${Array.from({ length: 22 }, () => abc[Math.floor(Math.random() * abc.length)]).join('')}`;
     try {
-      localStorage.setItem(KEY, device);
+      kv().setItem(KEY, device);
     } catch {
       // A new id next launch; the funnel just counts this device twice.
     }

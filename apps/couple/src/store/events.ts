@@ -9,6 +9,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { kv } from '@/lib/storage';
+
 import type { EventSummary } from '@/data/api';
 import { eventTitle, getEvent, type EventKind } from '@/data/events';
 import { DEMO } from '@/lib/mode';
@@ -38,7 +40,7 @@ export const useEvents = create<EventsState>()(
       hydrate: (patch) => set(patch),
       reset: () => set({ events: [], activeId: undefined, snapshots: {}, pendingFrom: undefined }),
     }),
-    { name: 'sayapatri-events', version: 1, storage: createJSONStorage(() => localStorage) },
+    { name: 'sayapatri-events', version: 1, storage: createJSONStorage(kv) },
   ),
 );
 

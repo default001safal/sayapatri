@@ -43,8 +43,12 @@ export type EventSpec = {
   /** The line Mala greets you with, and the chip that describes the day to her. */
   malaLine: string;
   malaAsk: string;
-  /** The shape of the day, in order. Families differ; the screen says so. */
-  steps: string[];
+  /**
+   * The shape of the day, in order. Families differ; the screen says so. Each step names the kinds
+   * of vendor it calls for, so opening one shows who you'd book for it; a step the family does
+   * itself (the first rice, the thal) names none.
+   */
+  steps: { text: string; needs?: CategoryId[] }[];
 };
 
 /**
@@ -63,11 +67,11 @@ export const EVENTS: EventSpec[] = [
     noun: 'pasni', nouns: 'pasnis',
     malaLine: 'A first rice worth remembering', malaAsk: 'A pasni at home',
     steps: [
-      'The pandit gives the saait',
-      'A puja, at home or a small hall',
-      'The first rice, fed by the eldest',
-      'The thal: the baby picks from a tray',
-      'Photos, then the bhoj',
+      { text: 'The pandit gives the saait', needs: ['pandit', 'astrologer'] },
+      { text: 'A puja, at home or a small hall', needs: ['venue', 'pandit', 'flowers'] },
+      { text: 'The first rice, fed by the eldest' },
+      { text: 'The thal: the baby picks from a tray' },
+      { text: 'Photos, then the bhoj', needs: ['photo', 'catering', 'sweets'] },
     ],
   },
   {
@@ -81,11 +85,11 @@ export const EVENTS: EventSpec[] = [
     noun: 'bratabandha', nouns: 'bratabandhas',
     malaLine: 'His first big day, done properly', malaAsk: 'A bratabandha at a hall',
     steps: [
-      'The pandit gives the saait',
-      'Chhewar: the head is shaved',
-      'The janai goes on, and the mantra is taught',
-      'Mama’s part, and the bhiksha round',
-      'The bhoj',
+      { text: 'The pandit gives the saait', needs: ['pandit', 'astrologer'] },
+      { text: 'Chhewar: the head is shaved', needs: ['pandit', 'photo'] },
+      { text: 'The janai goes on, and the mantra is taught', needs: ['pandit'] },
+      { text: 'Mama’s part, and the bhiksha round', needs: ['photo', 'gifts'] },
+      { text: 'The bhoj', needs: ['catering', 'venue', 'sweets'] },
     ],
   },
   {
@@ -99,11 +103,11 @@ export const EVENTS: EventSpec[] = [
     noun: 'wedding', nouns: 'weddings',
     malaLine: 'A perfect beginning to your forever', malaAsk: 'A garden wedding',
     steps: [
-      'The pandit gives the lagan dates',
-      'Mehendi and haldi, the days before',
-      'The janti goes to the bride’s',
-      'Swayamvar, kanyadaan, sindoor',
-      'The bhoj, then bidaai',
+      { text: 'The pandit gives the lagan dates', needs: ['pandit', 'astrologer'] },
+      { text: 'Mehendi and haldi, the days before', needs: ['mehendi', 'makeup', 'decor'] },
+      { text: 'The janti goes to the bride’s', needs: ['band', 'transport'] },
+      { text: 'Swayamvar, kanyadaan, sindoor', needs: ['mandap', 'pandit', 'flowers', 'photo'] },
+      { text: 'The bhoj, then bidaai', needs: ['catering', 'venue', 'sweets'] },
     ],
   },
   {
@@ -118,10 +122,10 @@ export const EVENTS: EventSpec[] = [
     noun: 'housewarming', nouns: 'housewarmings',
     malaLine: 'A new home, warmed the right way', malaAsk: 'A griha pravesh puja',
     steps: [
-      'The pandit gives the saait',
-      'The kalash is carried in, right foot first',
-      'Havan and the puja',
-      'The bhoj, for family and neighbours',
+      { text: 'The pandit gives the saait', needs: ['pandit', 'astrologer'] },
+      { text: 'The kalash is carried in, right foot first', needs: ['pandit', 'flowers'] },
+      { text: 'Havan and the puja', needs: ['pandit', 'flowers'] },
+      { text: 'The bhoj, for family and neighbours', needs: ['catering', 'venue', 'sweets'] },
     ],
   },
   {
@@ -135,10 +139,10 @@ export const EVENTS: EventSpec[] = [
     noun: 'birthday', nouns: 'birthdays',
     malaLine: 'A birthday they’ll talk about', malaAsk: 'A birthday at a café',
     steps: [
-      'Pick the day and the place',
-      'Decor, and the cake',
-      'Someone to take the photos',
-      'The food',
+      { text: 'Pick the day and the place', needs: ['venue'] },
+      { text: 'Decor, and the cake', needs: ['decor', 'sweets'] },
+      { text: 'Someone to take the photos', needs: ['photo'] },
+      { text: 'The food', needs: ['catering'] },
     ],
   },
   {
@@ -153,10 +157,10 @@ export const EVENTS: EventSpec[] = [
     noun: 'puja', nouns: 'pujas',
     malaLine: 'A puja done properly, start to finish', malaAsk: 'A puja at home',
     steps: [
-      'The pandit gives the saait and the samagri list',
-      'The samagri is gathered',
-      'The puja',
-      'Prasad, and food if people stay',
+      { text: 'The pandit gives the saait and the samagri list', needs: ['pandit', 'astrologer'] },
+      { text: 'The samagri is gathered', needs: ['flowers'] },
+      { text: 'The puja', needs: ['pandit', 'flowers', 'venue'] },
+      { text: 'Prasad, and food if people stay', needs: ['catering', 'sweets'] },
     ],
   },
   {
@@ -171,10 +175,10 @@ export const EVENTS: EventSpec[] = [
     noun: 'shraddha', nouns: 'shraddhas',
     malaLine: 'Done with care, the way it should be', malaAsk: 'A shraddha with a pandit',
     steps: [
-      'The tithi, from the patro or the pandit',
-      'The pandit, and the samagri',
-      'The rites, at home or by the river',
-      'The bhoj, for the family',
+      { text: 'The tithi, from the patro or the pandit', needs: ['pandit', 'astrologer'] },
+      { text: 'The pandit, and the samagri', needs: ['pandit', 'flowers'] },
+      { text: 'The rites, at home or by the river', needs: ['pandit', 'venue'] },
+      { text: 'The bhoj, for the family', needs: ['catering'] },
     ],
   },
   {
@@ -188,10 +192,10 @@ export const EVENTS: EventSpec[] = [
     noun: 'ceremony', nouns: 'ceremonies',
     malaLine: 'A day worth getting right', malaAsk: 'The whole day, done simply',
     steps: [
-      'Fix the day',
-      'Book the place',
-      'Book who you need',
-      'The food',
+      { text: 'Fix the day', needs: ['astrologer'] },
+      { text: 'Book the place', needs: ['venue'] },
+      { text: 'Book who you need', needs: ['photo', 'decor'] },
+      { text: 'The food', needs: ['catering'] },
     ],
   },
 ];

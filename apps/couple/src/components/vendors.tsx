@@ -287,7 +287,7 @@ export function LovedPoster({ vendor, rank, width }: { vendor: Vendor; rank: num
           {vendor.name}
         </AppText>
         <AppText size={13.5} lineHeight={18} weight="semibold" color={festive.onMaroon}>
-          {`★ ${rating} · ${vendor.reviewCount} reviews from couples`}
+          {`★ ${rating} · ${vendor.reviewCount} reviews from families`}
         </AppText>
       </View>
     </Pressable>

@@ -6,7 +6,7 @@
  * Each card says which ceremonies it suits, so a shraddha is never offered a cake.
  */
 import type { EventKind } from '@/data/events';
-import type { DemoPhoto } from '@/data/demo-photos';
+import { photoSuits, type DemoPhoto } from '@/data/demo-photos';
 import type { CategoryId } from '@/data/vendors';
 
 export type Idea = {
@@ -57,13 +57,19 @@ export const IDEAS: Idea[] = [
   {
     id: 'portraits', tag: 'PORTRAITS', lines: ['One photographer,', 'the whole day.'],
     photo: 'couple-hands', category: 'photo',
-    events: ['pasni', 'bratabandha', 'wedding', 'housewarming', 'birthday', 'other'],
+    events: ['wedding'],
+  },
+  {
+    id: 'portraits-any', tag: 'PORTRAITS', lines: ['One photographer,', 'the whole day.'],
+    photo: 'mirror', category: 'photo',
+    events: ['pasni', 'bratabandha', 'housewarming', 'birthday', 'puja', 'other'],
   },
 ];
 
 /** The ideas worth showing for the ceremony being planned, best fit first. */
 export function ideasFor(kind: EventKind | undefined, limit = 5): Idea[] {
-  const fits = IDEAS.filter((i) => !kind || !i.events || i.events.includes(kind));
+  // The card has to suit the ceremony, and so does its photograph: no garlanded couple on a pasni.
+  const fits = IDEAS.filter((i) => (!kind || !i.events || i.events.includes(kind)) && (!kind || photoSuits(i.photo, kind)));
   // Ones written for this ceremony alone come first; the general ones fill the row.
   const special = fits.filter((i) => i.events && i.events.length <= 3);
   const rest = fits.filter((i) => !special.includes(i));

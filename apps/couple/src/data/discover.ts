@@ -45,6 +45,8 @@ export type Offer = {
   value?: number;
   /** One line: when it applies, or what the extra is. */
   what: string;
+  /** The ceremonies it's written for. Left out, it stands for any of them. */
+  kinds?: EventKind[];
   /** The last day it can be booked at this price (Bikram Sambat). */
   endsOn: DateKey;
 };
@@ -57,16 +59,21 @@ const COLLECTIONS: Collection[] = [
   { id: 'season', for: 'NP', eyebrow: 'Lagan season', title: '', sub: '', art: 'lawn', cta: 'See the offers', to: { offers: true } },
   { id: 'heritage', for: 'NP', eyebrow: 'Collection', title: 'Courtyards with\na thousand years', sub: 'Heritage venues in Bhaktapur and Patan for 300 and more', art: 'courtyard', cta: 'See venues', to: { category: 'venue' } },
   { id: 'looks', for: 'NP', eyebrow: 'Bridal', title: 'A look for every\nceremony', sub: 'Makeup artists for the mehendi night, the lagan and the reception', art: 'bride', cta: 'See makeup artists', to: { category: 'makeup' }, kinds: ['wedding'] },
-  { id: 'posted', for: 'abroad', eyebrow: 'From home', title: 'Made in Nepal,\nposted to you', sub: 'Wedding cards, clothes and jewellery from makers back home', art: 'cards', cta: 'See who ships', to: { list: 'ships' } },
+  { id: 'posted', for: 'abroad', eyebrow: 'From home', title: 'Made in Nepal,\nposted to you', sub: 'Invitation cards, clothes and jewellery from makers back home', art: 'cards', cta: 'See who ships', to: { list: 'ships' } },
 ];
 
 // SAMPLE ONLY: offers from the sample vendors, ending this Poush, Magh and Falgun (2083).
 const OFFERS: Offer[] = [
   { id: 'o1', vendorId: 'garden-lawn', packageId: 'classic', kind: 'percent', value: 10, what: 'On Falgun weekdays', endsOn: '2083-10-30' },
-  { id: 'o2', vendorId: 'candid-cinematic', packageId: 'photo-film', kind: 'extra', what: 'A pre-wedding shoot, free with Photo + film', endsOn: '2083-09-25' },
+  { id: 'o2', vendorId: 'candid-cinematic', packageId: 'photo-film', kind: 'extra', what: 'A pre-wedding shoot, free with Photo + film', endsOn: '2083-09-25', kinds: ['wedding'] },
   { id: 'o3', vendorId: 'bridal-makeup', packageId: 'bride-family', kind: 'amount', value: 5000, what: 'Booked before Poush ends', endsOn: '2083-09-29' },
   { id: 'o4', vendorId: 'newari-feast', kind: 'extra', what: 'A tasting for six at the Bhaktapur kitchen', endsOn: '2083-10-15' },
-  { id: 'o5', vendorId: 'phool-decor', kind: 'percent', value: 15, what: 'Mandap and stage, booked together', endsOn: '2083-10-29' },
+  { id: 'o5', vendorId: 'phool-decor', kind: 'percent', value: 15, what: 'Mandap and stage, booked together', endsOn: '2083-10-29', kinds: ['wedding'] },
+  // Offers that stand for any ceremony, so a pasni or a shraddha isn't shown an empty row.
+  { id: 'o8', vendorId: 'patan-light', kind: 'extra', what: 'A second photographer for the morning', endsOn: '2083-11-20' },
+  { id: 'o9', vendorId: 'riverside-palace', kind: 'percent', value: 10, what: 'Weekday saait, any ceremony', endsOn: '2083-11-12' },
+  { id: 'o11', vendorId: 'himal-films', kind: 'extra', what: 'A short film of the morning, with any package', endsOn: '2083-11-22' },
+  { id: 'o10', vendorId: 'phool-decor', kind: 'extra', what: 'Marigold for the gate, with any decor', endsOn: '2083-11-18' },
   { id: 'o6', vendorId: 'henna-studio', kind: 'extra', what: 'Mehendi for the bride’s sisters', endsOn: '2083-11-05' },
   // Ended last year: never shown.
   { id: 'o7', vendorId: 'himal-films', kind: 'percent', value: 10, what: 'Weddings in Magh', endsOn: '2082-10-30' },
@@ -80,11 +87,19 @@ const STORIES: Story[] = [
   { kind: 'wedding', id: 's4', couple: 'Kriti & Sanjog', where: 'Kathmandu', when: 'Jestha 2082', art: 'couple-red', note: 'A party palace reception after a morning puja at home.', vendorIds: ['riverside-palace', 'patan-light', 'bridal-makeup', 'phool-decor', 'panche-baja'] },
 ];
 
-// SAMPLE ONLY: what the spotlight panel says for a few kinds; editors write these.
+/**
+ * SAMPLE ONLY: what the spotlight panel says for a few kinds; editors write these. A wedding's
+ * words (the lagan, the mehendi night) only go to a wedding; every other ceremony gets its own.
+ */
 const SPOT_WORDS: Partial<Record<CategoryId, { title: string; sub: string }>> = {
   photo: { title: 'Who’ll film your day?', sub: 'Watch their films, compare packages and ask for your dates in one go.' },
   venue: { title: 'Where will the lagan be?', sub: 'Lawns, palaces and courtyards, with how many each holds and the price a plate.' },
   makeup: { title: 'Three looks, one artist', sub: 'For the mehendi night, the lagan and the reception.' },
+};
+const SPOT_WORDS_PLAIN: Partial<Record<CategoryId, { title: string; sub: string }>> = {
+  photo: { title: 'Who’ll photograph the day?', sub: 'See their work, compare packages and ask for your dates in one go.' },
+  venue: { title: 'Where will it be?', sub: 'Halls, lawns and courtyards, with how many each holds and the price a plate.' },
+  makeup: { title: 'One artist, the whole morning', sub: 'For the family, before everyone arrives.' },
 };
 
 /** The kinds past the eight essentials, as tiles. */
@@ -146,7 +161,7 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
   const fits = (p: Package) => !p.events?.length || p.events.includes(kind);
 
   // Live offers from vendors here who are free on at least one date (or any, before dates are set).
-  const offers: OfferPick[] = OFFERS.filter((o) => o.endsOn >= today && byId.has(o.vendorId))
+  const offers: OfferPick[] = OFFERS.filter((o) => o.endsOn >= today && byId.has(o.vendorId) && (!o.kinds || o.kinds.includes(kind)))
     .map((o) => {
       const vendor = byId.get(o.vendorId)!;
       return { offer: o, vendor, pkg: vendor.packages?.find((p) => p.id === o.packageId), free: freeCount(vendor, dates) };
@@ -179,7 +194,10 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
   const spotlight = spot
     ? {
         category: getCategory(spot),
-        ...(SPOT_WORDS[spot] ?? { title: `The best ${getCategory(spot).label.toLowerCase()} near you`, sub: 'Compare packages and ask for your dates in one go.' }),
+        ...((kind === 'wedding' ? SPOT_WORDS[spot] : SPOT_WORDS_PLAIN[spot]) ?? {
+          title: `The best ${getCategory(spot).label.toLowerCase()} near you`,
+          sub: 'Compare packages and ask for your dates in one go.',
+        }),
         vendors: here
           .filter((v) => v.category === spot)
           .sort((a, b) => freeCount(b, dates) - freeCount(a, dates) || reviewScore(b) - reviewScore(a))
@@ -239,6 +257,8 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
     packages: packages.length >= MIN_ROW ? packages : [],
     stories,
     spotlight,
+    // A small ceremony has a short catalogue: say so, rather than ending in blank screen.
+    sparse: offers.length < MIN_ROW && packages.length < MIN_ROW && topRated.length <= 2,
     topRated,
     beyond: beyond.length >= 2 ? beyond : [],
     total: CATEGORIES.filter((c) => mine(c.id)).length,

@@ -108,25 +108,56 @@ export default function EventKindScreen() {
           How the day goes
         </AppText>
         <View style={styles.steps}>
-          {spec.steps.map((text, i) => {
+          {spec.steps.map((step, i) => {
             const on = i === openStep;
+            // Who this step calls for, among the vendors who actually work this ceremony here.
+            const forStep = (step.needs ?? []).filter((id) => cats.includes(id));
             return (
-              <Pressable
-                key={text}
-                accessibilityRole="button"
-                aria-expanded={on}
-                accessibilityLabel={`Step ${i + 1}: ${text}`}
-                onPress={() => setOpenStep(i)}
-                style={({ pressed }) => [styles.step, i > 0 && styles.stepLine, pressed && { backgroundColor: colors.fill }]}>
-                <View style={[styles.num, on && styles.numOn]}>
-                  <AppText size={12.5} weight="bold" color={on ? colors.white : festive.maroon}>
-                    {String(i + 1)}
+              <View key={step.text} style={i > 0 ? styles.stepLine : undefined}>
+                <Pressable
+                  accessibilityRole="button"
+                  aria-expanded={on}
+                  accessibilityLabel={`Step ${i + 1}: ${step.text}`}
+                  onPress={() => setOpenStep(on ? -1 : i)}
+                  style={({ pressed }) => [styles.step, pressed && { backgroundColor: colors.fill }]}>
+                  <View style={[styles.num, on && styles.numOn]}>
+                    <AppText size={12.5} weight="bold" color={on ? colors.white : festive.maroon}>
+                      {String(i + 1)}
+                    </AppText>
+                  </View>
+                  <AppText size={on ? 15 : 14.5} lineHeight={20} weight={on ? 'semibold' : 'regular'} color={on ? festive.heading : colors.muted} style={styles.flex}>
+                    {step.text}
                   </AppText>
-                </View>
-                <AppText size={on ? 15 : 14.5} lineHeight={20} weight={on ? 'semibold' : 'regular'} color={on ? festive.heading : colors.muted} style={styles.flex}>
-                  {text}
-                </AppText>
-              </Pressable>
+                  {forStep.length ? (
+                    <Icon name={on ? 'arrow-up-02' : 'arrow-down-01'} size={15} color={colors.muted} strokeWidth={2} />
+                  ) : null}
+                </Pressable>
+                {on && forStep.length ? (
+                  <View style={styles.who}>
+                    {forStep.map((id) => {
+                      const n = countIn(id);
+                      return (
+                        <Pressable
+                          key={id}
+                          accessibilityRole="link"
+                          accessibilityLabel={`${getCategory(id).label} for this${n ? `, ${n} ${yours ? 'free' : plural(n, 'vendor')}` : ''}`}
+                          onPress={() => router.push({ pathname: '/browse', params: { category: id, event: kind } })}
+                          style={({ pressed }) => [styles.chip, pressed && styles.pressedIn]}>
+                          <Icon name={getCategory(id).icon} size={14} color={colors.sindoor} strokeWidth={1.8} />
+                          <AppText size={13} weight="semibold">
+                            {getCategory(id).short}
+                          </AppText>
+                          {n ? (
+                            <AppText size={12} color={colors.muted}>
+                              {yours ? `${n} free` : String(n)}
+                            </AppText>
+                          ) : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
             );
           })}
         </View>
@@ -219,6 +250,8 @@ const styles = StyleSheet.create({
   head: { marginTop: 26 },
   steps: { marginTop: 12, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
   step: { paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  who: { paddingHorizontal: 14, paddingBottom: 12, paddingLeft: 50, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 11, height: 34, borderRadius: 17, backgroundColor: festive.bg, borderWidth: 1, borderColor: colors.line },
   stepLine: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
   num: { width: 24, height: 24, borderRadius: 12, backgroundColor: festive.petal, alignItems: 'center', justifyContent: 'center' },
   numOn: { backgroundColor: colors.sindoor },

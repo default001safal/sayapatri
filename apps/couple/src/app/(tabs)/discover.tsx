@@ -6,20 +6,26 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
 import { useColumnWidth } from '@/components/decor';
 import { BeyondGrid, CategoryBubbles, HeroCarousel, OfferCard, PackageCard, SectionHead, Spotlight, StoryPoster, TopRated } from '@/components/discover';
+import { EventIcon } from '@/components/EventIcon';
 import { Icon } from '@/components/Icon';
+import { Mark } from '@/components/Mark';
 import { NeEyebrow } from '@/components/ui';
 import { type Collection } from '@/data/discover';
+import { getCategory } from '@/data/vendors';
 import { getEvent } from '@/data/events';
 import { useDiscover } from '@/lib/useDiscover';
 import { usePlanner } from '@/store/planner';
 import { datesSentence } from '@/lib/bs-calendar';
-import { colors, festive, layout } from '@/theme/tokens';
+import { colors, festive, layout, radius } from '@/theme/tokens';
 
 /**
  * Discover: all things vendors, curated. Editorial posters, offers on the couple's dates,
  * packages priced for their guests, a kind in the spotlight, real weddings, the best-rated
  * in each kind, and everything past the essentials. Rows follow what's still to book.
  */
+/** "a pandit, catering and flowers" — a list the way it's said aloud. */
+const listOf = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
 export default function DiscoverScreen() {
   const d = useDiscover();
   const kind = usePlanner((s) => s.kind);
@@ -116,6 +122,32 @@ export default function DiscoverScreen() {
           </View>
         ) : null}
 
+        {/* A small ceremony has a short list, and that's the answer, not a bug. Say it. */}
+        {d.sparse ? (
+          <View style={styles.few}>
+            <View style={styles.fewIcon}>
+              <EventIcon kind={kind} size={30} />
+            </View>
+            <AppText size={15} lineHeight={21} color={festive.heading}>
+              {`A ${getEvent(kind).noun} asks for few people — ${listOf(
+                getEvent(kind)
+                  .needs.slice(0, 3)
+                  .map((id) => getCategory(id).short.toLowerCase()),
+              )}. These are the ones who work them${d.place.city ? ` around ${d.place.city}` : ''}.`}
+            </AppText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ask Mala to put it together"
+              onPress={() => router.push('/mala')}
+              style={({ pressed }) => [styles.fewCta, pressed && { opacity: 0.85 }]}>
+              <Mark size={18} />
+              <AppText size={14.5} weight="bold" color={festive.maroon}>
+                Ask Mala to put it together
+              </AppText>
+            </Pressable>
+          </View>
+        ) : null}
+
         <Pressable accessibilityRole="link" onPress={() => router.push('/categories')} style={({ pressed }) => [styles.all, pressed && { opacity: 0.85 }]}>
           <AppText size={15} weight="bold" color={festive.maroon}>
             {`See all ${d.total} kinds of vendors`}
@@ -141,5 +173,8 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -layout.gutter },
   // Room under each card for its shadow.
   row: { gap: 12, paddingHorizontal: layout.gutter, paddingBottom: 10 },
+  few: { marginTop: 22, padding: 16, borderRadius: radius.lg, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 12 },
+  fewIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: festive.petal, alignItems: 'center', justifyContent: 'center' },
+  fewCta: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   all: { marginTop: 28, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: festive.maroon, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
 });

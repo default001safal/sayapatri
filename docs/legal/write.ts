@@ -64,7 +64,7 @@ ${o.body}
   <span>© ${new Date().getFullYear()} Sayapatri · Questions? Use Help and feedback in the app.</span>
   <nav aria-label="Legal">
     <a href="/privacy">Privacy policy</a>
-    <a href="/terms">Terms for couples</a>
+    <a href="/terms">Terms for families</a>
     <a href="/vendor-terms">Terms for vendors</a>
     <a href="/delete-account">Delete your account</a>
   </nav>
@@ -86,7 +86,7 @@ ${d.sections.map((s) => `  <h2>${esc(s.heading)}</h2>\n${s.body.map((p) => `  <p
 }
 
 legalPage('privacy', couple.PRIVACY, 'Privacy policy');
-legalPage('terms', couple.TERMS, 'Terms for couples');
+legalPage('terms', couple.TERMS, 'Terms for families');
 legalPage('vendor-terms', vendor.TERMS, 'Terms for vendors');
 
 // Google Play asks for a page that says how to delete an account, reachable without the app.
@@ -120,15 +120,15 @@ writeFileSync(
   join(site, 'index.html'),
   page({
     path: 'home',
-    title: 'Sayapatri · Your wedding team, free on your lagan date',
+    title: 'Sayapatri · Every ceremony, free on your saait',
     description:
-      'Sayapatri finds venues, photographers, makeup artists, pandits and everyone else who is free on the lagan dates your pandit gave you, in Nepal and for Nepali weddings abroad.',
+      'A pasni, a bratabandha, a wedding, a housewarming, a puja: Sayapatri finds the venues, photographers, caterers, pandits and everyone else who is free on the saait your pandit gave you, in Nepal and for Nepali families abroad.',
     body: `<div class="wrap">
   <section class="hero">
     <div>
-      <p class="eyebrow" lang="ne">शुभ विवाह</p>
-      <h1>Your wedding team, free on your lagan date.</h1>
-      <p class="lead">Your pandit gives you a few dates. Sayapatri shows you the venues, photographers, makeup artists, pandits and everyone else who’s actually free on them, so you only talk to people who can come.</p>
+      <p class="eyebrow" lang="ne">साइत देखि सम्झना सम्म</p>
+      <h1>Every ceremony, planned the same way.</h1>
+      <p class="lead">A pasni, a bratabandha, a wedding, a housewarming, a birthday, a puja, the rites for someone who has gone. Your pandit gives you the saait; Sayapatri shows you the venues, photographers, caterers, pandits and everyone else who’s actually free on it, so you only talk to people who can come.</p>
       <div class="actions">
         <span class="pill quiet">Coming soon to Google Play</span>
         <a class="pill solid" href="#vendors">I’m a vendor</a>
@@ -138,9 +138,9 @@ writeFileSync(
   </section>
 
   <section class="cards" aria-label="What Sayapatri does">
-    <div class="card"><span class="ne" lang="ne">लगनबाट सुरु</span><h2>Start from your lagan</h2><p>Add the dates your pandit gave you. Every vendor shows whether they’re free on each one, before you ask.</p></div>
-    <div class="card"><span class="ne" lang="ne">मालालाई सोध्नुहोस्</span><h2>Ask Mala</h2><p>Say what you want, like “a garden wedding for 300 on Falgun 16”, and Mala strings a whole team that’s free that day, with prices.</p></div>
-    <div class="card"><span class="ne" lang="ne">च्याटमै बुकिङ</span><h2>Book in the chat</h2><p>Ask, hold a date, get a quote and confirm in one conversation. Every vendor is checked by us before couples see them.</p></div>
+    <div class="card"><span class="ne" lang="ne">साइतबाट सुरु</span><h2>Start from your saait</h2><p>Add the days your pandit gave you. Every vendor shows whether they’re free on each one, before you ask.</p></div>
+    <div class="card"><span class="ne" lang="ne">मालालाई सोध्नुहोस्</span><h2>Ask Mala</h2><p>Say what you want, like “a pasni at home for 80” or “a garden wedding for 300”, and Mala strings a whole team that’s free that day, with prices.</p></div>
+    <div class="card"><span class="ne" lang="ne">च्याटमै बुकिङ</span><h2>Book in the chat</h2><p>Ask, hold a date, get a quote and confirm in one conversation. Every vendor is checked by us before families see them.</p></div>
   </section>
 
   <p class="abroad"><strong>Planning from abroad?</strong> Plan the ceremony where you live and the big one back home, with Nepali vendors in both places, in one app.</p>
@@ -148,7 +148,7 @@ writeFileSync(
   <section class="band" id="vendors">
     <div>
       <h2>Sayapatri for vendors</h2>
-      <p>Couples find you by the days you’re free. Answer requests, hold dates, send quotes and fill your calendar from your phone. It’s free for vendors.</p>
+      <p>Families find you by the days you’re free, and by the ceremonies you work — a pasni, a bratabandha, a wedding, a puja. Answer requests, hold dates, send quotes and fill your calendar from your phone. It’s free for vendors.</p>
     </div>
     <span class="pill quiet">Coming soon to Google Play</span>
   </section>

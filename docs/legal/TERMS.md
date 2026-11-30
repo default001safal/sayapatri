@@ -4,7 +4,7 @@ Updated 13 November 2026
 
 ## What Sayapatri is
 
-Sayapatri is an app for finding wedding vendors in Nepal and for Nepali weddings abroad: venues, photographers, makeup artists, pandits and the rest. You can see their prices and whether they’re free on your dates, ask them about a date, chat, and book.
+Sayapatri is an app for planning a ceremony in Nepal, and for Nepali families abroad: a wedding, a pasni, a bratabandha, a housewarming, a birthday, a puja or the rites for someone who has gone. You find the venues, photographers, caterers, pandits and the rest, see their prices and whether they’re free on your dates, ask them about a date, chat, and book.
 
 We are not the vendor. When you book, the agreement is between you and them: what they’ll do, what it costs, the advance, and what happens if plans change.
 
@@ -12,7 +12,7 @@ We are not the vendor. When you book, the agreement is between you and them: wha
 
 You need to be 18 or older. You sign in with your email, your Google account or your phone number, and you’re responsible for what’s done from your account.
 
-Tell us the truth about your wedding: vendors plan their days around your requests.
+Tell us the truth about your ceremony: vendors plan their days around your requests.
 
 ## Requests, holds and bookings
 
@@ -28,7 +28,7 @@ Where we show a price in another currency, it’s converted at a daily rate and 
 
 ## Verified vendors
 
-“Verified” means our team checked the vendor’s photos, past weddings, social pages and documents in the month shown. It’s a good sign, not a promise: meet them, and agree the details in writing.
+“Verified” means our team checked the vendor’s photos, past work, social pages and documents in the month shown. It’s a good sign, not a promise: meet them, and agree the details in writing.
 
 ## Mala
 
@@ -36,9 +36,9 @@ Mala is an AI planner. It puts together vendors who are free on your date and fi
 
 ## Reviews
 
-After your wedding you can review each vendor you booked, once. Be honest and fair, and write about your own experience.
+After the day you can review each vendor you booked, once. Be honest and fair, and write about your own experience.
 
-Reviews show with the first names on your wedding and the month. The vendor can reply once. We hide reviews that are abusive, share someone’s private details, or aren’t about the booking.
+Reviews show with the first name on your plan and the month. The vendor can reply once. We hide reviews that are abusive, share someone’s private details, or aren’t about the booking.
 
 ## Be decent
 

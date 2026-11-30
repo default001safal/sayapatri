@@ -223,6 +223,12 @@ One is waiting to be pasted:
 
 Until it's pasted the vendor app falls back to the names on the plan, so nothing breaks meanwhile.
 
+Then, once: `supabase/add-ceremony-samples.sql`. The project was seeded when Sayapatri was only
+for weddings, so it has no jyotishi and nobody for the flowers and the samagri — a shraddha reaches
+two vendors, and the Astrologer and Flowers tiles lead nowhere. It adds three sample listings (a
+jyotish kendra, a phool pasal, and a pandit who works pasni through shraddha) and skips any whose
+slug is already there. `seed.sql` has them too, for a fresh database.
+
 ## Paying the advance
 
 Couples pay a booking's advance from the chat, with Khalti or eSewa; the vendor sees it paid on the
@@ -282,4 +288,4 @@ live, and photo buckets. Paste it into the SQL editor and run it; it changes not
 
 ## Database tests
 
-`supabase/tests` runs every migration on a fresh Postgres and tests who can see and change what — 155 tests, on every push — then runs the pasted migrations a second time and loads `seed.sql`, so both stay working. See its [README](supabase/tests/README.md).
+`supabase/tests` runs every migration on a fresh Postgres and tests who can see and change what — 155 tests, on every push — then runs the pasted migrations a second time, loads `seed.sql`, and pastes `add-ceremony-samples.sql` onto a project that already has vendors, so all of them stay working. See its [README](supabase/tests/README.md).

@@ -3,6 +3,7 @@ import 'expo-sqlite/localStorage/install';
 import { createClient } from '@supabase/supabase-js';
 
 import type { Database } from '@/lib/database.types';
+import { kv } from '@/lib/storage';
 
 export { hasBackend } from '@/lib/mode';
 
@@ -14,5 +15,5 @@ export { hasBackend } from '@/lib/mode';
 export const supabase = createClient<Database>(
   process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? 'placeholder',
-  { auth: { storage: localStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } },
+  { auth: { storage: kv(), persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } },
 );

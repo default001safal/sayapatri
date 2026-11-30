@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { kv } from '@/lib/storage';
+
 import type { IconName } from '@/components/Icon';
 import { defaultEvents, type EventKind } from '@/data/events';
 import type { CategoryId } from '@/data/categories';
@@ -467,7 +469,7 @@ export const useBusiness = create<BusinessState>()(
     {
       name: 'sayapatri-business',
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(kv),
       partialize: ({ toast, ...rest }) => rest,
     },
   ),

@@ -266,7 +266,7 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
               ...c,
               // "Lagan season" is the wedding season; every other ceremony is just a busy month.
               eyebrow: kind === 'wedding' ? c.eyebrow : `Offers for your ${spec.noun}`,
-              title: `${firstMonth ?? 'This month'} offers,\nfree on your dates`,
+              title: firstMonth ? `${firstMonth} offers,\nfree on your dates` : 'Offers running\nthis month',
               sub: `${offerVendors} vendors are taking something off for your ${spec.noun}`,
             }
           : null;

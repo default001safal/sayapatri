@@ -234,7 +234,7 @@ export const SAMPLE_VENDORS: Vendor[] = [
     ],
     weddings: 58,
     packages: [
-      { id: 'photos', name: 'Photos', price: 60000, unit: 'event', includes: ['One photographer, wedding day', '400 edited photos', 'Online gallery in 3 weeks'] },
+      { id: 'photos', name: 'Photos', price: 60000, unit: 'event', includes: ['One photographer, the whole day', '400 edited photos', 'Online gallery in 3 weeks'] },
       { id: 'photo-film', name: 'Photo + film', price: 120000, unit: 'event', popular: true, includes: ['Two people, two days', '600 edited photos', 'A 4-minute film'] },
       { id: 'full-story', name: 'Full story', price: 220000, unit: 'event', includes: ['Three people, three days', 'Drone and same-day edit', 'Printed album and 10-minute film'] },
     ],
@@ -256,7 +256,7 @@ export const SAMPLE_VENDORS: Vendor[] = [
     packages: [
       { id: 'bride', name: 'Bride', price: 25000, unit: 'event', events: ['wedding'], includes: ['Bridal makeup and hair', 'Saree draping', 'Touch-ups for 4 hours'] },
       { id: 'bride-family', name: 'Bride + family', price: 45000, unit: 'event', popular: true, events: ['wedding'], includes: ['Everything in Bride', 'Makeup for 4 family members', 'A trial a week before'] },
-      { id: 'full-day', name: 'Full day', price: 65000, unit: 'event', includes: ['Two looks: ceremony and reception', 'Artist stays all day', 'Family of 6'] },
+      { id: 'full-day', name: 'Full day', price: 65000, unit: 'event', events: ['wedding'], includes: ['Two looks: ceremony and reception', 'Artist stays all day', 'Family of 6'] },
     ],
     verifiedIn: 'Kartik 2083',
     photo: 'studio',
@@ -550,9 +550,9 @@ export const SAMPLE_VENDORS: Vendor[] = [
     languages: ['ne', 'en'],
     prices: [{ label: 'Per day', amount: 1400, unit: 'day' }],
     packages: [
-      { id: 'hl-engagement', name: 'Engagement, 4 hours', price: 1200, unit: 'event', includes: ['Photos, edited in 3 weeks', 'A 3-minute film'] },
-      { id: 'hl-wedding', name: 'Wedding day', price: 2800, unit: 'event', popular: true, includes: ['Photo + film, two shooters', '10 hours', 'An album of 40 pages'] },
-      { id: 'hl-both', name: 'Both, with Nepal travel', price: 4900, unit: 'event', includes: ['Dallas engagement and Kathmandu wedding', 'Flights are extra'] },
+      { id: 'hl-engagement', name: 'Engagement, 4 hours', price: 1200, unit: 'event', events: ['wedding'], includes: ['Photos, edited in 3 weeks', 'A 3-minute film'] },
+      { id: 'hl-wedding', name: 'Wedding day', price: 2800, unit: 'event', popular: true, events: ['wedding'], includes: ['Photo + film, two shooters', '10 hours', 'An album of 40 pages'] },
+      { id: 'hl-both', name: 'Both, with Nepal travel', price: 4900, unit: 'event', events: ['wedding'], includes: ['Dallas engagement and Kathmandu wedding', 'Flights are extra'] },
     ],
     verifiedIn: 'Kartik 2083',
     photo: 'bokeh',
@@ -707,6 +707,8 @@ export const useVendors = (opts?: { all?: boolean }) => {
  * and can be tested on its own.
  */
 export const setActiveKind = (kind: EventKind | undefined) => useCatalog.setState({ activeKind: kind });
+/** The ceremony being planned, read once — for choosing which of a vendor's photos leads. */
+export const activeKind = () => useCatalog.getState().activeKind;
 /** One vendor, re-rendering when it arrives. */
 export const useVendor = (id: string | undefined) => useCatalog((s) => (id ? s.byId.get(id) : undefined));
 

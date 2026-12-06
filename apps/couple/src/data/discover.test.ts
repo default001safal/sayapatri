@@ -2,6 +2,8 @@
 import { buildDiscover, MIN_ROW, offerPrice, offerTag, type DiscoverInput } from '@/data/discover';
 import { allVendors, getVendor, type Vendor } from '@/data/vendors';
 import { placeOf } from '@/data/celebrations';
+import { getEvent, type EventKind } from '@/data/events';
+import { WEDDING_ONLY } from '@/data/photo-rules';
 
 let failures = 0;
 const ok = (name: string, cond: boolean, got?: unknown) => {
@@ -50,6 +52,30 @@ ok('seeded samples keep their offers in the live app', live.offers.length === d.
 ok('and their real weddings', live.stories.length === d.stories.length);
 const realOnly = buildDiscover({ ...base, all: seeded.map((v) => ({ ...v, sampleOf: undefined })) });
 ok('real vendors never pick up sample offers', realOnly.offers.length === 0 && realOnly.stories.length === 0);
+
+// Every other ceremony: nothing on Discover talks about a wedding or shows one.
+const WEDDING_WORDS = /\b(lagan|bride|bridal|mandap|mehendi|pre-wedding|wedding|janti|sangeet|doli|reception)\b/i;
+for (const kind of ['pasni', 'bratabandha', 'housewarming', 'birthday', 'puja', 'rites', 'other'] as EventKind[]) {
+  const spec = getEvent(kind);
+  const p = placeOf({ celebrations: [], laganDates: dates, city: 'Kathmandu', livesCountry: 'NP', kind });
+  const x = buildDiscover({ ...base, place: p, kind, guests: 80 });
+  const text = [
+    ...x.collections.flatMap((c) => [c.eyebrow, c.title, c.sub, c.cta]),
+    ...x.offers.map((o) => o.offer.what),
+    ...x.packages.flatMap((k) => [k.pkg.name, ...(k.pkg.includes ?? [])]),
+    x.spotlight?.title ?? '',
+    x.spotlight?.sub ?? '',
+  ];
+  const bad = text.filter((t) => WEDDING_WORDS.test(t));
+  ok(`${kind}: no wedding words`, bad.length === 0, bad);
+  const art = x.collections.map((c) => c.art).filter((a) => a && (WEDDING_ONLY as readonly string[]).includes(a));
+  ok(`${kind}: no wedding pictures on the posters`, art.length === 0, art);
+  ok(`${kind}: at least one poster`, x.collections.length >= 1, x.collections.length);
+  const firstNeed = spec.needs.find((id) => x.bubbles.some((b) => b.category.id === id));
+  ok(`${kind}: the first bubble is what it needs first`, !firstNeed || x.bubbles[0]?.category.id === firstNeed, x.bubbles.map((b) => b.category.id));
+  ok(`${kind}: only offers made for it`, x.offers.every((o) => !o.offer.kinds || o.offer.kinds.includes(kind)), x.offers.map((o) => o.offer.id));
+}
+ok('a wedding keeps its lagan words', d.collections.some((c) => /lagan|Lagan/.test(`${c.eyebrow} ${c.title}`)), d.collections.map((c) => c.title));
 
 if (failures) {
   console.log(`\n${failures} failed`);

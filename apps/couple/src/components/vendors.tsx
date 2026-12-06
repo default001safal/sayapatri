@@ -5,8 +5,8 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop, SvgXml } from 'react-nativ
 
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
-import { DEMO_CAPTIONS, DEMO_PHOTOS, demoFocus, VENDOR_DEMO_PHOTOS } from '@/data/demo-photos';
-import { askLine, fromLabel, getCategory, joined, type Availability, type PhotoKey, type Vendor } from '@/data/vendors';
+import { DEMO_CAPTIONS, DEMO_PHOTOS, demoFocus, type DemoPhoto, photoSuits, VENDOR_DEMO_PHOTOS } from '@/data/demo-photos';
+import { activeKind, askLine, fromLabel, getCategory, joined, type Availability, type PhotoKey, type Vendor } from '@/data/vendors';
 import { usePlace } from '@/lib/place';
 import { availabilityFor, availabilitySentence } from '@/lib/availability';
 import { fromKey, toNepaliDigits, type DateKey, adChipLabel } from '@/lib/bs-calendar';
@@ -42,8 +42,26 @@ const demoPhotosOf = (vendor: Vendor) => {
   // anything would be us putting words in their mouth.
   if (!joined(vendor)) return undefined;
   const key = vendor.sampleOf ?? (DEMO ? vendor.id : undefined);
-  return key && !vendor.photoUrls?.length ? VENDOR_DEMO_PHOTOS[key] : undefined;
+  const list = key && !vendor.photoUrls?.length ? VENDOR_DEMO_PHOTOS[key] : undefined;
+  if (!list) return undefined;
+  // Their work for this kind of day comes first: a pasni page leads with a photographer's puja,
+  // not their brides. The rest of their portfolio is still there, after it.
+  const kind = activeKind();
+  if (!kind || kind === 'wedding') return list;
+  return [...list.filter((p) => photoSuits(p, kind)), ...list.filter((p) => !photoSuits(p, kind))];
 };
+
+/**
+ * A photo of this vendor that can stand for the ceremony being planned, for a poster. Their own
+ * upload when they have one; in demo, the first of their photos that suits; otherwise none, and the
+ * poster shows what they do instead of someone else's wedding.
+ */
+export function posterPhotoOf(vendor: Vendor, kind: string): { uri: string } | DemoPhoto | undefined {
+  if (vendor.photoUrls?.[0]) return { uri: vendor.photoUrls[0] };
+  if (!joined(vendor)) return undefined;
+  const key = vendor.sampleOf ?? (DEMO ? vendor.id : undefined);
+  return key ? VENDOR_DEMO_PHOTOS[key]?.find((p) => photoSuits(p, kind)) : undefined;
+}
 
 /** Whether a vendor has a picture to show, rather than their kind of work drawn on a plain ground. */
 export const hasPhoto = (vendor: Vendor) => !!vendor.photoUrls?.[0] || !!demoPhotosOf(vendor) || (joined(vendor) && typeof vendor.photo === 'string');

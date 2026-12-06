@@ -34,6 +34,52 @@ export type Collection = {
   kinds?: EventKind[];
 };
 
+/**
+ * Editorial art for a kind of vendor: our own pictures, not any vendor's, with nobody's wedding in
+ * them — so a poster for pandits on a pasni page shows a puja fire, not a bride.
+ */
+const CATEGORY_ART: Partial<Record<CategoryId, DemoPhoto>> = {
+  venue: 'hall',
+  catering: 'feast',
+  pandit: 'puja',
+  astrologer: 'puja',
+  flowers: 'puja',
+  decor: 'stage',
+  band: 'baja',
+  photo: 'courtyard',
+  sweets: 'feast',
+  cards: 'cards',
+  video_invites: 'cards',
+};
+/** At a wedding the wedding pictures can lead. */
+const WEDDING_ART: Partial<Record<CategoryId, DemoPhoto>> = { venue: 'lawn', photo: 'couple-hands', decor: 'mandap', makeup: 'bride', mehendi: 'henna' };
+
+type Words = { eyebrow: string; title: string; sub: string; cta: string };
+type Ctx = { noun: string; guests: number; city: string };
+
+/**
+ * SAMPLE ONLY until editors write them: what a poster says about each kind of vendor, for
+ * whatever day is being planned. Written the way you'd say it to the family, not as a category name.
+ */
+const POSTER_WORDS: Partial<Record<CategoryId, (c: Ctx) => Words>> = {
+  pandit: ({ noun }) => ({ eyebrow: 'Pandits', title: 'Someone to lead\nthe puja', sub: `Pandits who do a ${noun}, with the saait, the samagri list and what they ask`, cta: 'See pandits' }),
+  venue: ({ guests, city }) => ({ eyebrow: 'Venues', title: `Room for ${guests},\nand the bhoj`, sub: `Halls, lawns and courtyards around ${city} that hold everyone`, cta: 'See venues' }),
+  catering: ({ noun }) => ({ eyebrow: 'Catering', title: 'The bhoj,\nsorted', sub: `Caterers who cook for a ${noun}, priced a plate so the sum is easy`, cta: 'See caterers' }),
+  photo: ({ noun }) => ({ eyebrow: 'Photo & video', title: 'Keep the\nwhole morning', sub: `Photographers who know a ${noun} — when to come close and when to step back`, cta: 'See photographers' }),
+  decor: ({ noun }) => ({ eyebrow: 'Decor', title: 'Marigold\nat the door', sub: `Decorators for a ${noun}, from a garland at the gate to the whole house`, cta: 'See decorators' }),
+  flowers: ({ noun }) => ({ eyebrow: 'Flowers', title: 'Flowers for\nthe puja', sub: `Malas, marigold and the flowers a ${noun} asks for, delivered on the day`, cta: 'See flower sellers' }),
+  band: () => ({ eyebrow: 'Panche baja', title: 'Bring\nthe baja', sub: 'Panche baja and bands who walk with the family', cta: 'See the baja' }),
+  sweets: () => ({ eyebrow: 'Mithai', title: 'Something\nsweet', sub: 'Mithai and cake by the box, for the guests and to send home', cta: 'See sweet makers' }),
+  cards: ({ noun }) => ({ eyebrow: 'Nimto', title: 'Send\nthe nimto', sub: `Invitation cards for a ${noun}, printed or sent on the phone`, cta: 'See card makers' }),
+};
+/** A wedding's own words, where they're different. */
+const WEDDING_WORDS: Partial<Record<CategoryId, (c: Ctx) => Words>> = {
+  venue: ({ guests }) => ({ eyebrow: 'Venues', title: 'Where will\nthe lagan be?', sub: `Lawns, palaces and courtyards for ${guests}, with the price a plate`, cta: 'See venues' }),
+  photo: () => ({ eyebrow: 'Photo & video', title: 'Who’ll film\nyour day?', sub: 'Watch their films, compare packages and ask for your dates in one go', cta: 'See photographers' }),
+  makeup: () => ({ eyebrow: 'Bridal', title: 'A look for every\nceremony', sub: 'Makeup artists for the mehendi night, the lagan and the reception', cta: 'See makeup artists' }),
+  decor: () => ({ eyebrow: 'Decor', title: 'The mandap,\nunder flowers', sub: 'Decorators for the mandap, the stage and the gate', cta: 'See decorators' }),
+};
+
 /** Something a vendor takes off, or adds, for a while. Approved by Sayapatri before it shows, fixed once live. */
 export type Offer = {
   id: string;
@@ -54,29 +100,37 @@ export type Offer = {
 /** A wedding our vendors did, told through who did what. Shown only with the couple's yes. */
 export type Story = { id: string; couple: string; where: string; when: string; art: DemoPhoto; vendorIds: string[]; note: string; kind: EventKind };
 
-// SAMPLE ONLY: editorial picks. `title` and `sub` of the offers poster are written from the live offers.
+// SAMPLE ONLY: editorial picks that aren't about one kind of vendor. The offers poster's words are
+// written from the live offers; the rest are worked out from the ceremony (POSTER_WORDS).
 const COLLECTIONS: Collection[] = [
   { id: 'season', for: 'NP', eyebrow: 'Lagan season', title: '', sub: '', art: 'lawn', cta: 'See the offers', to: { offers: true } },
-  { id: 'heritage', for: 'NP', eyebrow: 'Collection', title: 'Courtyards with\na thousand years', sub: 'Heritage venues in Bhaktapur and Patan for 300 and more', art: 'courtyard', cta: 'See venues', to: { category: 'venue' } },
-  { id: 'looks', for: 'NP', eyebrow: 'Bridal', title: 'A look for every\nceremony', sub: 'Makeup artists for the mehendi night, the lagan and the reception', art: 'bride', cta: 'See makeup artists', to: { category: 'makeup' }, kinds: ['wedding'] },
+  { id: 'heritage', for: 'NP', eyebrow: 'Collection', title: 'Courtyards with\na thousand years', sub: 'Heritage venues in Bhaktapur and Patan for 300 and more', art: 'courtyard', cta: 'See venues', to: { category: 'venue' }, kinds: ['wedding'] },
   { id: 'posted', for: 'abroad', eyebrow: 'From home', title: 'Made in Nepal,\nposted to you', sub: 'Invitation cards, clothes and jewellery from makers back home', art: 'cards', cta: 'See who ships', to: { list: 'ships' } },
 ];
 
-// SAMPLE ONLY: offers from the sample vendors, ending this Poush, Magh and Falgun (2083).
+// SAMPLE ONLY: offers from the sample vendors, ending this Poush, Magh and Falgun (2083). Each is
+// written for the ceremonies it makes sense at; one left without `kinds` has to read right at any.
 const OFFERS: Offer[] = [
+  // Any ceremony.
   { id: 'o1', vendorId: 'garden-lawn', packageId: 'classic', kind: 'percent', value: 10, what: 'On Falgun weekdays', endsOn: '2083-10-30' },
-  { id: 'o2', vendorId: 'candid-cinematic', packageId: 'photo-film', kind: 'extra', what: 'A pre-wedding shoot, free with Photo + film', endsOn: '2083-09-25', kinds: ['wedding'] },
-  { id: 'o3', vendorId: 'bridal-makeup', packageId: 'bride-family', kind: 'amount', value: 5000, what: 'Booked before Poush ends', endsOn: '2083-09-29' },
   { id: 'o4', vendorId: 'newari-feast', kind: 'extra', what: 'A tasting for six at the Bhaktapur kitchen', endsOn: '2083-10-15' },
-  { id: 'o5', vendorId: 'phool-decor', kind: 'percent', value: 15, what: 'Mandap and stage, booked together', endsOn: '2083-10-29', kinds: ['wedding'] },
-  // Offers that stand for any ceremony, so a pasni or a shraddha isn't shown an empty row.
   { id: 'o8', vendorId: 'patan-light', kind: 'extra', what: 'A second photographer for the morning', endsOn: '2083-11-20' },
-  { id: 'o9', vendorId: 'riverside-palace', kind: 'percent', value: 10, what: 'Weekday saait, any ceremony', endsOn: '2083-11-12' },
-  { id: 'o11', vendorId: 'himal-films', kind: 'extra', what: 'A short film of the morning, with any package', endsOn: '2083-11-22' },
-  { id: 'o10', vendorId: 'phool-decor', kind: 'extra', what: 'Marigold for the gate, with any decor', endsOn: '2083-11-18' },
-  { id: 'o6', vendorId: 'henna-studio', kind: 'extra', what: 'Mehendi for the bride’s sisters', endsOn: '2083-11-05' },
+  { id: 'o9', vendorId: 'riverside-palace', kind: 'percent', value: 10, what: 'Booked for a weekday saait', endsOn: '2083-11-12' },
+  { id: 'o11', vendorId: 'himal-films', kind: 'extra', what: 'A short film of the day, with any package', endsOn: '2083-11-22' },
+  { id: 'o10', vendorId: 'phool-decor', kind: 'extra', what: 'A marigold garland for the gate, with any decor', endsOn: '2083-11-18' },
+  // The rituals at home: a pasni, a bratabandha, a housewarming, a puja, a shraddha.
+  { id: 'o12', vendorId: 'vedic-pandit', kind: 'extra', what: 'The samagri brought, and the list sent a week before', endsOn: '2083-11-25', kinds: ['pasni', 'bratabandha', 'housewarming', 'puja'] },
+  { id: 'o13', vendorId: 'pandit-hari', kind: 'amount', value: 1000, what: 'Booked with the saait, in one visit', endsOn: '2083-11-10', kinds: ['pasni', 'bratabandha', 'housewarming', 'puja', 'rites'] },
+  { id: 'o14', vendorId: 'sayapatri-phool', kind: 'extra', what: 'Malas for the door and the kalash, free with an order', endsOn: '2083-11-15', kinds: ['pasni', 'bratabandha', 'housewarming', 'puja'] },
+  { id: 'o15', vendorId: 'annapurna-hall', kind: 'percent', value: 15, what: 'For a daytime ceremony, done by four', endsOn: '2083-11-20', kinds: ['pasni', 'bratabandha', 'birthday', 'puja', 'other'] },
+  { id: 'o16', vendorId: 'koseli-house', kind: 'extra', what: 'Koseli boxed and labelled free, for fifty or more', endsOn: '2083-11-28', kinds: ['pasni', 'bratabandha', 'housewarming', 'birthday', 'other'] },
+  // Weddings only: the mandap, the bridal room, the bride's sisters.
+  { id: 'o2', vendorId: 'candid-cinematic', packageId: 'photo-film', kind: 'extra', what: 'A pre-wedding shoot, free with Photo + film', endsOn: '2083-09-25', kinds: ['wedding'] },
+  { id: 'o3', vendorId: 'bridal-makeup', packageId: 'bride-family', kind: 'amount', value: 5000, what: 'Booked before Poush ends', endsOn: '2083-09-29', kinds: ['wedding'] },
+  { id: 'o5', vendorId: 'phool-decor', kind: 'percent', value: 15, what: 'Mandap and stage, booked together', endsOn: '2083-10-29', kinds: ['wedding'] },
+  { id: 'o6', vendorId: 'henna-studio', kind: 'extra', what: 'Mehendi for the bride’s sisters', endsOn: '2083-11-05', kinds: ['wedding'] },
   // Ended last year: never shown.
-  { id: 'o7', vendorId: 'himal-films', kind: 'percent', value: 10, what: 'Weddings in Magh', endsOn: '2082-10-30' },
+  { id: 'o7', vendorId: 'himal-films', kind: 'percent', value: 10, what: 'Weddings in Magh', endsOn: '2082-10-30', kinds: ['wedding'] },
 ];
 
 // SAMPLE ONLY: weddings the sample vendors did.
@@ -86,21 +140,6 @@ const STORIES: Story[] = [
   { kind: 'wedding', id: 's3', couple: 'Prerana & Aayush', where: 'Pokhara', when: 'Baisakh 2082', art: 'lake', note: 'Vows by the lake, then dinner on the lawn.', vendorIds: ['lakeside-resort', 'himal-films', 'glow-bridal', 'vedic-pandit'] },
   { kind: 'wedding', id: 's4', couple: 'Kriti & Sanjog', where: 'Kathmandu', when: 'Jestha 2082', art: 'couple-red', note: 'A party palace reception after a morning puja at home.', vendorIds: ['riverside-palace', 'patan-light', 'bridal-makeup', 'phool-decor', 'panche-baja'] },
 ];
-
-/**
- * SAMPLE ONLY: what the spotlight panel says for a few kinds; editors write these. A wedding's
- * words (the lagan, the mehendi night) only go to a wedding; every other ceremony gets its own.
- */
-const SPOT_WORDS: Partial<Record<CategoryId, { title: string; sub: string }>> = {
-  photo: { title: 'Who’ll film your day?', sub: 'Watch their films, compare packages and ask for your dates in one go.' },
-  venue: { title: 'Where will the lagan be?', sub: 'Lawns, palaces and courtyards, with how many each holds and the price a plate.' },
-  makeup: { title: 'Three looks, one artist', sub: 'For the mehendi night, the lagan and the reception.' },
-};
-const SPOT_WORDS_PLAIN: Partial<Record<CategoryId, { title: string; sub: string }>> = {
-  photo: { title: 'Who’ll photograph the day?', sub: 'See their work, compare packages and ask for your dates in one go.' },
-  venue: { title: 'Where will it be?', sub: 'Halls, lawns and courtyards, with how many each holds and the price a plate.' },
-  makeup: { title: 'One artist, the whole morning', sub: 'For the family, before everyone arrives.' },
-};
 
 /** The kinds past the eight essentials, as tiles. */
 const BEYOND: CategoryId[] = ['cards', 'video_invites', 'gifts', 'choreography', 'sweets', 'transport'];
@@ -153,7 +192,7 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
   // were seeded from in the database. Real vendors never match, and archiving the samples ends them.
   const keyOf = (v: Vendor) => v.sampleOf ?? v.id;
   const shippers = all.filter((v) => (v.country ?? 'NP') !== place.country && ships(v));
-  const byId = new Map(here.map((v) => [keyOf(v), v]));
+  const byId = new Map(signed.map((v) => [keyOf(v), v]));
   const dates = place.dates;
 
   // Kinds already booked drop to the back; the ones still to book come first.
@@ -196,51 +235,74 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
   const spotPool = spotKinds.filter((c) => rank(c) === rank(spotKinds[0]));
   const spot = spotPool.length ? spotPool[week % spotPool.length] : undefined;
   const spotlight = spot
-    ? {
-        category: getCategory(spot),
-        ...((kind === 'wedding' ? SPOT_WORDS[spot] : SPOT_WORDS_PLAIN[spot]) ?? {
-          title: `The best ${getCategory(spot).label.toLowerCase()} near you`,
-          sub: 'Compare packages and ask for your dates in one go.',
-        }),
-        vendors: signed
-          .filter((v) => v.category === spot)
-          .sort((a, b) => freeCount(b, dates) - freeCount(a, dates) || reviewScore(b) - reviewScore(a))
-          .slice(0, 3),
-        total: here.filter((v) => v.category === spot).length,
-      }
+    ? (() => {
+        const write = (kind === 'wedding' ? WEDDING_WORDS[spot] : undefined) ?? POSTER_WORDS[spot];
+        const w = write?.({ noun: getEvent(kind).noun, guests, city: place.city });
+        return {
+          category: getCategory(spot),
+          title: w?.title.replace('\n', ' ') ?? `The best ${getCategory(spot).label.toLowerCase()} near you`,
+          sub: w?.sub ?? 'Compare packages and ask for your dates in one go.',
+          art: (kind === 'wedding' ? WEDDING_ART[spot] : undefined) ?? CATEGORY_ART[spot],
+          vendors: signed
+            .filter((v) => v.category === spot)
+            .sort((a, b) => freeCount(b, dates) - freeCount(a, dates) || reviewScore(b) - reviewScore(a))
+            .slice(0, 3),
+          total: signed.filter((v) => v.category === spot).length,
+        };
+      })()
     : null;
 
-  // Editorial posters for this kind of plan, with their counts filled in; empty ones stay out.
+  // Posters for this kind of day: the offers if there are enough, the editorial picks that fit,
+  // then one for each thing this ceremony needs most that has a few vendors here to show for it.
   const firstMonth = dates[0] ? monthName(fromKey(dates[0]).month) : undefined;
   const offerVendors = new Set(offers.map((o) => o.vendor.id)).size;
   const spec = getEvent(kind);
-  const collections = COLLECTIONS.filter((c) => c.for === (place.abroad ? 'abroad' : 'NP') && (!c.kinds || c.kinds.includes(kind)))
+  const ctx: Ctx = { noun: spec.noun, guests, city: place.city };
+  const picked = COLLECTIONS.filter((c) => c.for === (place.abroad ? 'abroad' : 'NP') && (!c.kinds || c.kinds.includes(kind)))
     .map((c): Collection | null => {
       if (c.to.offers)
         return offerVendors >= MIN_ROW
           ? {
               ...c,
-              // "Lagan season" is the wedding season; every other ceremony just sees a busy month.
-              eyebrow: kind === 'wedding' ? c.eyebrow : 'Busy season',
+              // "Lagan season" is the wedding season; every other ceremony is just a busy month.
+              eyebrow: kind === 'wedding' ? c.eyebrow : `Offers for your ${spec.noun}`,
               title: `${firstMonth ?? 'This month'} offers,\nfree on your dates`,
               sub: `${offerVendors} vendors are taking something off for your ${spec.noun}`,
             }
           : null;
       if (c.to.category) {
-        const n = here.filter((v) => v.category === c.to.category).length;
+        const n = signed.filter((v) => v.category === c.to.category).length;
         return n >= 2 ? { ...c, cta: `${c.cta} · ${n}` } : null;
       }
       if (c.to.list === 'ships') return shippers.length ? c : null;
       return c;
     })
     .filter((c): c is Collection => !!c);
+  const byNeed = place.abroad
+    ? []
+    : spec.needs
+        .map((id): Collection | null => {
+          const write = (kind === 'wedding' ? WEDDING_WORDS[id] : undefined) ?? POSTER_WORDS[id];
+          const art = (kind === 'wedding' ? WEDDING_ART[id] : undefined) ?? CATEGORY_ART[id];
+          const n = signed.filter((v) => v.category === id).length;
+          if (!write || !art || n < 2) return null;
+          const w = write(ctx);
+          return { id: `need-${id}`, for: 'NP', ...w, art, cta: `${w.cta} · ${n}`, to: { category: id } };
+        })
+        .filter((c): c is Collection => !!c)
+        // The heritage poster already speaks for venues at a wedding.
+        .filter((c) => !picked.some((p) => p.to.category && p.to.category === c.to.category));
+  const collections = [...picked, ...byNeed].slice(0, 4);
 
   const offerKinds = new Set(offers.map((o) => o.vendor.category));
   const mine = (id: CategoryId) => (CATEGORY_EVENTS[id] ?? []).includes(kind);
-  const bubbles = [...ESSENTIALS, 'cards' as CategoryId].filter(mine).map((id) => ({ category: getCategory(id), offer: offerKinds.has(id) }));
+  // The kinds this ceremony needs, in the order it needs them (a pasni starts with the pandit), then
+  // the other essentials it uses.
+  const order = [...new Set([...spec.needs, ...ESSENTIALS, 'cards' as CategoryId])];
+  const bubbles = order.filter(mine).map((id) => ({ category: getCategory(id), offer: offerKinds.has(id) }));
 
   // The best-scored three in each essential with at least two vendors here, kinds still to book first.
-  const topRated = ESSENTIALS.filter(mine).map((id) => ({
+  const topRated = order.filter((id) => ESSENTIALS.includes(id) && mine(id)).map((id) => ({
     category: getCategory(id),
     vendors: signed
       .filter((v) => v.category === id)

@@ -30,6 +30,7 @@ const listOf = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -
 export default function DiscoverScreen() {
   const d = useDiscover();
   const kind = usePlanner((s) => s.kind);
+  const spec = getEvent(kind);
   const column = useColumnWidth();
   const width = column - layout.gutter * 2;
   const dates = d.place.dates;
@@ -57,7 +58,7 @@ export default function DiscoverScreen() {
           </Pressable>
         </View>
         <AppText size={14} lineHeight={19} color={colors.muted} style={styles.for}>
-          {dates.length && d.place.usesLagan ? `Picked for ${d.place.city} and ${datesSentence(dates)}` : `Picked for ${d.place.city}`}
+          {[`For your ${spec.noun}`, d.place.city, dates.length && d.place.usesLagan ? datesSentence(dates) : ''].filter(Boolean).join(' · ')}
         </AppText>
 
         <View style={styles.block}>
@@ -72,7 +73,7 @@ export default function DiscoverScreen() {
 
         {d.offers.length ? (
           <View style={styles.section} onLayout={(e) => (offersAt.current = e.nativeEvent.layout.y)}>
-            <SectionHead title="Offers on your dates" sub="Checked by us, honoured at this price" />
+            <SectionHead title={`Offers for your ${spec.noun}`} sub={dates.length ? 'Free on your dates, and honoured at this price' : 'Checked by us, honoured at this price'} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
               {d.offers.map((pick) => (
                 <OfferCard key={pick.offer.id} pick={pick} dates={dates.length} />
@@ -83,7 +84,7 @@ export default function DiscoverScreen() {
 
         {d.packages.length ? (
           <View style={styles.section}>
-            <SectionHead title="Packages, priced upfront" sub={`The ones families pick most, worked out for ${d.guests} guests`} />
+            <SectionHead title="Packages, priced upfront" sub={`What families pick most for a ${spec.noun}, worked out for ${d.guests} guests`} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
               {d.packages.map((pick) => (
                 <PackageCard key={`${pick.vendor.id}-${pick.pkg.id}`} pick={pick} guests={d.guests} />
@@ -100,7 +101,7 @@ export default function DiscoverScreen() {
 
         {d.stories.length ? (
           <View style={styles.section}>
-            <SectionHead title={`Real ${getEvent(kind).nouns}`} sub="And the vendors who made them" />
+            <SectionHead title={`Real ${spec.nouns}`} sub="And the vendors who made them" />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
               {d.stories.map(({ story, vendors }) => (
                 <StoryPoster key={story.id} story={story} count={vendors.length} />
@@ -111,14 +112,14 @@ export default function DiscoverScreen() {
 
         {d.topRated.length ? (
           <View style={styles.section}>
-            <SectionHead title="Top rated, kind by kind" sub="Rated by the families who booked them" />
+            <SectionHead title="Top rated" sub={`By the families who booked them, for what a ${spec.noun} needs`} />
             <TopRated groups={d.topRated} />
           </View>
         ) : null}
 
         {d.beyond.length ? (
           <View style={styles.section}>
-            <SectionHead title="Beyond the essentials" sub={kind === 'wedding' ? 'Nimto, koseli, the sangeet and the doli' : 'Nimto, koseli and the small things'} />
+            <SectionHead title="And the small things" sub={kind === 'wedding' ? 'Nimto, koseli, the sangeet and the doli' : 'Nimto, koseli and the sweets'} />
             <BeyondGrid items={d.beyond} />
           </View>
         ) : null}

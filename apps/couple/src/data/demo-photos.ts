@@ -9,17 +9,7 @@ export type DemoPhoto =
   | 'mirror' | 'bride' | 'henna' | 'mandap' | 'decor-outdoor'
   | 'feast' | 'puja' | 'baja' | 'cards';
 
-/**
- * The photographs that show a wedding and nothing else: a bride in red, a garlanded couple, the
- * mandap, mehendi hands, the ring. Offering one of these to a family planning a pasni or a
- * shraddha would be a small lie, so anything that picks a picture for a ceremony skips them.
- * Everything not listed here carries no wedding of its own — the baja players in the street, the
- * Bhaktapur courtyard, the fire puja, the feast, the lake, the lawn, the hall, the lights.
- */
-export const WEDDING_ONLY: DemoPhoto[] = ['bride', 'couple-2', 'couple-hands', 'couple-red', 'garlands', 'henna', 'mandap', 'ring'];
-
-/** True when this photograph can stand for the ceremony being planned. */
-export const photoSuits = (photo: DemoPhoto, kind: string) => kind === 'wedding' || !WEDDING_ONLY.includes(photo);
+export { WEDDING_ONLY, photoSuits } from '@/data/photo-rules';
 
 export const DEMO_PHOTOS: Record<DemoPhoto, number> = {
   lawn: require('../../assets/demo/lawn.jpg'),
@@ -77,10 +67,10 @@ export const VENDOR_DEMO_PHOTOS: Record<string, DemoPhoto[]> = {
   'annapurna-hall': ['stage', 'hall'],
   'heritage-courtyard': ['courtyard'],
   'lakeside-resort': ['lake'],
-  'candid-cinematic': ['couple-hands', 'garlands', 'ring', 'couple-red'],
+  'candid-cinematic': ['couple-hands', 'garlands', 'ring', 'couple-red', 'stage'],
   'himal-films': ['garlands', 'couple-2', 'lake'],
-  'frames-sujan': ['ring', 'couple-hands'],
-  'patan-light': ['couple-red', 'couple-2'],
+  'frames-sujan': ['ring', 'couple-hands', 'courtyard'],
+  'patan-light': ['couple-red', 'couple-2', 'puja'],
   'bridal-makeup': ['mirror', 'bride'],
   'glow-bridal': ['bride', 'mirror'],
   'henna-studio': ['henna'],

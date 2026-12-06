@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/sheet';
 import { BackHeader } from '@/components/ui';
 import { pickPhotos } from '@/components/verify';
+import { page } from '@/lib/web';
 import { useBusiness } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
@@ -21,10 +22,10 @@ export default function PhotosScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.head}>
+      <View style={[styles.head, page]}>
         <BackHeader title="Photos" ne="फोटो" sub={`${photos.length} of ${GOAL} · the first one is your cover`} />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <View style={styles.tip}>
           <Icon name="image-01" size={18} color={colors.marigoldDeep} strokeWidth={1.7} />
           <AppText size={13.5} lineHeight={19} style={styles.flex}>

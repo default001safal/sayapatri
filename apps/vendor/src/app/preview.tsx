@@ -8,6 +8,7 @@ import { Cover, PackageCard, unitLabel } from '@/components/listing';
 import { getCategory } from '@/data/categories';
 import { money } from '@/data/world';
 import { goBack } from '@/lib/navigation';
+import { page } from '@/lib/web';
 import { fromLabel, packageTotal, useBusiness } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
@@ -26,7 +27,7 @@ export default function PreviewScreen() {
           As couples see it
         </AppText>
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <Cover height={220} style={styles.cover} />
         <View style={styles.body}>
           <AppText font="ne" weight="semibold" size={14} color={colors.sindoor}>

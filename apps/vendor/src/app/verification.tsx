@@ -7,6 +7,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { BackHeader } from '@/components/ui';
 import { VerifyList } from '@/components/verify';
 import { sendForReview } from '@/lib/review';
+import { page } from '@/lib/web';
 import { readyToSubmit, useBusiness, type Verification } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
@@ -33,10 +34,10 @@ export default function VerificationScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.head}>
+      <View style={[styles.head, page]}>
         <BackHeader title="Verification" ne="जाँच" sub="Done online, no visit needed" />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <View style={[styles.status, { backgroundColor: s.bg }]}>
           <Icon name={s.icon} size={22} color={s.fg} strokeWidth={1.8} />
           <View style={styles.flex}>

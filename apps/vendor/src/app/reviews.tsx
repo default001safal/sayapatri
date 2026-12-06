@@ -11,6 +11,7 @@ import { BackHeader } from '@/components/ui';
 import * as api from '@/data/api';
 import { SAMPLE_REVIEWS } from '@/data/reviews';
 import { DEMO } from '@/lib/mode';
+import { page } from '@/lib/web';
 import { useBusiness } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
@@ -42,10 +43,10 @@ export default function ReviewsScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.head}>
+      <View style={[styles.head, page]}>
         <BackHeader title="Reviews" ne="रिभ्यु" sub={reviews ? ratingLine(rating, DEMO ? reviews.length : reviewCount) : 'Loading…'} />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         {reviews?.length === 0 ? (
           <View style={styles.empty}>
             <AppText size={16} weight="bold" align="center">

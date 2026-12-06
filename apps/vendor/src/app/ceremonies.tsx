@@ -7,6 +7,7 @@ import { Icon } from '@/components/Icon';
 import { BackHeader } from '@/components/ui';
 import { EVENT_KINDS, defaultEvents, type EventKind } from '@/data/events';
 import { getCategory } from '@/data/categories';
+import { page } from '@/lib/web';
 import { useBusiness } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
@@ -31,7 +32,7 @@ export default function CeremoniesScreen() {
       <View style={styles.pad}>
         <BackHeader ne="कुन-कुन कार्यक्रम?" title="What you work" />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <AppText size={14.5} lineHeight={20} color={colors.muted}>
           {`Families see you when they're planning one of these. Most ${getCategory(category).label.toLowerCase()} work more than one.`}
         </AppText>

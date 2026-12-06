@@ -9,6 +9,7 @@ import { RequestRow } from '@/components/requests';
 import { DateNumeral, TabTitle } from '@/components/ui';
 import { CalendarKey, VendorCalendar } from '@/components/VendorCalendar';
 import { adLongLabel, adShort, dateLabel, fromKey, toAD, todayBs, toKey, toNepaliDigits, weekdayLong, type DateKey } from '@/lib/bs-calendar';
+import { page } from '@/lib/web';
 import { plural } from '@/lib/format';
 import { saaitDays } from '@/lib/saait';
 import { isClosed, packageFor, sayDay, useBusiness, type DayState } from '@/store/business';
@@ -74,7 +75,7 @@ export default function CalendarScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <TabTitle title="Calendar" ne="पात्रो" />
         <View style={styles.box}>
           <VendorCalendar ad={ad} view={view} onView={setView} states={calendar} requests={asked} selected={selected} onSelect={setSelected} />

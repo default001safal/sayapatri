@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { Mark } from '@/components/Mark';
 import { RequestRow } from '@/components/requests';
 import { DEMO } from '@/lib/mode';
+import { page, useWide, wideColumn } from '@/lib/web';
 import { LoktaGroup, NeEyebrow } from '@/components/ui';
 import { addMonths, fromKey, toAD, toKey, todayBs, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
 import { numberWord, plural } from '@/lib/format';
@@ -43,9 +44,14 @@ export default function TodayScreen() {
   const booked = b.requests.filter((r) => r.status === 'booked').length;
   const v = b.verification;
 
+  // The sidebar already names the business and says where verification stands, so on a desktop
+  // this row would be saying it twice.
+  const wide = useWide();
+
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, wide ? wideColumn : page]} showsVerticalScrollIndicator={false}>
+        {wide ? null : (
         <View style={styles.header}>
           <Mark size={30} />
           <View style={styles.flex}>
@@ -65,6 +71,7 @@ export default function TodayScreen() {
           </View>
           <IconButton icon="notification-01" label="Notification settings" onPress={() => router.push('/settings')} style={styles.edge} />
         </View>
+        )}
 
         <NeEyebrow size={17}>{`नमस्ते, ${b.owner}`}</NeEyebrow>
         <AppText font="display" size={28} lineHeight={34} accessibilityRole="header">
@@ -75,6 +82,8 @@ export default function TodayScreen() {
               : 'You’re all caught up'}
         </AppText>
 
+        <View style={wide ? styles.cols : undefined}>
+          <View style={wide ? styles.main : undefined}>
         {v.status !== 'approved' ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/verification')} style={({ pressed }) => [styles.verify, pressed && { opacity: 0.85 }]}>
             <Icon name={v.status === 'submitted' ? 'clock-01' : 'checkmark-badge-01'} size={20} color={colors.marigoldDeep} strokeWidth={1.8} />
@@ -144,6 +153,8 @@ export default function TodayScreen() {
           </View>
         )}
 
+          </View>
+          <View style={wide ? styles.side : undefined}>
         <View style={styles.section}>
           <AppText size={16} weight="bold">
             This saait season
@@ -154,7 +165,12 @@ export default function TodayScreen() {
             </AppText>
           </Pressable>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripContent}>
+        <ScrollView
+          horizontal={!wide}
+          scrollEnabled={!wide}
+          showsHorizontalScrollIndicator={false}
+          style={wide ? styles.stripWide : styles.strip}
+          contentContainerStyle={wide ? styles.stripWrap : styles.stripContent}>
           {season.map((key) => {
             const state = b.calendar[key] ?? 'free';
             const who = b.requests.find((r) => r.dateKey === key && (r.status === 'booked' || r.status === 'held'));
@@ -166,7 +182,7 @@ export default function TodayScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`${sayDay(key, b.country !== 'NP')}, ${state}`}
                 onPress={() => router.push({ pathname: '/calendar', params: { day: key } })}
-                style={[styles.day, state === 'booked' && styles.dayBooked, state === 'held' && styles.dayHeld, state === 'closed' && styles.dayClosed]}>
+                style={[styles.day, wide && styles.dayWide, state === 'booked' && styles.dayBooked, state === 'held' && styles.dayHeld, state === 'closed' && styles.dayClosed]}>
                 <View style={styles.dayTop}>
                   <AppText font={b.country !== 'NP' ? 'display' : 'ne'} weight="semibold" size={26} lineHeight={30} color={dark ? colors.white : colors.ink}>
                     {b.country !== 'NP' ? String(toAD(fromKey(key)).getDate()) : toNepaliDigits(fromKey(key).day)}
@@ -191,7 +207,7 @@ export default function TodayScreen() {
             This week
           </AppText>
         </View>
-        <View style={styles.stats}>
+        <View style={[styles.stats, wide && styles.statsWide]}>
           {DEMO ? (
             <>
               {/* DEMO ONLY: views and reply time need analytics, which isn't built yet. */}
@@ -205,6 +221,8 @@ export default function TodayScreen() {
             </>
           )}
           <Stat big={String(booked)} label={plural(booked, 'Booking')} />
+        </View>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -239,8 +257,17 @@ const styles = StyleSheet.create({
   group: { marginTop: 16 },
   empty: { padding: 20, borderRadius: radius.xl, backgroundColor: colors.fill },
   section: { marginTop: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // Side by side once there is room: what needs answering on the left, the season and the week's
+  // numbers on the right, where they can be glanced at instead of scrolled to.
+  cols: { flexDirection: 'row', gap: 28, alignItems: 'flex-start' },
+  main: { flex: 1, minWidth: 0 },
+  side: { width: 320 },
   strip: { marginTop: 10, marginHorizontal: -layout.gutter },
+  stripWide: { marginTop: 10 },
+  stripWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   stripContent: { paddingHorizontal: layout.gutter, gap: 8 },
+  dayWide: { width: 152 },
+  statsWide: { flexDirection: 'column' },
   day: { width: 112, padding: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, gap: 4 },
   dayBooked: { backgroundColor: colors.sindoor, borderColor: colors.sindoor },
   dayHeld: { backgroundColor: colors.tint, borderColor: colors.marigold },

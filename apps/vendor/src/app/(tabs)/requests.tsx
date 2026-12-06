@@ -7,8 +7,10 @@ import { IconButton } from '@/components/buttons';
 import { SearchBox } from '@/components/fields';
 import { Mark } from '@/components/Mark';
 import { RequestRow } from '@/components/requests';
+import { RequestPane } from '@/app/request/[id]';
 import { LoktaGroup, TabTitle, TikaChip } from '@/components/ui';
 import { adChipLabel, adShort, dateLabel, fromKey, toAD, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
+import { page, useVeryWide } from '@/lib/web';
 import { plural } from '@/lib/format';
 import { coupleName, packageFor, useBusiness, type CoupleRequest, type RequestStatus } from '@/store/business';
 import { colors, layout } from '@/theme/tokens';
@@ -40,9 +42,19 @@ export default function RequestsScreen() {
 
   const count = (f: Filter) => requests.filter((r) => FILTERS.find((x) => x.id === f)!.statuses.includes(r.status)).length;
 
+  // With room for both, the conversation opens beside the list instead of on top of it: a vendor
+  // works down the day's requests without losing their place, which is the point of a desk.
+  const split = useVeryWide();
+  const [openId, setOpenId] = useState<string | undefined>();
+  const shown = groups.some(([, list]) => list.some((r) => r.id === openId)) ? openId : undefined;
+
   return (
-    <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <SafeAreaView edges={['top']} style={[styles.screen, split && styles.split]}>
+      <ScrollView
+        contentContainerStyle={[styles.content, split ? styles.listPane : page]}
+        style={split ? styles.listCol : undefined}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}>
         <TabTitle
           title="Requests"
           ne="रिक्वेस्ट"
@@ -70,7 +82,15 @@ export default function RequestsScreen() {
                 sub={`${weekdayShort(key)} · ${ad ? dateLabel(key) : adShort(key)} · ${state}${list.length > 1 ? ` · ${list.length} couples` : ''}`}
                 style={styles.group}>
                 {list.map((r, i) => (
-                  <RequestRow key={r.id} r={r} first={i === 0} showDate={false} packageName={r.packageId ? packageFor(packages, r.packageId)?.name : undefined} />
+                  <RequestRow
+                    key={r.id}
+                    r={r}
+                    first={i === 0}
+                    showDate={false}
+                    packageName={r.packageId ? packageFor(packages, r.packageId)?.name : undefined}
+                    onOpen={split ? setOpenId : undefined}
+                    selected={split && r.id === shown}
+                  />
                 ))}
               </LoktaGroup>
             );
@@ -87,12 +107,21 @@ export default function RequestsScreen() {
           </View>
         )}
       </ScrollView>
+      {split ? (
+        <View style={styles.detailCol}>
+          <RequestPane id={shown} pane />
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
+  split: { flexDirection: 'row' },
+  listCol: { width: 404, flexGrow: 0, borderRightWidth: 1, borderRightColor: colors.line },
+  listPane: { paddingHorizontal: layout.gutter, paddingBottom: 32, paddingRight: 16 },
+  detailCol: { flex: 1, minWidth: 0, backgroundColor: colors.canvas },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },
   edge: { marginRight: -10 },
   search: { marginTop: 8 },

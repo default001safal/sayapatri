@@ -13,6 +13,7 @@ import { EVENT_KINDS } from '@/data/events';
 import { deleteAccount, sendFeedback } from '@/data/api';
 import { useSession } from '@/data/sync';
 import { DEMO } from '@/lib/mode';
+import { page } from '@/lib/web';
 import { useBusiness } from '@/store/business';
 import { colors, layout } from '@/theme/tokens';
 
@@ -68,10 +69,10 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.head}>
+      <View style={[styles.head, page]}>
         <BackHeader title="Settings" ne="सेटिङ" />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <AppText size={16} weight="bold" style={styles.section}>
           Notifications
         </AppText>

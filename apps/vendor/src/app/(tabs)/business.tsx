@@ -14,6 +14,7 @@ import { ratingLine } from '@/components/stars';
 import { ListCard, ListRow, TabTitle } from '@/components/ui';
 import { getCategory } from '@/data/categories';
 import { plural } from '@/lib/format';
+import { page, useWide, wideColumn } from '@/lib/web';
 import { fromLabel, useBusiness } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
@@ -39,11 +40,17 @@ export default function BusinessScreen() {
   const verificationValue = v.status === 'approved' ? `Verified ${v.badge ?? ''}` : v.status === 'submitted' ? 'In review' : v.status === 'needs_more' ? 'Needs more' : 'Not sent';
 
   const whereValue = b.country === 'NP' ? b.area : `${b.area}, ${b.country}`;
+  // Side by side on a desktop: the listing as couples see it and how finished it is on the right,
+  // the things to go and edit on the left.
+  const wide = useWide();
+
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, wide ? wideColumn : page]} showsVerticalScrollIndicator={false}>
         <TabTitle title="Business" ne="व्यवसाय" right={<IconButton icon="settings-02" label="Settings" onPress={() => router.push('/settings')} style={styles.edge} />} />
 
+        <View style={wide ? styles.cols : undefined}>
+          <View style={wide ? styles.main : undefined}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${b.name}. See your listing as couples see it`} onPress={() => router.push('/preview')} style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}>
           <Cover height={132}>
             <View style={styles.seeAs}>
@@ -76,6 +83,8 @@ export default function BusinessScreen() {
           </View>
         ) : null}
 
+          </View>
+          <View style={wide ? styles.side : undefined}>
         <AppText size={16} weight="bold" style={styles.section}>
           Your listing
         </AppText>
@@ -101,6 +110,8 @@ export default function BusinessScreen() {
           <ListRow first icon="user-add-01" label="People who can reply" value={b.owner} onPress={() => b.showToast({ text: 'Adding your team is coming soon.', icon: 'information-circle' })} />
           <ListRow icon="money-receive-01" label="Payouts" value="Not set up" onPress={() => b.showToast({ text: 'Advances paid in the app are coming soon. Couples pay you directly for now.', icon: 'information-circle' })} />
         </ListCard>
+          </View>
+        </View>
       </ScrollView>
 
       {sheet === 'about' ? <AboutSheet onClose={() => setSheet(null)} /> : null}
@@ -146,6 +157,9 @@ function CapacitySheet({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  cols: { flexDirection: 'row', gap: 28, alignItems: 'flex-start' },
+  main: { width: 360 },
+  side: { flex: 1, minWidth: 0 },
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },

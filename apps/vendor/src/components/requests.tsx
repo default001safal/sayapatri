@@ -65,7 +65,7 @@ function Pill({ label, bg, fg, icon }: { label: string; bg: string; fg: string; 
 }
 
 /** One family's request in a list: who, the ceremony, the date and guests, the last message. */
-export function RequestRow({ r, first, showDate = true, packageName }: { r: CoupleRequest; first?: boolean; showDate?: boolean; packageName?: string }) {
+export function RequestRow({ r, first, showDate = true, packageName, onOpen, selected }: { r: CoupleRequest; first?: boolean; showDate?: boolean; packageName?: string; onOpen?: (id: string) => void; selected?: boolean }) {
   const last = r.messages[r.messages.length - 1];
   const country = useBusiness((s) => s.country);
   const c = r.celebration;
@@ -77,8 +77,9 @@ export function RequestRow({ r, first, showDate = true, packageName }: { r: Coup
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${coupleName(r.couple)}, ${meta}, ${STATUS[r.status].label}${r.unread ? ', unread' : ''}`}
-      onPress={() => router.push({ pathname: '/request/[id]', params: { id: r.id } })}
-      style={({ pressed }) => [styles.row, !first && styles.rule, pressed && { opacity: 0.7 }]}>
+      aria-selected={selected}
+      onPress={() => (onOpen ? onOpen(r.id) : router.push({ pathname: '/request/[id]', params: { id: r.id } }))}
+      style={({ pressed }) => [styles.row, !first && styles.rule, selected && styles.selected, pressed && { opacity: 0.7 }]}>
       <CoupleAvatar couple={r.couple} />
       <View style={styles.flex}>
         <View style={styles.top}>
@@ -101,6 +102,8 @@ export function RequestRow({ r, first, showDate = true, packageName }: { r: Coup
 }
 
 const styles = StyleSheet.create({
+  // The one open in the pane beside the list.
+  selected: { backgroundColor: colors.lokta },
   flex: { flex: 1, minWidth: 0 },
   avatar: { backgroundColor: colors.tint, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 1 },
   pill: { height: 24, paddingHorizontal: 8, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 4 },

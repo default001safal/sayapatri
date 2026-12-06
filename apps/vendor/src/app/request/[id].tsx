@@ -23,13 +23,22 @@ import { colors, fonts, radius } from '@/theme/tokens';
 
 export default function RequestScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  return <RequestPane id={id} />;
+}
+
+/**
+ * One request, wherever it is shown: its own screen on a phone, or the right-hand pane of the
+ * requests page on a desktop. In a pane the list is already beside it, so there is no back arrow
+ * and no top inset to leave room for.
+ */
+export function RequestPane({ id, pane }: { id?: string; pane?: boolean }) {
   const r = useBusiness((s) => s.requests.find((x) => x.id === id));
-  if (!r) return <NoRequest />;
-  return <Request r={r} />;
+  if (!r) return <NoRequest pane={pane} />;
+  return <Request key={r.id} r={r} pane={pane} />;
 }
 
 /** One request: what they asked for, pinned on lokta, the conversation, and one-tap replies. */
-function Request({ r }: { r: CoupleRequest }) {
+function Request({ r, pane }: { r: CoupleRequest; pane?: boolean }) {
   const insets = useSafeAreaInsets();
   const b = useBusiness();
   const [draft, setDraft] = useState('');
@@ -84,10 +93,10 @@ function Request({ r }: { r: CoupleRequest }) {
   const others = b.requests.filter((x) => x.id !== r.id && x.dateKey === r.dateKey && ['new', 'replied', 'quoted', 'held'].includes(x.status));
 
   return (
-    <SafeAreaView edges={['top']} style={styles.screen}>
+    <SafeAreaView edges={pane ? [] : ['top']} style={styles.screen}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
-          <IconButton icon="arrow-left-01" label="Back" onPress={() => (router.canGoBack() ? router.back() : goToTab('/requests'))} />
+          {pane ? null : <IconButton icon="arrow-left-01" label="Back" onPress={() => (router.canGoBack() ? router.back() : goToTab('/requests'))} />}
           <CoupleAvatar couple={r.couple} />
           <View style={styles.flex}>
             <AppText size={16} weight="bold" numberOfLines={1}>
@@ -513,17 +522,18 @@ function VisitSheet({ r, onClose }: { r: CoupleRequest; onClose: () => void }) {
   );
 }
 
-function NoRequest() {
+function NoRequest({ pane }: { pane?: boolean }) {
+  // In the pane this is the resting state before anything is picked, not an error.
   return (
     <SafeAreaView style={[styles.screen, styles.none]}>
-      <Mark size={52} />
+      <Mark size={52} muted={pane} />
       <AppText font="display" size={21} lineHeight={26} align="center">
-        This request isn’t here
+        {pane ? 'Pick a request' : 'This request isn’t here'}
       </AppText>
       <AppText size={14.5} lineHeight={21} align="center" color={colors.muted}>
-        The couple may have cancelled it.
+        {pane ? 'Choose a family on the left and the whole conversation opens here.' : 'The couple may have cancelled it.'}
       </AppText>
-      <SecondaryButton label="Back to requests" onPress={() => goToTab('/requests')} style={styles.noneCta} />
+      {pane ? null : <SecondaryButton label="Back to requests" onPress={() => goToTab('/requests')} style={styles.noneCta} />}
     </SafeAreaView>
   );
 }

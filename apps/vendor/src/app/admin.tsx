@@ -12,6 +12,7 @@ import { AREAS, CATEGORIES, type CategoryId } from '@/data/categories';
 import { ALL_COUNTRIES, countryByCode } from '@/data/world';
 import * as api from '@/data/api';
 import { dateLabel, monthLabel, todayBs, type DateKey } from '@/lib/bs-calendar';
+import { page } from '@/lib/web';
 import { useBusiness, type PastWedding } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
@@ -80,7 +81,7 @@ function Outreach({ tabs }: { tabs: ReactNode }) {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.head}>
+      <View style={[styles.head, page]}>
         <BackHeader
           title="Families asking"
           ne="सोधपुछ"
@@ -89,7 +90,7 @@ function Outreach({ tabs }: { tabs: ReactNode }) {
         />
         {tabs}
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         {items?.length === 0 ? (
           <AppText size={15} color={colors.muted} align="center" style={styles.empty}>
             Nothing waiting. When a family asks for a business that hasn’t joined, it shows up here with the message to send.
@@ -187,11 +188,11 @@ function HelpQueue({ tabs }: { tabs: ReactNode }) {
   const KIND = { call: 'Call me back', chat: 'Message', note: 'Feedback' } as Record<string, string>;
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.head}>
+      <View style={[styles.head, page]}>
         <BackHeader title="Help" ne="सहयोग" sub={items ? `${items.length} waiting` : 'Loading…'} right={<TextButton label="Refresh" onPress={load} size={14} />} />
         {tabs}
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         {items?.length === 0 ? (
           <AppText size={15} color={colors.muted} align="center" style={styles.empty}>
             Nothing waiting. Messages from Help in both apps show up here.
@@ -254,11 +255,11 @@ function ReviewQueue({ tabs }: { tabs: ReactNode }) {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.head}>
+      <View style={[styles.head, page]}>
         <BackHeader title="Review vendors" ne="जाँच" sub={items ? `${items.length} waiting` : 'Loading…'} right={<TextButton label="Refresh" onPress={load} size={14} />} />
         {tabs}
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         {items?.length === 0 ? (
           <AppText size={15} color={colors.muted} align="center" style={styles.empty}>
             Nobody is waiting. New submissions show up here.
@@ -400,11 +401,11 @@ function Invites({ tabs }: { tabs: ReactNode }) {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.head}>
+      <View style={[styles.head, page]}>
         <BackHeader title="Invite vendors" ne="निम्तो" sub={open ? `${open.length} codes not used yet` : 'Loading…'} />
         {tabs}
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <ListCard>
           <View style={styles.pad}>
             <AppText size={17} weight="bold">Add a business</AppText>

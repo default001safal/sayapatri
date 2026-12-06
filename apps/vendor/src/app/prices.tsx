@@ -12,6 +12,7 @@ import { Sheet, SheetLabel } from '@/components/sheet';
 import { BackHeader } from '@/components/ui';
 import { getCategory, type CategoryId } from '@/data/categories';
 import { currencySymbol, money } from '@/data/world';
+import { page } from '@/lib/web';
 import { fromLabel, packageFor, packageTotal, useBusiness, type PriceItem, type PriceUnit, type VendorPackage } from '@/store/business';
 import { colors, fonts, layout, radius } from '@/theme/tokens';
 
@@ -38,10 +39,10 @@ export default function PricesScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.head}>
+      <View style={[styles.head, page]}>
         <BackHeader title="Packages and prices" ne="प्याकेज र रेट" sub="Couples see these upfront" />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <AppText size={16} weight="bold" style={styles.section}>
           Packages
         </AppText>

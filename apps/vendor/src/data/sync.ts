@@ -14,7 +14,7 @@ import { registerForPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { useBusiness } from '@/store/business';
 
-type SessionState = { status: 'loading' | 'signedOut' | 'signedIn'; userId?: string; role?: string };
+type SessionState = { status: 'loading' | 'signedOut' | 'signedIn'; userId?: string; role?: string; email?: string };
 
 /** Whether anyone is signed in. Demo mode is always "signed in". */
 export const useSession = create<SessionState>(() => ({ status: DEMO ? 'signedIn' : 'loading' }));
@@ -163,7 +163,7 @@ function onSession(session: Session | null) {
   if (!session) {
     channel?.unsubscribe();
     channel = undefined;
-    useSession.setState({ status: 'signedOut', userId: undefined, role: undefined });
+    useSession.setState({ status: 'signedOut', userId: undefined, role: undefined, email: undefined });
     // A session that ended (signed out elsewhere, or expired) takes this business with it.
     if (useBusiness.getState().vendorId) useBusiness.getState().signOut();
     return;
@@ -176,7 +176,7 @@ function onSession(session: Session | null) {
   api.myRole(session.user.id)
     .catch(() => undefined)
     .then((role) => {
-      useSession.setState({ status: 'signedIn', userId: session.user.id, role: role ?? undefined });
+      useSession.setState({ status: 'signedIn', userId: session.user.id, role: role ?? undefined, email: session.user.email ?? undefined });
       loadEverything();
     });
 }

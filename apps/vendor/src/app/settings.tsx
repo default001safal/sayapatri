@@ -63,6 +63,7 @@ export default function SettingsScreen() {
   const [help, setHelp] = useState(false);
   const [open, setOpen] = useState<number | null>(0);
   const [signOut, setSignOut] = useState(false);
+  const email = useSession((s) => s.email);
   const [remove, setRemove] = useState(false);
   const admin = useSession((s) => s.role === 'admin');
   const [deleting, setDeleting] = useState(false);
@@ -86,7 +87,9 @@ export default function SettingsScreen() {
         </AppText>
         <ListCard>
           <ListRow first icon="user-group" label="Owner" value={b.owner} />
-          <ListRow icon="call-02" label="Phone" value={b.phone} />
+          {email ? <ListRow icon="google" label="Signed in as" value={email} /> : null}
+          {/* Where requests are meant to reach them: their contact number, not how they sign in. */}
+          <ListRow icon="call-02" label="Phone for requests" value={b.phone || 'Not added'} />
           <ListRow icon="calendar-heart" label="What you work" sub={ceremonySub} onPress={() => router.push('/ceremonies')} />
           <ListRow icon="help-circle" label="Help" onPress={() => setHelp(true)} />
           <ListRow icon="file-01" label="Terms" onPress={() => router.push({ pathname: '/legal', params: { doc: 'terms' } })} />

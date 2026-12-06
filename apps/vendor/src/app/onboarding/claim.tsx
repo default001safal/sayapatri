@@ -42,7 +42,7 @@ export default function ClaimStep() {
       step={1}
       eyebrow="तपाईंको कोड"
       title="Enter your invite code"
-      lead="We’ve added your business to Sayapatri. Type the code we sent you, then sign in with your number to make the listing yours."
+      lead="We’ve added your business to Sayapatri. Type the code we sent you, then sign in to make the listing yours."
       cta={busy ? 'Checking…' : signedIn && !DEMO ? 'Claim my listing' : 'Continue'}
       ctaDisabled={!ready || busy}
       onNext={next}>
@@ -72,7 +72,7 @@ export default function ClaimStep() {
       <View style={styles.hint}>
         <Icon name="information-circle" size={15} color={colors.muted} strokeWidth={1.7} />
         <AppText size={13} lineHeight={18} color={colors.muted} style={styles.flex}>
-          Eight letters and numbers, sent by text or WhatsApp. Your listing stays hidden until you’ve checked it and our team has verified it.
+          Eight letters and numbers, sent by text or WhatsApp. Your listing is already up, marked as not on Sayapatri yet — once it’s yours, you fill in the rest.
         </AppText>
       </View>
     </OnboardingScreen>

@@ -51,15 +51,17 @@ type OnboardingScreenProps = {
   title: string;
   lead?: ReactNode;
   children?: ReactNode;
-  cta: string;
-  onNext: () => void;
+  cta?: string;
+  onNext?: () => void;
+  /** In place of the usual button, when the step's action is something else (Continue with Google). */
+  footer?: ReactNode;
   ctaDisabled?: boolean;
   /** A line above the button, e.g. the dates picked. */
   ctaNote?: ReactNode;
 };
 
 /** Screens 2–9: flat warm lokta and a Nepali eyebrow over each question. */
-export function OnboardingScreen({ step, eyebrow, title, lead, children, cta, onNext, ctaDisabled, ctaNote }: OnboardingScreenProps) {
+export function OnboardingScreen({ step, eyebrow, title, lead, children, cta, onNext, ctaDisabled, ctaNote, footer }: OnboardingScreenProps) {
   const insets = useSafeAreaInsets();
   const kind = usePlanner((s) => s.kind);
   const total = flowFor(kind).length;
@@ -102,7 +104,7 @@ export function OnboardingScreen({ step, eyebrow, title, lead, children, cta, on
         </ScrollView>
         <View style={[styles.footer, { paddingBottom: insets.bottom + 32 }]}>
           {ctaNote}
-          <PrimaryButton label={cta} onPress={onNext} disabled={ctaDisabled} />
+          {footer ?? <PrimaryButton label={cta ?? 'Continue'} onPress={onNext ?? (() => undefined)} disabled={ctaDisabled} />}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -24,7 +24,7 @@ import { newEventId, rememberDemoEvent, restorePlanner, snapshotPlanner, summary
 import { useFamily } from '@/store/family';
 import { usePlanner } from '@/store/planner';
 
-type SessionState = { status: 'loading' | 'signedOut' | 'signedIn'; userId?: string };
+type SessionState = { status: 'loading' | 'signedOut' | 'signedIn'; userId?: string; email?: string };
 
 /** Whether anyone is signed in. Demo mode is always "signed in". */
 export const useSession = create<SessionState>(() => ({ status: DEMO ? 'signedIn' : 'loading' }));
@@ -318,7 +318,7 @@ function onSession(session: Session | null) {
   if (!session) {
     channel?.unsubscribe();
     channel = undefined;
-    useSession.setState({ status: 'signedOut', userId: undefined });
+    useSession.setState({ status: 'signedOut', userId: undefined, email: undefined });
     // A session that ended (signed out elsewhere, or expired) takes this couple's data with it.
     if (usePlanner.getState().weddingId) usePlanner.getState().signOut();
     useFamily.getState().reset();
@@ -327,7 +327,7 @@ function onSession(session: Session | null) {
     if (useCatalog.getState().loaded) setVendors([]);
     return;
   }
-  useSession.setState({ status: 'signedIn', userId: session.user.id });
+  useSession.setState({ status: 'signedIn', userId: session.user.id, email: session.user.email ?? undefined });
   if (before.userId !== session.user.id) loadEverything();
 }
 

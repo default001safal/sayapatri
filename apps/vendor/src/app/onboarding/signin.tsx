@@ -4,12 +4,18 @@ import { StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { SecondaryButton } from '@/components/buttons';
+import { GoogleButton } from '@/components/GoogleButton';
+import { Icon, type IconName } from '@/components/Icon';
 import { OnboardingScreen } from '@/components/onboarding';
 import { afterSignIn } from '@/lib/afterSignIn';
 import { isEmail, sendEmailCode, SIGN_IN, signInWithGoogle, useGoogleSignIn } from '@/lib/auth';
+import { DEMO } from '@/lib/mode';
 import { colors, fonts, radius } from '@/theme/tokens';
 
-/** Signing in when codes don't come by text: Google in one tap, or a code by email. */
+/**
+ * Signing in: Continue with Google. A code by email is parked behind EXPO_PUBLIC_SIGN_IN and comes
+ * back below Google when it's listed.
+ */
 export default function SignInStep() {
   const { returning, claim } = useLocalSearchParams<{ returning?: string; claim?: string }>();
   const [email, setEmail] = useState('');
@@ -32,7 +38,8 @@ export default function SignInStep() {
   const withGoogle = async () => {
     setGoogle(true);
     setError('');
-    const result = await signInWithGoogle();
+    // On the web the page leaves for Google; these say what to do when it comes back.
+    const result = await signInWithGoogle({ returning, claim });
     if (!result.ok) {
       setGoogle(false);
       if (!('cancelled' in result)) setError(result.message);
@@ -44,36 +51,60 @@ export default function SignInStep() {
     setGoogle(false);
   };
 
+  // Google switched off in Supabase, or its settings unreachable: say so rather than show nothing.
+  const noWayIn = !googleOn && !SIGN_IN.email && !DEMO;
+
   return (
     <OnboardingScreen
       step={claim ? 3 : returning ? 1 : 5}
       eyebrow={returning ? 'फेरि स्वागत छ' : 'साइन इन'}
-      title={returning ? 'Welcome back' : 'Sign in'}
-      lead={returning ? 'Sign in the way you did before.' : 'So your business is safe and on any phone you use. Couples never see your email.'}
-      cta={sending ? 'Sending…' : 'Email me a code'}
-      ctaDisabled={!ready || sending || google}
-      onNext={next}>
-      {googleOn ? (
-        <>
-          <SecondaryButton label={google ? 'Opening Google…' : 'Continue with Google'} icon="google" onPress={google ? undefined : withGoogle} style={styles.google} />
-          {SIGN_IN.email ? (
-            <View style={styles.or} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <View style={styles.rule} />
-              <AppText size={13} color={colors.muted}>
-                or get a code by email
-              </AppText>
-              <View style={styles.rule} />
-            </View>
+      title={returning ? 'Welcome back' : claim ? 'Sign in to claim it' : 'Sign in'}
+      lead={
+        returning
+          ? 'Sign in with the Google account you used before, and your business opens where you left it.'
+          : claim
+            ? 'One tap with Google and the listing is yours to fill in.'
+            : 'One tap with Google keeps your business safe and on any phone or computer you use.'
+      }
+      footer={
+        <View style={styles.footer}>
+          {error ? (
+            <AppText size={14} lineHeight={20} color={colors.sindoor} accessibilityLiveRegion="polite" align="center">
+              {error}
+            </AppText>
           ) : null}
-        </>
-      ) : null}
+          {noWayIn ? (
+            <AppText size={14} lineHeight={20} color={colors.muted} align="center">
+              Signing in isn’t available right now. Check your connection, then come back to this screen.
+            </AppText>
+          ) : (
+            <GoogleButton onPress={withGoogle} busy={google} />
+          )}
+          <AppText size={12.5} lineHeight={18} color={colors.muted} align="center">
+            We only use your name and email. Families never see your email.
+          </AppText>
+        </View>
+      }>
+      {returning ? null : (
+        <View style={styles.points}>
+          <Point icon="bubble-chat" text="Reply to families from your phone or from a computer" />
+          <Point icon="calendar-03" text="Your calendar and prices, the same everywhere you sign in" />
+          <Point icon="user-add-01" text="Add your team later, so more than one of you can reply" />
+        </View>
+      )}
       {SIGN_IN.email ? (
         <>
-          <AppText size={14} weight="semibold" style={styles.label}>
-            Email
-          </AppText>
+          <View style={styles.or} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View style={styles.rule} />
+            <AppText size={13} color={colors.muted}>
+              or get a code by email
+            </AppText>
+            <View style={styles.rule} />
+          </View>
           <TextInput
             accessibilityLabel="Email"
+            placeholder="Email"
+            placeholderTextColor={colors.placeholder}
             value={email}
             onChangeText={(t) => {
               setEmail(t);
@@ -89,24 +120,37 @@ export default function SignInStep() {
             onSubmitEditing={() => ready && next()}
             style={[styles.input, (focused || email.length > 0) && styles.inputOn]}
           />
+          <SecondaryButton label={sending ? 'Sending…' : 'Email me a code'} onPress={!ready || sending ? undefined : next} style={styles.send} />
         </>
-      ) : null}
-      {error ? (
-        <AppText size={14} color={colors.sindoor} accessibilityLiveRegion="polite" style={styles.hint}>
-          {error}
-        </AppText>
       ) : null}
     </OnboardingScreen>
   );
 }
 
+function Point({ icon, text }: { icon: IconName; text: string }) {
+  return (
+    <View style={styles.point}>
+      <View style={styles.well}>
+        <Icon name={icon} size={18} color={colors.sindoor} strokeWidth={1.7} />
+      </View>
+      <AppText size={15} lineHeight={21} style={styles.flex}>
+        {text}
+      </AppText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  google: { marginTop: 22 },
-  or: { marginTop: 22, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  flex: { flex: 1 },
+  footer: { gap: 12 },
+  points: { marginTop: 26, gap: 16 },
+  point: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  well: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  send: { marginTop: 12 },
+  or: { marginTop: 28, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rule: { flex: 1, height: 1, backgroundColor: colors.line },
-  label: { marginTop: 22 },
   input: {
-    marginTop: 8,
+    marginTop: 14,
     height: 52,
     paddingHorizontal: 16,
     borderWidth: 1,

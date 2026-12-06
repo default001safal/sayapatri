@@ -12,6 +12,7 @@ import { Dialog } from '@/components/sheet';
 import { BackHeader, ListCard, ListRow } from '@/components/ui';
 import { DIAL_CODES } from '@/data/places';
 import { deleteAccount } from '@/data/api';
+import { useSession } from '@/data/sync';
 import { DEMO } from '@/lib/mode';
 import { page } from '@/lib/web';
 import { usePlanner, type Lang } from '@/store/planner';
@@ -23,6 +24,13 @@ export default function SettingsScreen() {
   const [sheet, setSheet] = useState<null | 'country' | 'signout' | 'delete'>(null);
   const [deleting, setDeleting] = useState(false);
   const dial = p.abroad ? (DIAL_CODES.find((d) => d.name === p.livesIn)?.code ?? '+1') : '+977';
+  // Whichever way they signed in: the Google account's email, or the number for a texted code.
+  const email = useSession((s) => s.email);
+  const account = email
+    ? { icon: 'google' as const, label: 'Signed in as', value: email, back: `Sign in with Google as ${email}` }
+    : p.phone.trim()
+      ? { icon: 'call-02' as const, label: 'Phone', value: `${dial} ${p.phone}`, back: `Sign in with ${dial} ${p.phone}` }
+      : { icon: 'google' as const, label: 'Signed in with', value: DEMO ? 'Google (demo)' : 'Google', back: 'Sign in with the same Google account' };
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -61,7 +69,7 @@ export default function SettingsScreen() {
           Account
         </AppText>
         <ListCard>
-          <ListRow first icon="call-02" label="Phone" value={`${dial} ${p.phone}`} />
+          <ListRow first icon={account.icon} label={account.label} value={account.value} />
           <ListRow icon="globe-02" label="Planning from" value={p.abroad ? p.livesIn : 'Nepal'} onPress={() => setSheet('country')} />
           <ListRow icon="help-circle" label="Help and feedback" onPress={() => router.push('/help')} />
           <ListRow icon="file-01" label="Terms" onPress={() => router.push({ pathname: '/legal', params: { doc: 'terms' } })} />
@@ -89,7 +97,7 @@ export default function SettingsScreen() {
         visible={sheet === 'signout'}
         onClose={() => setSheet(null)}
         title="Sign out?"
-        body={`Your plan, malas and messages stay saved. Sign in with ${dial} ${p.phone} to pick up where you left off.`}>
+        body={`Your plan, malas and messages stay saved. ${account.back} to pick up where you left off.`}>
         <PrimaryButton
           label="Sign out"
           height={50}

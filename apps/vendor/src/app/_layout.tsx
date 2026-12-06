@@ -1,3 +1,6 @@
+// First, so a Google sign-in's session is read from the address before the router takes it.
+import '@/lib/auth';
+
 import { Eczar_500Medium, Eczar_600SemiBold } from '@expo-google-fonts/eczar';
 import { SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { Mukta_400Regular, Mukta_500Medium, Mukta_600SemiBold, Mukta_700Bold } from '@expo-google-fonts/mukta';

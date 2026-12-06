@@ -38,7 +38,7 @@ export async function afterSignIn({ returning, claim, by }: { returning?: string
   if (!ok) return;
   if (send && DEMO) sendForReview(9000);
   b.showToast({
-    text: send ? 'Sent for review. We’ll text you within two working days.' : 'You’re in. Finish verification from Business when you’re ready.',
+    text: send ? 'Sent for review. We’ll tell you here within two working days.' : 'You’re in. Finish verification from Business when you’re ready.',
     icon: 'checkmark-badge-01',
   });
   router.replace('/');

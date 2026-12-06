@@ -4,7 +4,7 @@
  * calendars) before launch. The rules: read a date, a setting and a few wishes from the prompt,
  * then pick one vendor per category who is free that day, preferring the closest match.
  */
-import { allVendors, CATEGORIES, ESSENTIALS, getPackage, vendorCurrency, vendorsByIds, type CategoryId, type Vendor } from '@/data/vendors';
+import { allVendors, CATEGORIES, ESSENTIALS, getPackage, vendorCurrency, vendorsByIds, type CategoryId, type Vendor, pricesFor } from '@/data/vendors';
 import { convert, currencyFor, money, serves } from '@/data/world';
 import { availabilityFor } from '@/lib/availability';
 import { BS_MONTHS, fromKey, type DateKey } from '@/lib/bs-calendar';
@@ -68,7 +68,7 @@ function priceIn(vendor: Vendor, guests: number, packageId?: string, kind?: stri
     if (pkg.unit === 'piece') return { amount: pkg.price * families(guests), detail: `${pkg.name} · ${families(guests)} × ${money(pkg.price, cur)}`, packageName: pkg.name };
     return { amount: pkg.price, detail: pkg.name, packageName: pkg.name };
   }
-  const [first, second] = vendor.prices;
+  const [first, second] = pricesFor(vendor, kind);
   if (!first) return { amount: 0, detail: 'Price on request' };
   if (first.unit === 'piece') return { amount: first.amount * families(guests), detail: `${families(guests)} × ${money(first.amount, cur)}` };
   switch (vendor.category) {

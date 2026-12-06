@@ -84,7 +84,20 @@ export const categoryRank = (id: CategoryId) => CATEGORIES.findIndex((c) => c.id
 export type Availability = 'free' | 'booked' | 'pending';
 
 /** In the vendor's own currency (`Vendor.currency`). */
-export type Price = { label: string; amount: number; unit?: string };
+export type Price = {
+  label: string;
+  amount: number;
+  unit?: string;
+  /** The ceremonies this line is for, when it isn't for all of them ("Full vivah ceremony"). */
+  events?: string[];
+};
+
+/** A vendor's price lines for this ceremony first; the rest after, so nothing is hidden. */
+export const pricesFor = (v: Vendor, kind?: string): Price[] => {
+  if (!kind) return v.prices;
+  const fits = (p: Price) => !p.events?.length || p.events.includes(kind);
+  return [...v.prices.filter(fits), ...v.prices.filter((p) => !fits(p))];
+};
 
 /** A tier a vendor offers: a name, a price, what's in it. Mirrors `public.vendor_packages`. */
 export type Package = {
@@ -460,9 +473,9 @@ export const SAMPLE_VENDORS: Vendor[] = [
     area: 'Lalitpur',
     about: 'Thirty years of pasni, bratabandha, griha pravesh and shraddha. Brings his own samagri list, and explains each step as it goes.',
     prices: [
-      { label: 'Pasni or bratabandha', amount: 7000 },
-      { label: 'Griha pravesh with havan', amount: 11000 },
-      { label: 'Shraddha', amount: 5500 },
+      { label: 'Pasni or bratabandha', amount: 7000, events: ['pasni', 'bratabandha'] },
+      { label: 'Griha pravesh with havan', amount: 11000, events: ['housewarming', 'puja'] },
+      { label: 'Shraddha', amount: 5500, events: ['rites'] },
     ],
     verifiedIn: 'Mangsir 2083',
     photo: 'hall',
@@ -475,9 +488,13 @@ export const SAMPLE_VENDORS: Vendor[] = [
     name: 'Vedic pandit services',
     category: 'pandit',
     area: 'Kathmandu',
+    about: 'A team of three pandits for weddings, pasni, bratabandha and pujas at home. The samagri list comes a week before.',
     prices: [
-      { label: 'Full vivah ceremony', amount: 21000 },
-      { label: 'Swayambar + tika', amount: 9000 },
+      { label: 'Full vivah ceremony', amount: 21000, events: ['wedding'] },
+      { label: 'Swayambar + tika', amount: 9000, events: ['wedding'] },
+      { label: 'Pasni or bratabandha', amount: 8500, events: ['pasni', 'bratabandha'] },
+      { label: 'Griha pravesh or a puja at home', amount: 9500, events: ['housewarming', 'puja', 'birthday', 'other'] },
+      { label: 'Shraddha', amount: 6000, events: ['rites'] },
     ],
     verifiedIn: 'Kartik 2083',
     photo: 'courtyard',
@@ -734,10 +751,21 @@ export const weddingsFor = (v: Vendor): number | undefined =>
  * The package a vendor shows first: one named for the celebration (an "Engagement" package for an
  * engagement), else the most booked one, else the first.
  */
-export const defaultPackage = (v: Vendor, kind?: string) =>
-  (kind && kind !== 'wedding' ? v.packages?.find((p) => p.name.toLowerCase().includes(kind)) : undefined) ??
-  v.packages?.find((p) => p.popular) ??
-  v.packages?.[0];
+export const defaultPackage = (v: Vendor, kind?: string, event?: string) => {
+  const list = packagesFor(v, event);
+  return (
+    (kind && kind !== 'wedding' ? list?.find((p) => p.name.toLowerCase().includes(kind)) : undefined) ??
+    list?.find((p) => p.popular) ??
+    list?.[0]
+  );
+};
+
+/** A vendor's packages for this ceremony: one made for a wedding isn't offered for a pasni. All of them if none fit. */
+export function packagesFor(v: Vendor, event?: string): Package[] | undefined {
+  if (!v.packages || !event) return v.packages;
+  const fit = v.packages.filter((p) => !p.events?.length || p.events.includes(event as EventKind));
+  return fit.length ? fit : v.packages;
+}
 export const getPackage = (v: Vendor, id?: string, kind?: string) => (id && v.packages?.find((p) => p.id === id)) || defaultPackage(v, kind);
 
 /** The headline "From …" price: the cheapest package, or the first price. */

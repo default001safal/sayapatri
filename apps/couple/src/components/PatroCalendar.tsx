@@ -35,7 +35,10 @@ type PatroCalendarProps = {
  * A patro month: Devanagari dates with the English date in small type beneath,
  * Saturdays in red, and a tika on each lagan date.
  */
-export function PatroCalendar({ selected, onToggle, showSaait = true }: PatroCalendarProps) {
+export function PatroCalendar({ selected, onToggle, showSaait }: PatroCalendarProps) {
+  // The published saait list is the wedding (bibaha) lagan; it says nothing about a pasni's day.
+  const kind = usePlanner((s) => s.kind);
+  showSaait = showSaait ?? kind === 'wedding';
   const first = selected[0] ? fromKey(selected[0]) : { year: 2083, month: 11 };
   const [view, setView] = useState({ year: first.year, month: first.month });
   const { year, month } = view;
@@ -130,12 +133,14 @@ export function CalendarLegend() {
           {kind === 'wedding' ? 'Your lagan' : 'Picked'}
         </AppText>
       </View>
-      <View style={styles.legendItem}>
-        <View style={[styles.dot, { width: 5, height: 5, backgroundColor: colors.marigoldDeep }]} />
-        <AppText size={12.5} color={colors.muted}>
-          Wedding saait in the patro
-        </AppText>
-      </View>
+      {kind === 'wedding' ? (
+        <View style={styles.legendItem}>
+          <View style={[styles.dot, { width: 5, height: 5, backgroundColor: colors.marigoldDeep }]} />
+          <AppText size={12.5} color={colors.muted}>
+            Wedding saait in the patro
+          </AppText>
+        </View>
+      ) : null}
     </View>
   );
 }

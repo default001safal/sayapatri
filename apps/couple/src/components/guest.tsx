@@ -52,7 +52,7 @@ export function CeremonyPicker({ picked, onPick, scroll = false }: { picked?: Ev
             <EventIcon kind={e.kind} size={30} color={on ? colors.white : colors.sindoor} />
           </View>
         )}
-        <AppText size={scroll ? 13.5 : 12} lineHeight={scroll ? 17 : 15} weight={on ? 'bold' : 'semibold'} align="center" color={scroll && on ? colors.white : on ? festive.maroon : festive.heading} numberOfLines={scroll ? 1 : 2}>
+        <AppText size={scroll ? 13.5 : 11} lineHeight={scroll ? 17 : 14} weight={on ? 'bold' : 'semibold'} align="center" color={scroll && on ? colors.white : on ? festive.maroon : festive.heading} numberOfLines={scroll ? 1 : 2}>
           {e.label}
         </AppText>
       </Pressable>
@@ -75,10 +75,10 @@ export function StartCard() {
   const spec = picked ? getEvent(picked) : undefined;
   return (
     <View style={styles.start}>
-      <AppText font="ne" weight="semibold" size={15} lineHeight={20} color={colors.sindoor}>
+      <AppText font="ne" weight="semibold" size={15} lineHeight={20} color={colors.sindoor} style={styles.startHead}>
         के को तयारी?
       </AppText>
-      <AppText size={22} lineHeight={28} weight="bold" color={festive.heading} accessibilityRole="header" style={styles.tight}>
+      <AppText size={22} lineHeight={28} weight="bold" color={festive.heading} accessibilityRole="header" style={[styles.tight, styles.startHead]}>
         What are you planning?
       </AppText>
       <AppText size={14} lineHeight={20} color={colors.muted} style={styles.startLead}>
@@ -144,11 +144,12 @@ const styles = StyleSheet.create({
   promptLead: { marginTop: 6, maxWidth: 340 },
   promptCta: { marginTop: 18, alignSelf: 'stretch' },
   promptLinks: { marginTop: 10, alignItems: 'center', gap: 2 },
-  start: { padding: 18, borderRadius: 22, backgroundColor: colors.white, ...shadow.lift },
-  startLead: { marginTop: 4, marginBottom: 14 },
-  startCta: { marginTop: 16 },
+  start: { padding: 18, paddingHorizontal: 12, borderRadius: 22, backgroundColor: colors.white, ...shadow.lift },
+  startLead: { marginTop: 4, marginBottom: 14, paddingHorizontal: 6 },
+  startCta: { marginTop: 16, marginHorizontal: 6 },
+  startHead: { paddingHorizontal: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
-  tile: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 2 },
+  tile: { width: '25%', alignItems: 'center', gap: 6 },
   well: { width: 58, height: 58, borderRadius: 18, backgroundColor: festive.petal, alignItems: 'center', justifyContent: 'center' },
   wellOn: { backgroundColor: colors.sindoor },
   chips: { gap: 8, paddingHorizontal: layout.gutter },

@@ -44,6 +44,8 @@ export function SectionHead({ title, sub, onSeeAll, seeAll = 'See all' }: { titl
 /** A woven trim of dhaka diamonds: marigold, with a pale dot between each. */
 export function DhakaBand({ width, height = 12, color = festive.marigold, dot = festive.petal }: { width: number; height?: number; color?: string; dot?: string }) {
   const step = height * 1.25;
+  // Zero for a moment while a web page first lays out.
+  if (width <= 0) return null;
   const n = Math.ceil(width / step) + 1;
   const h = height / 2;
   return (
@@ -61,6 +63,7 @@ export function DhakaBand({ width, height = 12, color = festive.marigold, dot = 
 
 /** A fade from clear to a colour, top to bottom. */
 function Fade({ id, width, height, color = '#2A1610', from = 0.3, to = 0.9 }: { id: string; width: number; height: number; color?: string; from?: number; to?: number }) {
+  if (width <= 0 || height <= 0) return null;
   return (
     <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>

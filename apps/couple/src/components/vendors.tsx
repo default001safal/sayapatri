@@ -299,14 +299,22 @@ export function LovedPoster({ vendor, rank, width }: { vendor: Vendor; rank: num
   const cat = getCategory(vendor.category);
   const height = Math.round(width * 0.5);
   const rating = (vendor.rating ?? 0).toFixed(1);
+  const kind = usePlanner((s) => s.kind);
+  const photo = posterPhotoOf(vendor, kind);
   const pictured = hasPhoto(vendor);
+  // Measured as zero for a moment while a web page first lays out.
+  if (width <= 0) return null;
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`Number ${rank}: ${vendor.name}, ${cat.label}, rated ${rating} from ${vendor.reviewCount} reviews`}
       onPress={() => openVendor(vendor.id)}
       style={({ pressed }) => [styles.poster, { width, height }, pressed && { opacity: 0.9 }]}>
-      {pictured ? (
+      {photo && typeof photo === 'object' ? (
+        <Image source={photo} style={{ width: '100%', height }} contentFit="cover" transition={150} accessible={false} />
+      ) : photo ? (
+        <Image source={DEMO_PHOTOS[photo]} style={{ width: '100%', height }} contentFit="cover" contentPosition={demoFocus(photo)} accessible={false} />
+      ) : pictured ? (
         <VendorPhoto vendor={vendor} height={height} rounded={0} />
       ) : (
         // No photo yet: maroon, with what they do drawn large in marigold.

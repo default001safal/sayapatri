@@ -18,6 +18,7 @@ import { firstReply } from '@/lib/replies';
 import { usePlanner } from '@/store/planner';
 import { servingPlace, useDay, usePlace } from '@/lib/place';
 import { colors, layout, radius } from '@/theme/tokens';
+import { getEvent } from '@/data/events';
 
 const COL = 50;
 
@@ -96,7 +97,7 @@ export default function ShortlistScreen() {
             <AppText font="display" size={18} lineHeight={23} style={styles.compareTitle}>
               {place.usesLagan ? (
                 <>
-                  Compare your <NeWord>लगन</NeWord>
+                  Compare your <NeWord>{getEvent(usePlanner.getState().kind).dateWordNe}</NeWord>
                 </>
               ) : (
                 `Free on ${say(dates[0])}`

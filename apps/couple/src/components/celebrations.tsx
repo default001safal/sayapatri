@@ -19,6 +19,7 @@ import { adChipLabel, adLongLabel, dateLabel, datesSentence, fromAD, toAD, toKey
 import { placeLine } from '@/lib/place';
 import { usePlanner, type Celebration } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
+import { datesWord } from '@/data/events';
 
 // ---------------------------------------------------------------------------------------------
 // Small pieces
@@ -61,8 +62,9 @@ export function PickRow({ label, value, code, onPress, first }: { label: string;
 /** When a celebration happens: its own date, or the lagan dates for the wedding at home. */
 export function whenLabel(c: Celebration, laganDates: DateKey[]): string {
   if (c.dateKey) return c.country === 'NP' ? dateLabel(c.dateKey) : adLongLabel(c.dateKey);
-  if (!laganDates.length) return 'On your lagan dates';
-  return laganDates.length === 1 ? dateLabel(laganDates[0]) : `${laganDates.length} lagan dates`;
+  const word = usePlanner.getState().kind === 'wedding' ? 'lagan dates' : 'saait';
+  if (!laganDates.length) return `On your ${word}`;
+  return laganDates.length === 1 ? dateLabel(laganDates[0]) : `${laganDates.length} ${usePlanner.getState().kind === 'wedding' ? 'lagan dates' : 'saait dates'}`;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -223,7 +225,7 @@ export function CelebrationSheet({ id, onClose }: { id: string; onClose: () => v
           {atHome && !c.dateKey ? (
             <View style={styles.pickRow}>
               <AppText size={14} color={colors.muted} style={styles.flex}>
-                {laganDates.length ? `On your pandit’s lagan: ${datesSentence(laganDates)}` : 'Your pandit’s lagan dates, added next'}
+                {laganDates.length ? `On your pandit’s ${datesWord(usePlanner.getState().kind)}: ${datesSentence(laganDates)}` : `Your pandit’s ${datesWord(usePlanner.getState().kind)}, added next`}
               </AppText>
               <TextButton label="Own date" size={14} color={colors.sindoor} onPress={() => setPicker('date')} />
             </View>
@@ -231,7 +233,7 @@ export function CelebrationSheet({ id, onClose }: { id: string; onClose: () => v
             <PickRow first label="Date" value={c.dateKey ? whenLabel(c, laganDates) : 'Pick a day'} onPress={() => setPicker('date')} />
           )}
           {atHome && c.dateKey ? (
-            <TextButton label="Use the lagan dates instead" size={14} color={colors.sindoor} onPress={() => update(c.id, { dateKey: undefined })} />
+            <TextButton label={`Use the ${datesWord(usePlanner.getState().kind)} instead`} size={14} color={colors.sindoor} onPress={() => update(c.id, { dateKey: undefined })} />
           ) : null}
         </View>
 
@@ -312,7 +314,7 @@ export function CelebrationList() {
             </View>
             <View style={styles.badges}>
               <Badge text={missingDate ? 'Add the date' : whenLabel(c, laganDates)} tone={missingDate ? 'warn' : 'plain'} />
-              {c.country === 'NP' && !c.dateKey ? <Badge text="Lagan from your pandit" tone="good" /> : null}
+              {c.country === 'NP' && !c.dateKey ? <Badge text={kind === 'wedding' ? 'Lagan from your pandit' : 'Saait from your pandit'} tone="good" /> : null}
               {c.guests ? <Badge text={`${c.guests} guests`} tone="plain" /> : null}
               <Badge text={`Prices in ${currencyFor(c.country) === 'NPR' ? 'Rs' : currencyFor(c.country)}`} tone="plain" />
             </View>
@@ -323,7 +325,7 @@ export function CelebrationList() {
         Add another
       </AppText>
       <View style={styles.grid}>
-        {ADDABLE.map((k) => (
+        {(kind === 'wedding' ? ADDABLE : (['party'] as CelebrationKind[])).map((k) => (
           <Chip key={k} label={`+ ${kindLabel(k)}`} selected={false} tika={false} height={38} size={14} onPress={() => add(k)} />
         ))}
       </View>

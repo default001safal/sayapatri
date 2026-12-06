@@ -20,6 +20,8 @@ import { goToTab } from '@/lib/navigation';
 import { servingPlace, shippingTo, usePlace } from '@/lib/place';
 import { colors, layout } from '@/theme/tokens';
 import { sawCategory } from '@/store/browsing';
+import { getEvent } from '@/data/events';
+import { usePlanner } from '@/store/planner';
 
 type Params = { category?: string; group?: string; list?: 'free' | 'ships'; event?: string };
 
@@ -101,7 +103,7 @@ export default function BrowseScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={[styles.head, page]}>
         <BackHeader
-          ne={cat ? cat.ne : grp ? grp.ne : list === 'ships' ? 'घरबाट' : 'तपाईंको लगनमा खाली'}
+          ne={cat ? cat.ne : grp ? grp.ne : list === 'ships' ? 'घरबाट' : `तपाईंको ${getEvent(usePlanner.getState().kind).dateWordNe}मा खाली`}
           title={cat ? cat.label : grp ? grp.label : list === 'ships' ? 'From home, sent to you' : 'Free on your dates'}
           sub={
             // "Verified" counts only the ones who are here. A business we listed ourselves is in

@@ -13,7 +13,7 @@ import { RequestSheet } from '@/components/RequestSheet';
 import { ratingText, ReviewCard } from '@/components/reviews';
 import { NeEyebrow } from '@/components/ui';
 import { FilmBadge, galleryFor, HeartButton, NotJoinedChip, VendorPhoto } from '@/components/vendors';
-import { AREA_NE, askLine, defaultPackage, getCategory, getPackage, getVendor, joined, vendorCurrency, weddingsFor, type Availability, type Vendor } from '@/data/vendors';
+import { AREA_NE, askLine, defaultPackage, getCategory, getPackage, getVendor, joined, vendorCurrency, weddingsFor, type Availability, type Vendor, pricesFor, packagesFor } from '@/data/vendors';
 import * as api from '@/data/api';
 import { SAMPLE_REVIEWS } from '@/data/reviews';
 import { countryByCode, money } from '@/data/world';
@@ -29,6 +29,7 @@ import { track } from '@/lib/track';
 import { usePlanner } from '@/store/planner';
 import { colors, layout, radius, shadow } from '@/theme/tokens';
 import { sawCategory } from '@/store/browsing';
+import { getEvent } from '@/data/events';
 
 export default function VendorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -57,11 +58,12 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
   const abroadVendor = (vendor.country ?? 'NP') !== 'NP';
   // Someone just looking has no chats, bookings or asks yet, whatever the device holds.
   const planning = usePlanning();
+  const kindNow = usePlanner((st) => st.kind);
   const params = useLocalSearchParams<{ pkg?: string; ask?: string }>();
   // Back from setup after tapping Request: the request opens where they left it.
   const [requesting, setRequesting] = useState(planning && params.ask === '1');
   const [pastPhoto, setPastPhoto] = useState(false);
-  const [pkgId, setPkgId] = useState(defaultPackage(vendor, place.celebration?.kind)?.id);
+  const [pkgId, setPkgId] = useState(defaultPackage(vendor, place.celebration?.kind, usePlanner.getState().kind)?.id);
   // A business we listed that hasn't signed up: no prices, no calendar, nobody to answer a
   // request. The page says so and offers the one thing that helps — asking them to come.
   const here = joined(vendor);
@@ -76,7 +78,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
   const firstFree = laganDates.find((k) => availabilityFor(vendor, k) === 'free');
   const thread = planning ? threads[vendor.id] : undefined;
   const bookedOn = planning ? booked[vendor.id] : undefined;
-  const estimate = priceFor(vendor, guests, pkgId);
+  const estimate = priceFor(vendor, guests, pkgId, kindNow);
   const about =
     vendor.about ??
     (here
@@ -172,7 +174,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
                 Packages
               </AppText>
               <View accessibilityRole="radiogroup" style={styles.pkgList}>
-                {vendor.packages.map((x) => {
+                {(packagesFor(vendor, kindNow) ?? []).map((x) => {
                   const on = x.id === pkgId;
                   return (
                     <Pressable key={x.id} accessibilityRole="radio" aria-checked={on} onPress={() => setPkgId(x.id)} style={[styles.pkg, on && styles.pkgOn]}>
@@ -219,7 +221,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
             </>
           ) : (
           <View style={styles.prices}>
-            {vendor.prices.map((price, i) => (
+            {pricesFor(vendor, kindNow).map((price, i) => (
               <View key={price.label} style={[styles.price, i > 0 && styles.priceRule]}>
                 <AppText size={14} color={colors.muted} style={styles.flex}>
                   {price.label}
@@ -244,7 +246,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
           <AppText font="display" size={19} lineHeight={24} accessibilityRole="header" style={styles.section}>
             {place.usesLagan ? (
               <>
-                On your <NeWord>लगन</NeWord> dates
+                On your <NeWord>{getEvent(kindNow).dateWordNe}</NeWord> {getEvent(kindNow).dateWord === 'lagan' ? 'dates' : ''}
               </>
             ) : (
               `Your ${place.celebration ? place.title.split(' in ')[0].toLowerCase() : 'date'} in ${place.city}`
@@ -260,7 +262,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
           ) : (
             <Pressable accessibilityRole="button" onPress={() => needPlan({ do: 'dates' }) && router.push(place.usesLagan ? '/lagan' : '/celebrations')} style={styles.addDates}>
               <AppText size={14} color={colors.muted} style={styles.flex}>
-                {place.usesLagan ? 'Add your lagan dates to see if they’re free.' : 'Add the date to see if they’re free.'}
+                {place.usesLagan && kindNow === 'wedding' ? 'Add your lagan dates to see if they’re free.' : 'Add your saait to see if they’re free.'}
               </AppText>
               <Icon name="arrow-right-01" size={16} color={colors.muted} strokeWidth={2} />
             </Pressable>

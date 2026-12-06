@@ -50,6 +50,18 @@ export default [
     const mine = await t.as(w.vendorUser, `select id, published from public.vendors order by slug`);
     t.eq(mine.length, 2, 'the owner still sees their draft');
   }],
+  ['someone browsing without an account can load the catalogue the app asks for', async (t) => {
+    // The couple app opens to everyone now: Home, Discover and vendor pages read these as anon.
+    await world(t);
+    const rows = await t.as(null, `select id, slug, name, category, area, place, kind, capacity, about, film, verified_in, reply_minutes,
+      country, currency, reach, ships_abroad, languages, rating, review_count, claimed, asks from public.vendors`);
+    t.eq(rows.length, 1, 'the published listing');
+    await t.as(null, `select id, name, price, unit, includes, popular, sort from public.vendor_packages`);
+    await t.as(null, `select label, amount, unit, sort from public.vendor_prices`);
+    await t.as(null, `select storage_path, sort from public.vendor_photos`);
+    await t.as(null, `select date_bs, status from public.vendor_availability`);
+    t.eq((await t.as(null, `select id from public.requests`)).length, 0, 'and nobody’s requests');
+  }],
   ['the vendor app finds its listing without owner_id', async (t) => {
     const w = await world(t);
     const [r] = await t.as(w.vendorUser, `select public.my_vendor_id() as id`);

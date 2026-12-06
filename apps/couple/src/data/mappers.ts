@@ -37,7 +37,8 @@ export function toVendor(row: VendorRow, photoUrl: (path: string) => string): Ve
     about: row.about ?? undefined,
     film: row.film ?? undefined,
     verifiedIn: row.verified_in ?? '',
-    prices: bySort(row.vendor_prices ?? []).map((p) => ({ label: p.label, amount: p.amount, unit: p.unit ?? undefined })),
+    // A sample's price lines say which ceremony each is for; the database has no column for that yet.
+    prices: bySort(row.vendor_prices ?? []).map((p) => ({ label: p.label, amount: p.amount, unit: p.unit ?? undefined, events: sample?.prices.find((x) => x.label === p.label)?.events })),
     packages: packages.length ? packages : undefined,
     availability: Object.fromEntries((row.vendor_availability ?? []).map((a) => [a.date_bs, a.status as Availability])),
     photo: sample?.photo ?? { bg: '#F3E9DC', fg: '#A51C24' },

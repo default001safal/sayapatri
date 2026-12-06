@@ -325,6 +325,8 @@ const DEMO_START: StartingPoint = {
 /** Everyone else starts with nothing, and onboarding fills it in. */
 const BLANK_START: StartingPoint = {
   ...DEMO_START,
+  // Nobody's picked a ceremony yet: Discover and Home talk about "a ceremony", not a wedding.
+  kind: 'other',
   brideName: '',
   groomName: '',
   abroad: false,

@@ -34,7 +34,9 @@ export default function DatesScreen() {
       lead={
         haveDates
           ? `Add the ${spec.dateWord === 'lagan' ? 'dates' : 'days'} your pandit gave you. Still deciding? Pick a few.`
-          : `Orange dots are good days in the patro for a ${spec.noun}. Pick a few to start; you can change them later.`
+          : kind === 'wedding'
+            ? 'Orange dots are the wedding saait in this year’s patro. Pick a few to start; you can change them later.'
+            : `Your pandit or a jyotishi gives the saait for a ${spec.noun}. Pick a likely day or two for now, or skip this.`
       }
       cta={n === 0 ? 'Pick at least one date' : `Continue with ${n === 1 ? '1 date' : `${n} dates`}`}
       ctaDisabled={n === 0}
@@ -58,7 +60,7 @@ export default function DatesScreen() {
       <View accessibilityRole="radiogroup" accessibilityLabel={`Do you have the ${spec.dateWord}?`} style={styles.segment}>
         {[
           [spec.dateWord === 'lagan' ? 'We have dates' : 'We have the day', true],
-          ['Not yet, show saait', false],
+          [kind === 'wedding' ? 'Not yet, show saait' : 'Not yet', false],
         ].map(([label, value]) => {
           const on = haveDates === value;
           return (

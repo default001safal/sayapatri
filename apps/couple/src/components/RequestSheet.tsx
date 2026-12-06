@@ -18,6 +18,7 @@ import { priceFor } from '@/lib/mala';
 import { firstReply } from '@/lib/replies';
 import { requestMessage, usePlanner } from '@/store/planner';
 import { colors, fonts, radius } from '@/theme/tokens';
+import { getEvent } from '@/data/events';
 
 const STATUS = { free: 'Free', booked: 'Booked', pending: 'Ask' } as const;
 
@@ -75,7 +76,7 @@ export function RequestSheet({ vendor, onClose, initialDate, initialPackage }: {
       <AppText size={14} weight="semibold" style={styles.label}>
         {place.usesLagan ? (
           <>
-            Which <NeWord>लगन</NeWord>?
+            Which <NeWord>{getEvent(usePlanner.getState().kind).dateWordNe}</NeWord>?
           </>
         ) : (
           'Your date'

@@ -113,6 +113,5 @@ export const PLAN_ROWS: { label: string; free: string; pro: string; premium: str
   { label: 'What Sayapatri brought you', free: 'Views and requests', pro: 'Full report each month', premium: 'Report, and a call to go through it' },
   { label: 'Featured in your city', free: '—', pro: '—', premium: 'Every month, more in lagan season' },
   { label: 'Help with leads', free: 'Request alerts', pro: 'Alerts and reminders', premium: 'A person at Sayapatri who follows up' },
-  { label: 'Photo shoot of your work', free: '—', pro: '—', premium: 'One a year' },
   { label: 'Team logins', free: '1', pro: '2', premium: 'Up to 5' },
 ];

@@ -8,6 +8,8 @@ import { PrimaryButton, TextButton } from '@/components/buttons';
 import { useColumnWidth } from '@/components/decor';
 import { Mark } from '@/components/Mark';
 import { SayapatriBadge } from '@/components/ui';
+import { getCategory } from '@/data/categories';
+import { TRADE_PHOTO, WELCOME_TRADES } from '@/data/trade-photos';
 import { track } from '@/lib/track';
 import { colors } from '@/theme/tokens';
 import { SIGN_IN } from '@/lib/auth';
@@ -50,6 +52,16 @@ export default function VendorWelcome() {
         <AppText size={15.5} lineHeight={22} color={colors.muted} align="center" style={styles.sub}>
           A wedding, a pasni, a puja: every request comes with its <NeWord>साइत</NeWord>, guest count and budget.
         </AppText>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.trades} contentContainerStyle={styles.tradesRow} accessibilityLabel="For florists, caterers, panche baja, makeup artists, jewellers and more">
+          {WELCOME_TRADES.map((id) => (
+            <View key={id} style={styles.trade}>
+              <Image source={TRADE_PHOTO[id]} accessible={false} contentFit="cover" style={styles.tradePhoto} />
+              <AppText font="neBody" size={13} weight="semibold" align="center" numberOfLines={1}>
+                {getCategory(id).ne}
+              </AppText>
+            </View>
+          ))}
+        </ScrollView>
         <View style={styles.promises}>
           {(
             [
@@ -107,7 +119,11 @@ const styles = StyleSheet.create({
   pill: { marginTop: 6, height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: colors.sindoor, flexDirection: 'row', alignItems: 'center', gap: 4 },
   title: { marginTop: 28 },
   sub: { marginTop: 10 },
-  promises: { marginTop: 28, flexDirection: 'row', alignSelf: 'stretch', gap: 8 },
+  trades: { marginTop: 24, marginHorizontal: -26, alignSelf: 'stretch', flexGrow: 0 },
+  tradesRow: { paddingHorizontal: 26, gap: 10 },
+  trade: { width: 108, gap: 6 },
+  tradePhoto: { width: 108, height: 136, borderRadius: 14, backgroundColor: colors.lineSoft },
+  promises: { marginTop: 24, flexDirection: 'row', alignSelf: 'stretch', gap: 8 },
   promise: { flex: 1, alignItems: 'center', gap: 8 },
   footer: { paddingHorizontal: 20, paddingTop: 12, gap: 6 },
   link: { textDecorationLine: 'underline' },

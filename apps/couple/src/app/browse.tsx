@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
@@ -11,6 +12,7 @@ import { BackHeader, TikaChip } from '@/components/ui';
 import { VendorCard, VendorRow } from '@/components/vendors';
 import { CATEGORIES, CATEGORY_GROUPS, countVerified, getCategory, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
 import { servesEvent, type EventKind } from '@/data/events';
+import { TRADE_PHOTO } from '@/data/trade-photos';
 import { availabilityFor, freeCount } from '@/lib/availability';
 import { page, useWide } from '@/lib/web';
 import { adChipLabel, dateLabel, datesSentence, type DateKey } from '@/lib/bs-calendar';
@@ -146,6 +148,10 @@ export default function BrowseScreen() {
         }
         contentContainerStyle={[styles.list, wide && styles.grid, page]}
         ItemSeparatorComponent={wide ? undefined : () => <View style={styles.separator} />}
+        ListHeaderComponent={
+          // The work itself, above the people who do it: a picture of the trade, not of any one vendor.
+          cat && TRADE_PHOTO[cat.id] ? <Image source={TRADE_PHOTO[cat.id]} accessible={false} contentFit="cover" style={[styles.trade, wide && styles.tradeWide]} transition={150} /> : undefined
+        }
         ListEmptyComponent={
           <View style={styles.empty}>
             <Mark size={52} />
@@ -271,6 +277,8 @@ const styles = StyleSheet.create({
   list: { paddingTop: 4, paddingBottom: 24 },
   grid: { paddingTop: 12, paddingHorizontal: layout.gutter, gap: 20 },
   gridRow: { gap: 20 },
+  trade: { height: 132, marginHorizontal: layout.gutter, marginTop: 8, marginBottom: 6, borderRadius: 14, backgroundColor: colors.lineSoft },
+  tradeWide: { height: 220, marginHorizontal: 0, marginTop: 0, marginBottom: 8 },
   separator: { height: 1, marginHorizontal: layout.gutter, backgroundColor: colors.lineSoft },
   empty: { paddingTop: 56, paddingHorizontal: 36, alignItems: 'center', gap: 6 },
   emptyNe: { marginTop: 10 },

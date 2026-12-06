@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -23,6 +23,7 @@ import { usePlace } from '@/lib/place';
 import { useEvents } from '@/store/events';
 import { usePlanner } from '@/store/planner';
 import { colors, festive, layout, radius, shadow } from '@/theme/tokens';
+import { sawKind } from '@/store/browsing';
 
 /** The cheapest this vendor starts at, for this many guests. */
 function fromAmount(v: Vendor, guests: number): number {
@@ -43,6 +44,9 @@ export default function EventKindScreen() {
   const known = EVENT_KINDS.includes(raw as EventKind);
   const kind = (known ? raw : 'wedding') as EventKind;
   const spec = getEvent(kind);
+  useEffect(() => {
+    if (known) sawKind(kind);
+  }, [known, kind]);
   const place = usePlace();
   const guests = usePlanner((s) => s.guests);
   const vendors = useVendors({ all: true });

@@ -18,6 +18,9 @@ import { page } from '@/lib/web';
 import { usePlanner } from '@/store/planner';
 import { datesSentence } from '@/lib/bs-calendar';
 import { colors, festive, layout, radius } from '@/theme/tokens';
+import { CeremonyPicker } from '@/components/guest';
+import { usePlanning } from '@/lib/gate';
+import { lookAt, useBrowsing } from '@/store/browsing';
 
 /**
  * Discover: all things vendors, curated. Editorial posters, offers on the couple's dates,
@@ -31,6 +34,8 @@ export default function DiscoverScreen() {
   const d = useDiscover();
   const kind = usePlanner((s) => s.kind);
   const spec = getEvent(kind);
+  const planning = usePlanning();
+  const picked = useBrowsing((st) => st.picked);
   const column = useColumnWidth();
   const width = column - layout.gutter * 2;
   const dates = d.place.dates;
@@ -58,8 +63,14 @@ export default function DiscoverScreen() {
           </Pressable>
         </View>
         <AppText size={14} lineHeight={19} color={colors.muted} style={styles.for}>
-          {[`For your ${spec.noun}`, d.place.city, dates.length && d.place.usesLagan ? datesSentence(dates) : ''].filter(Boolean).join(' · ')}
+          {planning ? [`For your ${spec.noun}`, d.place.city, dates.length && d.place.usesLagan ? datesSentence(dates) : ''].filter(Boolean).join(' · ') : `Ideas for a ${spec.noun} in ${d.place.city}. Pick another ceremony below`}
         </AppText>
+
+        {planning ? null : (
+          <View style={styles.block}>
+            <CeremonyPicker scroll picked={picked ?? kind} onPick={lookAt} />
+          </View>
+        )}
 
         <View style={styles.block}>
           <CategoryBubbles items={d.bubbles} />
@@ -73,7 +84,7 @@ export default function DiscoverScreen() {
 
         {d.offers.length ? (
           <View style={styles.section} onLayout={(e) => (offersAt.current = e.nativeEvent.layout.y)}>
-            <SectionHead title={`Offers for your ${spec.noun}`} sub={dates.length ? 'Free on your dates, and honoured at this price' : 'Checked by us, honoured at this price'} />
+            <SectionHead title={planning ? `Offers for your ${spec.noun}` : `Offers for a ${spec.noun}`} sub={dates.length ? 'Free on your dates, and honoured at this price' : 'Checked by us, honoured at this price'} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
               {d.offers.map((pick) => (
                 <OfferCard key={pick.offer.id} pick={pick} dates={dates.length} />

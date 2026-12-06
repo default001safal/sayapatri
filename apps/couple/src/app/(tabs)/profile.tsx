@@ -20,6 +20,8 @@ import { page } from '@/lib/web';
 import { useDay } from '@/lib/place';
 import { getBudget, malaPackage, usePlanner } from '@/store/planner';
 import { colors, festive, layout, shadow } from '@/theme/tokens';
+import { PlanPrompt } from '@/components/guest';
+import { usePlanning } from '@/lib/gate';
 
 /** One fact about the wedding in the summary card: a small label over its value. */
 function Fact({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
@@ -36,7 +38,7 @@ function Fact({ label, value, onPress }: { label: string; value: string; onPress
 }
 
 /** Profile: who's planning, the lagan dates, the wedding in four facts, what's saved, and the team. */
-export default function ProfileScreen() {
+function ProfileScreenPlanning() {
   const p = usePlanner();
   const say = useDay();
   const names = [p.brideName.trim(), p.groomName.trim()].filter(Boolean);
@@ -207,11 +209,35 @@ export default function ProfileScreen() {
   );
 }
 
+/** Without a plan, Profile is the way in, plus help and the small print. */
+export default function ProfileScreen() {
+  const planning = usePlanning();
+  if (planning) return <ProfileScreenPlanning />;
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
+        <TabTitle title="Profile" ne="प्रोफाइल" />
+        <PlanPrompt
+          icon="calendar-heart"
+          title="Your plan lives here"
+          lead="Your date, guests and the vendors you’ve saved and booked, shared with whoever’s planning with you."
+        />
+        <ListCard style={styles.guestList}>
+          <ListRow first icon="help-circle" label="Help and feedback" onPress={() => router.push('/help')} />
+          <ListRow icon="file-01" label="Terms" onPress={() => router.push({ pathname: '/legal', params: { doc: 'terms' } })} />
+          <ListRow icon="lock-key" label="Privacy" onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })} />
+        </ListCard>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.canvas },
   // The last card clears the Mala button, which rises above the tab bar.
   content: { paddingHorizontal: layout.gutter, paddingBottom: 52 },
+  guestList: { marginTop: 18 },
   settings: { marginRight: -10, marginBottom: -4 },
   who: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 14 },
   monogram: {

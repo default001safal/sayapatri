@@ -5,6 +5,7 @@ import { AppText } from '@/components/AppText';
 import { Icon, type IconName } from '@/components/Icon';
 import { Mark } from '@/components/Mark';
 import { goToTab, type TabHref } from '@/lib/navigation';
+import { startPlan, usePlanning } from '@/lib/gate';
 import { usePlanner } from '@/store/planner';
 import { colors, festive, layout, radius } from '@/theme/tokens';
 
@@ -16,15 +17,19 @@ import { colors, festive, layout, radius } from '@/theme/tokens';
 export function WebNav() {
   const path = usePathname();
   const ne = usePlanner((s) => s.lang === 'ne');
-  const unread = usePlanner((s) => Object.values(s.threads).some((t) => t.unread));
-  const shortlisted = usePlanner((s) => s.shortlist.length);
+  const planning = usePlanning();
+  const unread = usePlanner((s) => planning && Object.values(s.threads).some((t) => t.unread));
+  const shortlisted = usePlanner((s) => (planning ? s.shortlist.length : 0));
   // Whoever the plan is for: both names at a wedding, the one being celebrated otherwise.
   const who = usePlanner((s) => {
     const names = s.kind === 'wedding' ? [s.brideName, s.groomName] : [s.subjectName];
     const joined = names.map((n) => n?.trim()).filter(Boolean).join(ne ? ' र ' : ' & ');
     return joined || (ne ? 'तपाईंको योजना' : 'Your plan');
   });
-  const where = usePlanner((s) => s.city);
+  const city = usePlanner((s) => s.city);
+  // Someone just looking has no plan to name yet.
+  const title = planning ? who : 'Sayapatri';
+  const where = planning ? city : ne ? 'हरेक कार्यक्रमका लागि' : 'For every ceremony';
 
   return (
     <View style={styles.nav}>
@@ -32,7 +37,7 @@ export function WebNav() {
         <Mark size={34} />
         <View style={styles.flex}>
           <AppText font={ne ? 'neBody' : 'body'} size={14.5} lineHeight={18} weight="bold" numberOfLines={1}>
-            {who}
+            {title}
           </AppText>
           {where ? (
             <AppText size={12} lineHeight={16} color={colors.muted} numberOfLines={1}>
@@ -52,14 +57,26 @@ export function WebNav() {
         <View style={styles.rule} />
 
         <NavLink to="/categories" icon="search-01" label={ne ? 'सबै खोज्नुहोस्' : 'Browse everyone'} ne={ne} path={path} />
-        <NavLink to="/shortlist" icon="favourite" label={ne ? 'छानिएका' : 'Shortlist'} ne={ne} count={shortlisted} path={path} />
-        <NavLink to="/lagan" icon="calendar-03" label={ne ? 'साइत' : 'Your dates'} ne={ne} path={path} />
-        <NavLink to="/family" icon="user-group" label={ne ? 'परिवार' : 'Family'} ne={ne} path={path} />
+        {planning ? (
+          <>
+            <NavLink to="/shortlist" icon="favourite" label={ne ? 'छानिएका' : 'Shortlist'} ne={ne} count={shortlisted} path={path} />
+            <NavLink to="/lagan" icon="calendar-03" label={ne ? 'साइत' : 'Your dates'} ne={ne} path={path} />
+            <NavLink to="/family" icon="user-group" label={ne ? 'परिवार' : 'Family'} ne={ne} path={path} />
+          </>
+        ) : null}
         <NavLink to="/events" icon="calendar-heart" label={ne ? 'कार्यक्रमहरू' : 'Every ceremony'} ne={ne} path={path} />
 
         <View style={styles.rule} />
 
-        <NavLink to="/settings" icon="settings-02" label={ne ? 'सेटिङ' : 'Settings'} ne={ne} path={path} />
+        {planning ? (
+          <NavLink to="/settings" icon="settings-02" label={ne ? 'सेटिङ' : 'Settings'} ne={ne} path={path} />
+        ) : (
+          <Pressable accessibilityRole="button" onPress={startPlan} style={({ pressed }) => [styles.startPlan, pressed && { opacity: 0.85 }]}>
+            <AppText size={14} weight="bold" color={colors.white}>
+              {ne ? 'योजना सुरु गरौं' : 'Start your plan'}
+            </AppText>
+          </Pressable>
+        )}
         <NavLink to="/help" icon="bubble-chat" label={ne ? 'सहयोग' : 'Help'} ne={ne} path={path} />
         <NavLink to="/legal" icon="file-01" label={ne ? 'सर्त र गोपनीयता' : 'Terms and privacy'} ne={ne} path={path} />
       </ScrollView>
@@ -120,6 +137,7 @@ function NavLink({ to, icon, label, ne, count, path }: { to: string; icon: IconN
 }
 
 const styles = StyleSheet.create({
+  startPlan: { marginVertical: 6, marginHorizontal: 8, height: 42, borderRadius: 21, backgroundColor: colors.sindoor, alignItems: 'center', justifyContent: 'center' },
   nav: { width: 248, backgroundColor: festive.bar, borderRightWidth: 1.5, borderRightColor: festive.border, paddingTop: 22, paddingBottom: 16 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingBottom: 18 },
   flex: { flex: 1 },

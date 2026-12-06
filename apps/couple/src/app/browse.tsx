@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -19,6 +19,7 @@ import { bestDate } from '@/lib/mala';
 import { goToTab } from '@/lib/navigation';
 import { servingPlace, shippingTo, usePlace } from '@/lib/place';
 import { colors, layout } from '@/theme/tokens';
+import { sawCategory } from '@/store/browsing';
 
 type Params = { category?: string; group?: string; list?: 'free' | 'ships'; event?: string };
 
@@ -65,6 +66,9 @@ const toggleIn = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter(
 /** A category, or everyone free on your dates, as list rows with quick filters and a full filter sheet. */
 export default function BrowseScreen() {
   const { category, group, list, event } = useLocalSearchParams<Params>();
+  useEffect(() => {
+    if (category) sawCategory(category as CategoryId);
+  }, [category]);
   // Opened from a ceremony's page: show who works THAT ceremony, not the one being planned.
   const planning = useVendors();
   const everyone = useVendors({ all: true });

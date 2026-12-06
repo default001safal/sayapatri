@@ -1,11 +1,15 @@
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { EventIcon } from '@/components/EventIcon';
 import { OnboardingScreen, stepOf } from '@/components/onboarding';
 import { EVENTS, getEvent, type EventKind } from '@/data/events';
-import { startAnother } from '@/data/sync';
+import { startAnother, useSession } from '@/data/sync';
+import { intentLine, useIntent } from '@/lib/gate';
+import { guess } from '@/lib/guess';
+import { useBrowsing } from '@/store/browsing';
 import { useEvents } from '@/store/events';
 import { usePlanner } from '@/store/planner';
 import { colors, festive, radius, shadow } from '@/theme/tokens';
@@ -18,7 +22,9 @@ export default function WhatScreen() {
   const kind = usePlanner((s) => s.kind);
   const picked = usePlanner((s) => s.pickedKind);
   const startEvent = usePlanner((s) => s.startEvent);
+  const signedIn = useSession((s) => s.status === 'signedIn');
 
+  const intent = useIntent((s) => s.intent);
   const choose = (k: EventKind) => {
     const spec = getEvent(k);
     // Coming here from a finished plan means a second ceremony: keep the first one and its place
@@ -29,6 +35,16 @@ export default function WhatScreen() {
     usePlanner.setState({ pickedKind: k });
   };
 
+  // Fill in what their browsing made clear, so the first step is usually just "Continue".
+  useEffect(() => {
+    if (usePlanner.getState().pickedKind || usePlanner.getState().onboarded || useEvents.getState().pendingFrom) return;
+    const b = useBrowsing.getState();
+    const g = guess(b, (k) => getEvent(k).label);
+    if (g) choose(g.kind);
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <OnboardingScreen
       step={stepOf('what', kind)}
@@ -37,7 +53,23 @@ export default function WhatScreen() {
       lead="Pick one to start. You can add another later — each keeps its own dates, vendors and family."
       cta={picked ? `Continue with the ${getEvent(kind).noun}` : 'Pick one to continue'}
       ctaDisabled={!picked}
-      onNext={() => router.push('/onboarding/couple')}>
+      onNext={() => router.push('/onboarding/couple')}
+      ctaNote={
+        signedIn ? null : (
+          <Pressable accessibilityRole="link" onPress={() => router.push('/onboarding/phone')} hitSlop={8} style={styles.signin}>
+            <AppText size={14} weight="semibold" color={festive.maroon}>
+              Already planning with us? Sign in
+            </AppText>
+          </Pressable>
+        )
+      }>
+      {intentLine(intent) ? (
+        <View style={styles.why}>
+          <AppText size={14} lineHeight={20} color={festive.soft}>
+            {intentLine(intent)}
+          </AppText>
+        </View>
+      ) : null}
       <View accessibilityRole="radiogroup" accessibilityLabel="Which ceremony" style={styles.grid}>
         {EVENTS.filter((e) => e.kind !== 'other').map((e) => {
           const on = picked === e.kind;
@@ -85,6 +117,8 @@ export default function WhatScreen() {
 }
 
 const styles = StyleSheet.create({
+  signin: { alignSelf: 'center', paddingVertical: 6, marginBottom: 6 },
+  why: { marginBottom: 16, padding: 14, borderRadius: radius.lg, backgroundColor: colors.white },
   flex: { flex: 1 },
   grid: { marginTop: 22, flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   tile: { width: '25%', alignItems: 'center' },

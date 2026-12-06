@@ -23,10 +23,12 @@ import { priceValue } from '@/lib/format';
 import { placeLine, priceForCouple, usePlace } from '@/lib/place';
 import { priceFor } from '@/lib/mala';
 import { goBack, goToTab } from '@/lib/navigation';
+import { needPlan, usePlanning } from '@/lib/gate';
 import { DEMO } from '@/lib/mode';
 import { track } from '@/lib/track';
 import { usePlanner } from '@/store/planner';
 import { colors, layout, radius, shadow } from '@/theme/tokens';
+import { sawCategory } from '@/store/browsing';
 
 export default function VendorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -53,20 +55,27 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
   const cur = vendorCurrency(vendor);
   const day = (k: DateKey) => (place.usesLagan ? dateLabel(k) : adChipLabel(k));
   const abroadVendor = (vendor.country ?? 'NP') !== 'NP';
-  const [requesting, setRequesting] = useState(false);
+  // Someone just looking has no chats, bookings or asks yet, whatever the device holds.
+  const planning = usePlanning();
+  const params = useLocalSearchParams<{ pkg?: string; ask?: string }>();
+  // Back from setup after tapping Request: the request opens where they left it.
+  const [requesting, setRequesting] = useState(planning && params.ask === '1');
   const [pastPhoto, setPastPhoto] = useState(false);
   const [pkgId, setPkgId] = useState(defaultPackage(vendor, place.celebration?.kind)?.id);
   // A business we listed that hasn't signed up: no prices, no calendar, nobody to answer a
   // request. The page says so and offers the one thing that helps — asking them to come.
   const here = joined(vendor);
-  const asked = usePlanner((st) => st.asked[vendor.id]);
+  const asked = usePlanner((st) => (planning ? st.asked[vendor.id] : undefined));
   const ask = usePlanner((st) => st.askVendor);
   const reviews = useVendorReviews(vendor);
-  useEffect(() => track('vendor_viewed', { category: vendor.category }), [vendor.id, vendor.category]);
+  useEffect(() => {
+    track('vendor_viewed', { category: vendor.category });
+    sawCategory(vendor.category);
+  }, [vendor.id, vendor.category]);
   const cat = getCategory(vendor.category);
   const firstFree = laganDates.find((k) => availabilityFor(vendor, k) === 'free');
-  const thread = threads[vendor.id];
-  const bookedOn = booked[vendor.id];
+  const thread = planning ? threads[vendor.id] : undefined;
+  const bookedOn = planning ? booked[vendor.id] : undefined;
   const estimate = priceFor(vendor, guests, pkgId);
   const about =
     vendor.about ??
@@ -249,7 +258,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
               ))}
             </OutlineCard>
           ) : (
-            <Pressable accessibilityRole="button" onPress={() => router.push(place.usesLagan ? '/lagan' : '/celebrations')} style={styles.addDates}>
+            <Pressable accessibilityRole="button" onPress={() => needPlan({ do: 'dates' }) && router.push(place.usesLagan ? '/lagan' : '/celebrations')} style={styles.addDates}>
               <AppText size={14} color={colors.muted} style={styles.flex}>
                 {place.usesLagan ? 'Add your lagan dates to see if they’re free.' : 'Add the date to see if they’re free.'}
               </AppText>
@@ -305,12 +314,18 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
               style={[styles.flex, styles.green]}
             />
           ) : (
-            <PrimaryButton label="Ask them to join" onPress={() => ask(vendor.id)} style={styles.flex} />
+            <PrimaryButton label="Ask them to join" onPress={() => needPlan({ do: 'invite', vendorId: vendor.id, name: vendor.name }) && ask(vendor.id)} style={styles.flex} />
           )
         ) : (
           <>
-        <IconButton icon="bubble-chat" label={thread ? 'Open chat' : 'Message'} size={52} bordered strokeWidth={1.6} onPress={() => (thread ? openChat(vendor.id) : setRequesting(true))} />
-        {bookedOn ? (
+        <IconButton icon="bubble-chat" label={thread ? 'Open chat' : 'Message'} size={52} bordered strokeWidth={1.6} onPress={() => (thread ? openChat(vendor.id) : needPlan({ do: 'message', vendorId: vendor.id, name: vendor.name }) && setRequesting(true))} />
+        {!planning ? (
+          <PrimaryButton
+            label={pkgId && getPackage(vendor, pkgId) ? `Ask about ${getPackage(vendor, pkgId)?.name}`.slice(0, 30) : 'Ask for your date'}
+            onPress={() => needPlan({ do: 'ask', vendorId: vendor.id, name: vendor.name, pkg: pkgId })}
+            style={styles.flex}
+          />
+        ) : bookedOn ? (
           <PrimaryButton label={`Booked for ${day(bookedOn)}`} onPress={() => openChat(vendor.id)} style={[styles.flex, styles.green]} />
         ) : thread ? (
           <PrimaryButton label={`Open chat · ${day(thread.dateKey)}`} accessibilityLabel={`Requested ${day(thread.dateKey)}. Open the chat`} onPress={() => openChat(vendor.id)} style={styles.flex} />

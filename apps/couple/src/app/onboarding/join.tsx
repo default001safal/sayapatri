@@ -19,6 +19,7 @@ import { track } from '@/lib/track';
 import { demoFamily, useFamily } from '@/store/family';
 import { usePlanner, type Role } from '@/store/planner';
 import { colors, festive, radius } from '@/theme/tokens';
+import { runIntent } from '@/lib/gate';
 
 const DHAKA = require('../../../assets/images/dhaka-tone.png');
 
@@ -80,6 +81,7 @@ export default function JoinScreen() {
       setBusy(false);
       router.replace('/');
       usePlanner.getState().showToast({ text: `You’re in. Say hello in the family chat.`, icon: 'user-add-01' });
+      runIntent();
       return;
     }
     try {
@@ -95,6 +97,7 @@ export default function JoinScreen() {
       if (carry.length) usePlanner.getState().addToShortlist(carry.filter((id) => api.isUuid(id)));
       router.replace('/');
       usePlanner.getState().showToast({ text: `You’re in. Say hello in the family chat.`, icon: 'user-add-01' });
+      runIntent();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {

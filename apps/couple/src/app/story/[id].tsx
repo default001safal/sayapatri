@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,13 +18,22 @@ import { usePlace } from '@/lib/place';
 import { page } from '@/lib/web';
 import { usePlanner } from '@/store/planner';
 import { colors, festive, layout } from '@/theme/tokens';
+import { sawStory } from '@/store/browsing';
+import { needPlan, usePlanning } from '@/lib/gate';
+
+const NONE: string[] = [];
 
 /** A real wedding: the picture, a line about the day, and every vendor who made it, with your dates. */
 export default function StoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const found = useStory(id);
   const place = usePlace();
-  const shortlist = usePlanner((s) => s.shortlist);
+  const planning = usePlanning();
+  const shortlist = usePlanner((s) => (planning ? s.shortlist : NONE));
+  const storyKind = found?.story.kind;
+  useEffect(() => {
+    if (storyKind) sawStory(storyKind);
+  }, [storyKind]);
   const width = useColumnWidth() - layout.gutter * 2;
 
   if (!found) {
@@ -42,6 +52,7 @@ export default function StoryScreen() {
   const unsaved = vendors.filter((v) => !shortlist.includes(v.id));
   // Save everyone not saved yet, in one go, with an undo.
   const saveAll = () => {
+    if (!needPlan({ do: 'plan' })) return;
     const p = usePlanner.getState();
     unsaved.forEach((v) => p.toggleShortlist(v.id));
     p.showToast({

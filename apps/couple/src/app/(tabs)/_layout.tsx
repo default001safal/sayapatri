@@ -3,11 +3,13 @@ import { StyleSheet } from 'react-native';
 
 import { TabBar, TabButton } from '@/components/TabBar';
 import { useWide } from '@/lib/web';
+import { usePlanning } from '@/lib/gate';
 import { usePlanner } from '@/store/planner';
 import { festive } from '@/theme/tokens';
 
 export default function TabsLayout() {
-  const unread = usePlanner((s) => Object.values(s.threads).some((t) => t.unread));
+  const planning = usePlanning();
+  const unread = usePlanner((s) => planning && Object.values(s.threads).some((t) => t.unread));
   const ne = usePlanner((s) => s.lang === 'ne');
   // On a desktop the same five live in the sidebar, which is on every screen rather than these
   // five. TabList still has to be here for the router; it just has nothing to show.

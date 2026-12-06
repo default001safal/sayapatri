@@ -5,7 +5,7 @@ import { Eczar_500Medium, Eczar_600SemiBold } from '@expo-google-fonts/eczar';
 import { SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { Mukta_400Regular, Mukta_500Medium, Mukta_600SemiBold, Mukta_700Bold } from '@expo-google-fonts/mukta';
 import { useFonts } from 'expo-font';
-import { router, Stack } from 'expo-router';
+import { router, Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -19,7 +19,7 @@ import { useAppUpdates } from '@/lib/updates';
 import { startSession, useSession } from '@/data/sync';
 import { goToTab } from '@/lib/navigation';
 import { onNotificationTap } from '@/lib/push';
-import { DEMO } from '@/lib/mode';
+import { usePlanning } from '@/lib/gate';
 import { usePlanner } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
 
@@ -38,11 +38,12 @@ export default function RootLayout() {
     Mukta_600SemiBold,
     Mukta_700Bold,
   });
-  const onboarded = usePlanner((s) => s.onboarded);
   const session = useSession((s) => s.status);
-  // In the app once onboarding is done — and, for real, only while someone is signed in.
+  // Anyone can browse. The plan's own screens (chats, the shortlist, bookings, the family) open
+  // once onboarding is done — and, for real, only while someone is signed in.
   const wide = useWide();
-  const inApp = onboarded && (DEMO || session === 'signedIn');
+  const planning = usePlanning();
+  const path = usePathname();
   const ready = (loaded || !!error) && session !== 'loading';
 
   useEffect(() => startSession(), []);
@@ -67,9 +68,9 @@ export default function RootLayout() {
   if (!ready) return null;
 
   // On a desktop browser the nav lives down the side of every screen rather than in a bar at the
-  // bottom of five of them, and the page gets the width of a page. On a phone, and while a couple
-  // is still signing up, nothing changes.
-  const desk = wide && inApp;
+  // bottom of five of them, and the page gets the width of a page. On a phone, and during setup,
+  // nothing changes.
+  const desk = wide && !path.startsWith('/onboarding');
 
   return (
     <View style={styles.page}>
@@ -78,32 +79,30 @@ export default function RootLayout() {
         {desk ? <WebNav /> : null}
         <View style={[styles.flex, desk && styles.deskBody]}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
-          {/* New couples start at Welcome; once onboarding is done the app opens on Home. */}
-          <Stack.Protected guard={!inApp}>
-            <Stack.Screen name="onboarding" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
-          </Stack.Protected>
-          <Stack.Protected guard={inApp}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="browse" />
-            <Stack.Screen name="categories" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
-            <Stack.Screen name="events/index" />
-            <Stack.Screen name="events/[kind]" />
+          {/* Everyone lands on Home and can look around; setup opens from a tap that needs a plan. */}
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="onboarding" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
+          <Stack.Screen name="browse" />
+          <Stack.Screen name="categories" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
+          <Stack.Screen name="events/index" />
+          <Stack.Screen name="events/[kind]" />
+          <Stack.Screen name="search" options={{ animation: 'fade' }} />
+          <Stack.Screen name="vendor/[id]" />
+          <Stack.Screen name="gallery/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#14100D' } }} />
+          <Stack.Screen name="story/[id]" />
+          <Stack.Screen name="help" />
+          <Stack.Screen name="legal" />
+          <Stack.Protected guard={planning}>
             <Stack.Screen name="celebrations" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
-            <Stack.Screen name="search" options={{ animation: 'fade' }} />
-            <Stack.Screen name="vendor/[id]" />
-            <Stack.Screen name="gallery/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#14100D' } }} />
             <Stack.Screen name="chat/[id]" />
             <Stack.Screen name="lagan" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="shortlist" />
             <Stack.Screen name="mala-history" />
-            <Stack.Screen name="story/[id]" />
             <Stack.Screen name="sent" options={{ gestureEnabled: false, contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="booked/[id]" options={{ gestureEnabled: false, contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="family/index" />
             <Stack.Screen name="family/notify" />
             <Stack.Screen name="settings" />
-            <Stack.Screen name="help" />
-            <Stack.Screen name="legal" />
             <Stack.Screen name="paid" options={{ animation: 'none' }} />
           </Stack.Protected>
         </Stack>

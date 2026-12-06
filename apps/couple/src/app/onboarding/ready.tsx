@@ -24,6 +24,8 @@ import { eventTitle } from '@/data/events';
 import { completeOnboarding, saveWeddingNow } from '@/data/sync';
 import { usePlanner } from '@/store/planner';
 import { colors, festive, radius } from '@/theme/tokens';
+import { runIntent } from '@/lib/gate';
+import { useBrowsing } from '@/store/browsing';
 
 const DHAKA = require('../../../assets/images/dhaka-tone.png');
 
@@ -46,7 +48,12 @@ export default function ReadyScreen() {
     setSaving(true);
     const ok = await completeOnboarding();
     setSaving(false);
-    if (ok) router.replace(to);
+    if (!ok) return;
+    router.replace(to);
+    // Whatever they tapped before setup (save, ask, message) happens now, and what they'd browsed
+    // has done its job.
+    runIntent();
+    useBrowsing.getState().clear();
   };
   const VENDORS = useVendors();
   const free = servingPlace(VENDORS, place).filter((v) => freeCount(v, laganDates) > 0).length;

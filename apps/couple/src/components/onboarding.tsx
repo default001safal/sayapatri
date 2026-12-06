@@ -12,13 +12,14 @@ import { usePlanner } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
 
 /**
- * The way through setup. A wedding has celebrations of its own (mehendi, sangeet, a reception
- * abroad); the other ceremonies are one day, so that step isn't shown and the flower count is
- * one shorter.
+ * The way through setup: what, who, where, when, sign in. The guest count, what's still to book and
+ * a wedding's other celebrations start from what's usual for the ceremony and are changed on
+ * Profile, so nobody answers eight questions before seeing their plan.
  */
-const WEDDING_FLOW = ['what', 'who', 'where', 'celebrations', 'when', 'size', 'needs', 'signin'] as const;
-const PLAIN_FLOW = ['what', 'who', 'where', 'when', 'size', 'needs', 'signin'] as const;
-export type OnboardingStep = (typeof WEDDING_FLOW)[number];
+const FLOW = ['what', 'who', 'where', 'when', 'signin'] as const;
+export type OnboardingStep = (typeof FLOW)[number] | 'celebrations' | 'size' | 'needs';
+const WEDDING_FLOW: readonly OnboardingStep[] = FLOW;
+const PLAIN_FLOW: readonly OnboardingStep[] = FLOW;
 
 export const flowFor = (kind: EventKind): readonly OnboardingStep[] => (kind === 'wedding' ? WEDDING_FLOW : PLAIN_FLOW);
 /** Which flower this screen lights up, for the ceremony being planned. */
@@ -74,7 +75,7 @@ export function OnboardingScreen({ step, eyebrow, title, lead, children, cta, on
     // Putting the old plan back remounts the app's screens, so the move home waits a frame.
     if (cancelNewEvent()) return void setTimeout(() => router.replace('/'), 120);
     if (router.canGoBack()) return router.back();
-    router.replace('/onboarding');
+    router.replace('/');
   };
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>

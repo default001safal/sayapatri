@@ -13,6 +13,7 @@ import { MalaMark } from '@/components/MalaMark';
 import { NeEyebrow } from '@/components/ui';
 import { VendorCard, VendorRow } from '@/components/vendors';
 import { CATEGORIES, countVerified, getCategory, getVendor, useVendors } from '@/data/vendors';
+import { getEvent } from '@/data/events';
 import { availabilityFor, freeCount } from '@/lib/availability';
 import { page, useWide } from '@/lib/web';
 import { fromKey, toNepaliDigits, type DateKey } from '@/lib/bs-calendar';
@@ -67,9 +68,10 @@ export default function SearchScreen() {
         guests: place.celebration?.guests ?? planner.guests,
         city: place.city,
         abroad: place.abroad,
+        noun: getEvent(planner.kind).noun,
         day,
       }),
-    [laganDates, planner.needs, planner.booked, planner.guests, place, day],
+    [laganDates, planner.needs, planner.booked, planner.guests, planner.kind, place, day],
   );
 
   const type = (text: string) => {

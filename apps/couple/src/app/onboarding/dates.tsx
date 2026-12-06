@@ -12,6 +12,7 @@ import { CalendarLegend, PatroCalendar } from '@/components/PatroCalendar';
 import { datesSentence } from '@/lib/bs-calendar';
 import { usePlanner } from '@/store/planner';
 import { colors, festive, radius } from '@/theme/tokens';
+import { useSession } from '@/data/sync';
 
 /** The pandit’s dates go into a patro calendar. No dates yet? The patro’s wedding saait help. */
 export default function DatesScreen() {
@@ -21,6 +22,9 @@ export default function DatesScreen() {
   const toggleLaganDate = usePlanner((s) => s.toggleLaganDate);
   const [haveDates, setHaveDates] = useState(true);
   const n = laganDates.length;
+  // Someone starting a second ceremony is already signed in: straight to the finish.
+  const signedIn = useSession((s) => s.status === 'signedIn');
+  const next = () => router.push(signedIn ? '/onboarding/ready' : '/onboarding/phone');
 
   return (
     <OnboardingScreen
@@ -34,9 +38,15 @@ export default function DatesScreen() {
       }
       cta={n === 0 ? 'Pick at least one date' : `Continue with ${n === 1 ? '1 date' : `${n} dates`}`}
       ctaDisabled={n === 0}
-      onNext={() => router.push('/onboarding/size')}
+      onNext={next}
       ctaNote={
-        n > 0 ? (
+        n === 0 ? (
+          <Pressable accessibilityRole="button" onPress={next} hitSlop={8} style={styles.skip}>
+            <AppText size={14} weight="semibold" color={festive.maroon}>
+              {`No ${spec.dateWord === 'lagan' ? 'dates' : 'day'} yet? Skip for now`}
+            </AppText>
+          </Pressable>
+        ) : n > 0 ? (
           <View style={styles.note}>
             <Tika />
             <AppText size={14} weight="bold">
@@ -94,6 +104,7 @@ export default function DatesScreen() {
 }
 
 const styles = StyleSheet.create({
+  skip: { alignSelf: 'center', paddingVertical: 6, marginBottom: 6 },
   segment: {
     marginTop: 18,
     height: 44,

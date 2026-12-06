@@ -21,6 +21,7 @@ import { useRates } from '@/lib/rates';
 import { STRING_MS, stringMala } from '@/lib/askMala';
 import { followUps, freeOn, readPrompt, swapVendor, type MalaPackage, type MalaRequest, type MalaTurn } from '@/lib/mala';
 import { goToTab } from '@/lib/navigation';
+import { needPlan, usePlanning } from '@/lib/gate';
 import { firstReply } from '@/lib/replies';
 import { getEvent, type EventKind } from '@/data/events';
 import { getBudget, greetName, usePlanner, type SavedMala } from '@/store/planner';
@@ -42,6 +43,7 @@ function suggestionsFor(kind: EventKind, when: string): { label: string; prompt:
 
 /** Mala AI: describe the day, get a package of vendors free on your date. */
 export default function MalaScreen() {
+  const planning = usePlanning();
   const planner = usePlanner();
   const { needs, budget, malaTurns: turns, setMalaTurns: setTurns, malaDraft: draft, setMalaDraft: setDraft } = planner;
   // Mala plans the celebration Home is showing: its place, its dates, its guests and money.
@@ -125,14 +127,14 @@ export default function MalaScreen() {
               </AppText>
             </View>
           </View>
-          <IconButton icon="clock-01" label="Your malas" strokeWidth={1.6} onPress={() => router.push('/mala-history')} style={styles.history} />
+          {planning ? <IconButton icon="clock-01" label="Your malas" strokeWidth={1.6} onPress={() => router.push('/mala-history')} style={styles.history} /> : null}
         </View>
 
         <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={[styles.content, page]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {turns.length === 0 ? (
             <View>
               <AppText font="ne" weight="semibold" size={17} lineHeight={22} color={colors.sindoor} style={styles.greet}>
-                {greetName(planner) ? `नमस्ते, ${greetName(planner)}` : 'नमस्ते'}
+                {planning && greetName(planner) ? `नमस्ते, ${greetName(planner)}` : 'नमस्ते'}
               </AppText>
               <AppText font="display" size={28} lineHeight={32} accessibilityRole="header" style={styles.title}>
                 {getEvent(planner.kind).malaLine}
@@ -218,6 +220,7 @@ export default function MalaScreen() {
                         onSend={() => {
                           const pkg = turn.pkg!;
                           if (turn.sent) return goToTab('/inbox');
+                          if (!needPlan({ do: 'plan' })) return;
                           planner.sendRequests(pkg.dateKey, pkg.items.map((x) => x.vendor.id), pkg.title);
                           firstReply(pkg.items[0].vendor.id, pkg.dateKey, guests);
                           update(turn.id, (t) => ({ ...t, sent: true }));
@@ -227,6 +230,7 @@ export default function MalaScreen() {
                         }}
                         onSave={() => {
                           if (turn.saved) return router.push('/shortlist');
+                          if (!needPlan({ do: 'plan' })) return;
                           planner.addToShortlist(turn.pkg!.items.map((x) => x.vendor.id));
                           update(turn.id, (t) => ({ ...t, saved: true }));
                           if (!turn.sent) remember(turn, 'saved');

@@ -11,6 +11,7 @@ import { usePlace } from '@/lib/place';
 import { availabilityFor, availabilitySentence } from '@/lib/availability';
 import { fromKey, toNepaliDigits, type DateKey, adChipLabel } from '@/lib/bs-calendar';
 import { DEMO } from '@/lib/mode';
+import { needPlan, usePlanning } from '@/lib/gate';
 import { usePlanner } from '@/store/planner';
 import { PHOTO_BOKEH, PHOTO_COURTYARD, PHOTO_HALL, PHOTO_LAKE, PHOTO_LAWN, PHOTO_PALACE, PHOTO_STUDIO } from '@/theme/art';
 import { colors, festive, radius, shadow } from '@/theme/tokens';
@@ -154,14 +155,15 @@ export function FilmBadge({ length, style }: { length: string; style?: StyleProp
 
 /** White circle with a heart; filled sindoor when shortlisted. */
 export function HeartButton({ vendor, style }: { vendor: Vendor; style?: StyleProp<ViewStyle> }) {
-  const on = usePlanner((s) => s.shortlist.includes(vendor.id));
+  const planning = usePlanning();
+  const on = usePlanner((s) => planning && s.shortlist.includes(vendor.id));
   const toggle = usePlanner((s) => s.toggleShortlist);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={on ? `Remove ${vendor.name} from shortlist` : `Add ${vendor.name} to shortlist`}
       aria-selected={on}
-      onPress={() => toggle(vendor.id)}
+      onPress={() => needPlan({ do: 'save', vendorId: vendor.id, name: vendor.name }) && toggle(vendor.id)}
       style={[styles.heartHit, style]}>
       <View style={styles.heart}>
         <HeartIcon on={on} size={18} />

@@ -11,7 +11,7 @@ import { create } from 'zustand';
 import * as api from '@/data/api';
 import { toAsk, toFamilyMessage, toInvite, toMember, toVote } from '@/data/family';
 import { groupRequests, toSavedMala, type Family } from '@/data/mappers';
-import { setVendors, useCatalog } from '@/data/vendors';
+import { setVendors } from '@/data/vendors';
 import type { DateKey } from '@/lib/bs-calendar';
 import { FX } from '@/data/world';
 import { getEvent, type EventKind } from '@/data/events';
@@ -22,7 +22,7 @@ import { registerForPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { newEventId, rememberDemoEvent, restorePlanner, snapshotPlanner, summaryOfPlanner, useEvents } from '@/store/events';
 import { useFamily } from '@/store/family';
-import { usePlanner } from '@/store/planner';
+import { seedDemoActivity, usePlanner } from '@/store/planner';
 
 type SessionState = { status: 'loading' | 'signedOut' | 'signedIn'; userId?: string; email?: string };
 
@@ -296,6 +296,7 @@ export async function saveWeddingNow(): Promise<boolean> {
 export async function completeOnboarding(): Promise<boolean> {
   const planner = usePlanner.getState();
   if (DEMO) {
+    seedDemoActivity();
     planner.finishOnboarding();
     rememberDemoEvent();
     return true;
@@ -324,7 +325,8 @@ function onSession(session: Session | null) {
     useFamily.getState().reset();
     useEvents.getState().reset();
     stopWaiting();
-    if (useCatalog.getState().loaded) setVendors([]);
+    // Browsing doesn't need an account: the published catalogue is public.
+    void refreshCatalog(allDates());
     return;
   }
   useSession.setState({ status: 'signedIn', userId: session.user.id, email: session.user.email ?? undefined });
@@ -338,7 +340,7 @@ export function startSession(): () => void {
   const { data } = supabase.auth.onAuthStateChange((_event, session) => onSession(session));
   // New dates (lagan, or a celebration's) mean new availability to load.
   const unsubscribe = usePlanner.subscribe((s, prev) => {
-    if ((s.laganDates !== prev.laganDates || s.celebrations !== prev.celebrations) && useSession.getState().status === 'signedIn') {
+    if ((s.laganDates !== prev.laganDates || s.celebrations !== prev.celebrations) && useSession.getState().status !== 'loading') {
       const dates = allDates(s);
       if (dates.join() === allDates(prev).join()) return;
       clearTimeout(catalogTimer);

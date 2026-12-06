@@ -349,7 +349,24 @@ const BLANK_START: StartingPoint = {
   malas: [],
 };
 
-const START = DEMO ? DEMO_START : BLANK_START;
+// Everyone starts with nothing, demo builds too: the first screen is for looking around, and a
+// plan's answers are whatever the person gives in setup.
+const START = BLANK_START;
+
+/**
+ * SAMPLE ONLY: a demo build has no vendors to reply, so a wedding made in one gets the sample
+ * conversations, a sent mala and a shortlist, so the Inbox and Profile have something to show.
+ */
+export function seedDemoActivity() {
+  const s = usePlanner.getState();
+  if (!DEMO || s.kind !== 'wedding' || Object.keys(s.threads).length) return;
+  usePlanner.setState({
+    requests: DEMO_START.requests,
+    threads: DEMO_START.threads,
+    malas: DEMO_START.malas,
+    shortlist: s.shortlist.length ? s.shortlist : DEMO_START.shortlist,
+  });
+}
 
 /**
  * Everything a couple has told us and done, kept on the device between launches. Outside demo
@@ -655,17 +672,20 @@ export const usePlanner = create<PlannerState>()(
   signOut: () => {
     clearTimeout(saveTimer);
     // Back to a clean slate: nothing of this couple's stays on the device for the next person.
-    set({ ...BLANK_START, ...(DEMO ? DEMO_START : {}), onboarded: false, weddingId: undefined, toast: null });
+    set({ ...BLANK_START, onboarded: false, weddingId: undefined, toast: null });
     if (!DEMO) api.signOut().catch(() => undefined);
   },
       };
     },
     {
       name: 'sayapatri-planner',
-      version: 2,
-      // Version 1 had one wedding in one city; give it a plan and a celebration.
+      version: 3,
+      // Version 1 had one wedding in one city; give it a plan and a celebration. Up to version 2
+      // a demo build started everyone on the sample couple's plan; someone who hadn't made one of
+      // their own starts clean now, as a visitor.
       migrate: (persisted, version) => {
         const p = persisted as Partial<PlannerData>;
+        if (version < 3 && DEMO && !p.onboarded) return { ...p, ...BLANK_START } as PlannerState;
         if (version < 2) {
           const country = p.abroad ? 'US' : 'NP';
           return {

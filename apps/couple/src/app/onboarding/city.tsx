@@ -64,7 +64,7 @@ export default function WhereScreen() {
           </AppText>
         </View>
       }
-      onNext={() => router.push(kind === 'wedding' ? '/onboarding/events' : '/onboarding/dates')}>
+      onNext={() => router.push('/onboarding/dates')}>
       <AppText size={14} weight="bold" style={styles.label}>
         We live in
       </AppText>

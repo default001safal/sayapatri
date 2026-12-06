@@ -17,12 +17,14 @@ import { goToTab } from '@/lib/navigation';
 import { useDay } from '@/lib/place';
 import { usePlanner, type Thread } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
+import { PlanPrompt } from '@/components/guest';
+import { usePlanning } from '@/lib/gate';
 
 type Filter = 'all' | 'replies' | 'waiting';
 const replied = (t: Thread) => t.messages.some((m) => m.from === 'vendor');
 
 /** Requests and replies, grouped in a lokta card for the mala (or vendor) they came from. */
-export default function InboxScreen() {
+function InboxScreenPlanning() {
   const say = useDay();
   const requests = usePlanner((s) => s.requests);
   const threads = usePlanner((s) => s.threads);
@@ -134,6 +136,24 @@ function ThreadRow({ thread, first }: { thread: Thread; first: boolean }) {
         )}
       </View>
     </Pressable>
+  );
+}
+
+/** Chats live with a plan; someone just looking is told what will be here, and how to start. */
+export default function InboxScreen() {
+  const planning = usePlanning();
+  if (planning) return <InboxScreenPlanning />;
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
+        <TabTitle title="Inbox" ne="सन्देश" />
+        <PlanPrompt
+          icon="bubble-chat"
+          title="Your chats with vendors"
+          lead="Ask a vendor about your date and their reply lands here, with the price and anything they’re holding for you."
+        />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 

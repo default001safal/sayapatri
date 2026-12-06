@@ -11,6 +11,7 @@ import { Mark } from '@/components/Mark';
 import { LoktaGroup, LoktaWell, TabTitle, TikaChip } from '@/components/ui';
 import { getCategory, getVendor } from '@/data/vendors';
 import { fromKey, toAD, toNepaliDigits } from '@/lib/bs-calendar';
+import { page } from '@/lib/web';
 import { plural } from '@/lib/format';
 import { goToTab } from '@/lib/navigation';
 import { useDay } from '@/lib/place';
@@ -49,7 +50,7 @@ export default function InboxScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <TabTitle title="Inbox" ne="सन्देश" />
         {all.length ? (
           <>

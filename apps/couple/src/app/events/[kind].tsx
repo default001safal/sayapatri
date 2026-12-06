@@ -16,6 +16,7 @@ import { openEvent } from '@/data/sync';
 import { CATEGORIES, getCategory, useVendors, type CategoryId, type Vendor } from '@/data/vendors';
 import { money } from '@/data/world';
 import { freeCount } from '@/lib/availability';
+import { page } from '@/lib/web';
 import { useColumnWidth } from '@/components/decor';
 import { plural } from '@/lib/format';
 import { usePlace } from '@/lib/place';
@@ -86,7 +87,7 @@ export default function EventKindScreen() {
       <View style={styles.pad}>
         <BackHeader ne={spec.ne} title={spec.label} />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <View style={styles.heroIcon}>
             <EventIcon kind={kind} size={44} />

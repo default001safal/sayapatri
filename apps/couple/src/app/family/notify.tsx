@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { page } from '@/lib/web';
 import { AppText } from '@/components/AppText';
 import { RadioRow } from '@/components/family';
 import { BackHeader, ListCard } from '@/components/ui';
@@ -25,7 +26,7 @@ export default function NotifyScreen() {
       <View style={styles.pad}>
         <BackHeader ne="के-को सूचना?" title="What pings you" sub="Only for this plan. Everyone picks their own." />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <ListCard>
           {OPTIONS.map((o, i) => (
             <RadioRow

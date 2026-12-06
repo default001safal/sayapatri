@@ -11,9 +11,10 @@ import { Icon } from '@/components/Icon';
 import { MalaInline } from '@/components/MalaInline';
 import { MalaMark } from '@/components/MalaMark';
 import { NeEyebrow } from '@/components/ui';
-import { VendorRow } from '@/components/vendors';
+import { VendorCard, VendorRow } from '@/components/vendors';
 import { CATEGORIES, countVerified, getCategory, getVendor, useVendors } from '@/data/vendors';
 import { availabilityFor, freeCount } from '@/lib/availability';
+import { page, useWide } from '@/lib/web';
 import { fromKey, toNepaliDigits, type DateKey } from '@/lib/bs-calendar';
 import { goBack } from '@/lib/navigation';
 import { servingPlace, shippingTo, useDay, usePlace } from '@/lib/place';
@@ -33,6 +34,7 @@ export default function SearchScreen() {
   const place = usePlace();
   const day = useDay();
   const planner = usePlanner();
+  const wide = useWide();
   // Who works this celebration's place, plus anyone who posts their work there.
   const vendors = useMemo(() => [...servingPlace(all, place), ...(place.abroad ? shippingTo(all, place) : [])], [all, place]);
   const params = useLocalSearchParams<{ q?: string }>();
@@ -140,7 +142,7 @@ export default function SearchScreen() {
         </View>
       ) : null}
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         {mala ? (
           <View style={styles.malaWrap}>
             <MalaInline key={mala} prompt={mala} onClose={() => setMala(null)} />
@@ -236,12 +238,21 @@ export default function SearchScreen() {
                     : `${countVerified(list0)} verified · ${focus ? `${list0.filter((v) => availabilityFor(v, focus) === 'free').length} free on ${day(focus)}` : c.label}`}
                 </AppText>
               </View>
-              {list.map((v, i) => (
-                <View key={v.id}>
-                  {i > 0 ? <View style={styles.separator} /> : null}
-                  <VendorRow vendor={v} dates={laganDates} />
+              {wide ? (
+                // Three to a row on a desktop, the same cards as the home page.
+                <View style={styles.grid}>
+                  {list.map((v) => (
+                    <VendorCard key={v.id} vendor={v} dates={laganDates} width={248} />
+                  ))}
                 </View>
-              ))}
+              ) : (
+                list.map((v, i) => (
+                  <View key={v.id}>
+                    {i > 0 ? <View style={styles.separator} /> : null}
+                    <VendorRow vendor={v} dates={laganDates} />
+                  </View>
+                ))
+              )}
             </View>
           );
         })}
@@ -297,6 +308,7 @@ const styles = StyleSheet.create({
   missing: { marginTop: 14, marginHorizontal: layout.gutter, padding: 12, borderRadius: 16, backgroundColor: colors.fill, flexDirection: 'row', alignItems: 'center', gap: 10 },
   group: { marginTop: 22 },
   separator: { height: 1, marginHorizontal: layout.gutter, backgroundColor: colors.lineSoft },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 20, paddingHorizontal: layout.gutter, paddingTop: 12 },
   empty: { paddingTop: 56, paddingHorizontal: 36, alignItems: 'center', gap: 6 },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
   emptyNe: { marginTop: 10 },

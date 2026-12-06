@@ -14,6 +14,7 @@ import { setMalaStatus } from '@/data/api';
 import { CATEGORIES, getCategory } from '@/data/vendors';
 import { convert } from '@/data/world';
 import { adChipLabel, datesSummary, dateLabel } from '@/lib/bs-calendar';
+import { page } from '@/lib/web';
 import { formatMoney, numberWord } from '@/lib/format';
 import { usePlace } from '@/lib/place';
 import { useRates } from '@/lib/rates';
@@ -127,7 +128,7 @@ export default function MalaScreen() {
           <IconButton icon="clock-01" label="Your malas" strokeWidth={1.6} onPress={() => router.push('/mala-history')} style={styles.history} />
         </View>
 
-        <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={[styles.content, page]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {turns.length === 0 ? (
             <View>
               <AppText font="ne" weight="semibold" size={17} lineHeight={22} color={colors.sindoor} style={styles.greet}>

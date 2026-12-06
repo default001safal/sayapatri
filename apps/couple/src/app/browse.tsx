@@ -8,10 +8,11 @@ import { Chip, IconButton, PrimaryButton, SecondaryButton } from '@/components/b
 import { Mark } from '@/components/Mark';
 import { Sheet, SheetLabel } from '@/components/sheet';
 import { BackHeader, TikaChip } from '@/components/ui';
-import { VendorRow } from '@/components/vendors';
+import { VendorCard, VendorRow } from '@/components/vendors';
 import { CATEGORIES, CATEGORY_GROUPS, countVerified, getCategory, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
 import { servesEvent, type EventKind } from '@/data/events';
 import { availabilityFor, freeCount } from '@/lib/availability';
+import { page, useWide } from '@/lib/web';
 import { adChipLabel, dateLabel, datesSentence, type DateKey } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
 import { bestDate } from '@/lib/mala';
@@ -70,6 +71,7 @@ export default function BrowseScreen() {
   const ALL = event ? everyone.filter((v) => servesEvent(v, event as EventKind)) : planning;
   const place = usePlace();
   const laganDates = place.dates;
+  const wide = useWide();
   const city = place.city;
   // Vendors who work this celebration's place; abroad, also those who post their work there.
   const shipped = place.abroad ? shippingTo(ALL, place) : [];
@@ -93,7 +95,7 @@ export default function BrowseScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.head}>
+      <View style={[styles.head, page]}>
         <BackHeader
           ne={cat ? cat.ne : grp ? grp.ne : list === 'ships' ? 'घरबाट' : 'तपाईंको लगनमा खाली'}
           title={cat ? cat.label : grp ? grp.label : list === 'ships' ? 'From home, sent to you' : 'Free on your dates'}
@@ -127,10 +129,17 @@ export default function BrowseScreen() {
 
       <FlatList
         data={vendors}
+        key={wide ? 'grid' : 'list'}
+        numColumns={wide ? 3 : 1}
+        columnWrapperStyle={wide ? styles.gridRow : undefined}
         keyExtractor={(v) => v.id}
-        renderItem={({ item }) => <VendorRow vendor={item} dates={laganDates} />}
-        contentContainerStyle={styles.list}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        renderItem={({ item }) =>
+          // A row across a desktop window leaves a name at one end and a heart at the other with
+          // a metre of nothing between. Three to a row instead, the same card the home page uses.
+          wide ? <VendorCard vendor={item} dates={laganDates} width={248} /> : <VendorRow vendor={item} dates={laganDates} />
+        }
+        contentContainerStyle={[styles.list, wide && styles.grid, page]}
+        ItemSeparatorComponent={wide ? undefined : () => <View style={styles.separator} />}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Mark size={52} />
@@ -249,9 +258,13 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: layout.gutter },
   filterBtn: { marginRight: -8 },
   filterDot: { position: 'absolute', right: 14, top: 14, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.sindoor },
-  chipScroll: { flexGrow: 0, marginTop: 6 },
+  // A horizontal strip beside a list that takes the rest of the height: without flexShrink it
+  // gets squeezed to a sliver and the chips are cut off, on a phone as much as on a desktop.
+  chipScroll: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginTop: 6 },
   chips: { paddingHorizontal: layout.gutter, gap: 8, paddingBottom: 6 },
   list: { paddingTop: 4, paddingBottom: 24 },
+  grid: { paddingTop: 12, paddingHorizontal: layout.gutter, gap: 20 },
+  gridRow: { gap: 20 },
   separator: { height: 1, marginHorizontal: layout.gutter, backgroundColor: colors.lineSoft },
   empty: { paddingTop: 56, paddingHorizontal: 36, alignItems: 'center', gap: 6 },
   emptyNe: { marginTop: 10 },

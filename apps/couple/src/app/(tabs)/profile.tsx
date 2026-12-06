@@ -16,6 +16,7 @@ import { VendorPhoto } from '@/components/vendors';
 import { eventTitle, getEvent } from '@/data/events';
 import { getCategory, getVendor, vendorsByIds, type Vendor } from '@/data/vendors';
 import { formatMoney } from '@/lib/format';
+import { page } from '@/lib/web';
 import { useDay } from '@/lib/place';
 import { getBudget, malaPackage, usePlanner } from '@/store/planner';
 import { colors, festive, layout, shadow } from '@/theme/tokens';
@@ -55,7 +56,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <TabTitle
           title="Profile"
           ne={p.kind === 'wedding' ? 'हाम्रो बिहे' : getEvent(p.kind).ne}

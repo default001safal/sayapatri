@@ -7,6 +7,7 @@ import { Icon } from '@/components/Icon';
 import { BackHeader } from '@/components/ui';
 import { CATEGORIES, CATEGORY_GROUPS, NEW_CATEGORIES, useVendors } from '@/data/vendors';
 import { servingPlace, shippingTo, usePlace } from '@/lib/place';
+import { page } from '@/lib/web';
 import { getEvent } from '@/data/events';
 import { usePlanner } from '@/store/planner';
 import { colors, layout, radius } from '@/theme/tokens';
@@ -21,14 +22,14 @@ export default function CategoriesScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.head}>
+      <View style={[styles.head, page]}>
         <BackHeader
           ne="सबै किसिम"
           title={`Everyone your ${getEvent(kind).noun} needs`}
           sub={`${CATEGORIES.length} kinds of vendors · ${place.abroad ? `around ${place.city}` : place.city}`}
         />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         {CATEGORY_GROUPS.map((g) => (
           <View key={g.id} style={styles.group}>
             <View style={styles.groupHead}>

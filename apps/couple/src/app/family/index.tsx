@@ -12,6 +12,7 @@ import { eventTitle } from '@/data/events';
 import { whoLine, type Choice, type JoinAsk, type Member, type Vote } from '@/data/family';
 import { getVendor } from '@/data/vendors';
 import { plural } from '@/lib/format';
+import { page } from '@/lib/web';
 import { useAccess } from '@/store/access';
 import { useFamily } from '@/store/family';
 import { usePlanner } from '@/store/planner';
@@ -192,7 +193,7 @@ export default function FamilyScreen() {
 
         <ScrollView
           ref={scroll}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, page]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>

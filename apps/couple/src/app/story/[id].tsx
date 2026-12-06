@@ -14,6 +14,7 @@ import { useColumnWidth } from '@/components/decor';
 import { useStory } from '@/data/discover';
 import { getCategory } from '@/data/vendors';
 import { usePlace } from '@/lib/place';
+import { page } from '@/lib/web';
 import { usePlanner } from '@/store/planner';
 import { colors, festive, layout } from '@/theme/tokens';
 
@@ -56,7 +57,7 @@ export default function StoryScreen() {
       <View style={styles.pad}>
         <BackHeader ne={story.kind === 'wedding' ? 'साँचो बिहे' : getEvent(story.kind).ne} title={story.couple} sub={`${story.where} · ${story.when}`} />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <View style={[styles.poster, { height: H }]}>
           <Image source={DEMO_PHOTOS[story.art]} style={{ width: '100%', height: H }} contentFit="cover" contentPosition={demoFocus(story.art)} accessible={false} />
         </View>

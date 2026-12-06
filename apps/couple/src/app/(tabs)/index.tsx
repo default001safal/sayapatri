@@ -16,6 +16,7 @@ import { freeOnTitle, datesWord } from '@/data/events';
 import { getCategory, useVendors } from '@/data/vendors';
 import { celebrationLabel } from '@/data/celebrations';
 import { freeCount } from '@/lib/availability';
+import { page } from '@/lib/web';
 import { adChipLabel, datesSentence } from '@/lib/bs-calendar';
 import { placesOf, servingPlace, shippingTo, usePlace } from '@/lib/place';
 import { goToTab } from '@/lib/navigation';
@@ -73,7 +74,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <View style={styles.brand}>
             <Mark size={36} />
@@ -187,7 +188,7 @@ export default function HomeScreen() {
 
         <View style={styles.divider} />
 
-        <View style={styles.head}>
+        <View style={[styles.head, page]}>
           <AppText size={20} lineHeight={26} weight="semibold" color={festive.heading} accessibilityRole="header">
             Explore
           </AppText>

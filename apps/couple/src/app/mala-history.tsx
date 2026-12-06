@@ -7,6 +7,7 @@ import { TeamBeads } from '@/components/team';
 import { BackHeader, DateNumeral } from '@/components/ui';
 import { getVendor, isVendor } from '@/data/vendors';
 import { fromKey, toNepaliDigits } from '@/lib/bs-calendar';
+import { page } from '@/lib/web';
 import { formatMoney, plural } from '@/lib/format';
 import { useDay } from '@/lib/place';
 import { goToTab } from '@/lib/navigation';
@@ -32,7 +33,7 @@ export default function MalaHistoryScreen() {
       <View style={styles.pad}>
         <BackHeader ne="माला" title="Your malas" sub="Everything Mala has strung for you" />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <Pressable
           accessibilityRole="button"
           onPress={() => {

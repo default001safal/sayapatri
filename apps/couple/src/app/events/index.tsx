@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { page } from '@/lib/web';
 import { AppText } from '@/components/AppText';
 import { EventIcon } from '@/components/EventIcon';
 import { Icon } from '@/components/Icon';
@@ -20,7 +21,7 @@ export default function EventsScreen() {
       <View style={styles.pad}>
         <BackHeader ne="के को तयारी?" title="What are you planning?" />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <AppText size={14.5} lineHeight={20} color={colors.muted}>
           Each one gets its own saait, its own vendors and its own family chat.
         </AppText>

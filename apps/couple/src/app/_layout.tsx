@@ -9,7 +9,9 @@ import { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { ToastHost } from '@/components/Toast';
+import { WebNav } from '@/components/WebNav';
 import { track } from '@/lib/track';
+import { useWide } from '@/lib/web';
 import { useAppUpdates } from '@/lib/updates';
 import { startSession, useSession } from '@/data/sync';
 import { goToTab } from '@/lib/navigation';
@@ -36,6 +38,7 @@ export default function RootLayout() {
   const onboarded = usePlanner((s) => s.onboarded);
   const session = useSession((s) => s.status);
   // In the app once onboarding is done — and, for real, only while someone is signed in.
+  const wide = useWide();
   const inApp = onboarded && (DEMO || session === 'signedIn');
   const ready = (loaded || !!error) && session !== 'loading';
 
@@ -60,10 +63,17 @@ export default function RootLayout() {
 
   if (!ready) return null;
 
+  // On a desktop browser the nav lives down the side of every screen rather than in a bar at the
+  // bottom of five of them, and the page gets the width of a page. On a phone, and while a couple
+  // is still signing up, nothing changes.
+  const desk = wide && inApp;
+
   return (
     <View style={styles.page}>
-      <View style={styles.app}>
+      <View style={[styles.app, desk && styles.deskApp]}>
         <StatusBar style="dark" />
+        {desk ? <WebNav /> : null}
+        <View style={[styles.flex, desk && styles.deskBody]}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
           {/* New couples start at Welcome; once onboarding is done the app opens on Home. */}
           <Stack.Protected guard={!inApp}>
@@ -94,6 +104,7 @@ export default function RootLayout() {
             <Stack.Screen name="paid" options={{ animation: 'none' }} />
           </Stack.Protected>
         </Stack>
+        </View>
         <ToastHost />
       </View>
     </View>
@@ -113,4 +124,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.canvas,
     overflow: 'hidden',
   },
+  deskApp: { flexDirection: 'row', maxWidth: layout.webWideMaxWidth },
+  deskBody: { paddingHorizontal: 24, paddingTop: 8 },
+  flex: { flex: 1 },
 });

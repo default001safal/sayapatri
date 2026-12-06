@@ -110,4 +110,8 @@ export const layout = {
   touch: 44,
   /** Width of the centred app column when running in a desktop browser. */
   webMaxWidth: 430,
+  /** The whole desktop layout: nav down the side and the page beside it. */
+  webWideMaxWidth: 1360,
+  /** A column of text or cards stays readable; the page around it can be wider. */
+  webColumn: 860,
 } as const;

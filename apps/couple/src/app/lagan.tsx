@@ -7,6 +7,7 @@ import { PrimaryButton } from '@/components/buttons';
 import { Tika } from '@/components/decor';
 import { CalendarLegend, PatroCalendar } from '@/components/PatroCalendar';
 import { datesSentence } from '@/lib/bs-calendar';
+import { page } from '@/lib/web';
 import { BackHeader } from '@/components/ui';
 import { usePlanner } from '@/store/planner';
 import { colors, layout, radius } from '@/theme/tokens';
@@ -20,7 +21,7 @@ export default function LaganScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.flex} contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <BackHeader ne={kind === 'wedding' ? 'मेरो लगन' : 'मेरो साइत'} title={kind === 'wedding' ? 'My lagan' : 'My saait'} sub="Tap the dates your pandit gave you" />
 
         <View style={styles.calendar}>

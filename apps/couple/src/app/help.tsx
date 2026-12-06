@@ -10,6 +10,7 @@ import { Sheet } from '@/components/sheet';
 import { BackHeader } from '@/components/ui';
 import * as api from '@/data/api';
 import { DEMO } from '@/lib/mode';
+import { page } from '@/lib/web';
 import { usePlanner } from '@/store/planner';
 import { colors, fonts, layout, radius, shadow } from '@/theme/tokens';
 
@@ -54,7 +55,7 @@ export default function HelpScreen() {
       <View style={styles.pad}>
         <BackHeader ne="सहयोग" title="Help and feedback" />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <OutlineCard style={styles.talk}>
           <AppText font="display" size={20} lineHeight={25} color={colors.paperInk}>
             Talk to a person

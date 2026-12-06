@@ -14,6 +14,7 @@ import { type Collection } from '@/data/discover';
 import { getCategory } from '@/data/vendors';
 import { getEvent } from '@/data/events';
 import { useDiscover } from '@/lib/useDiscover';
+import { page } from '@/lib/web';
 import { usePlanner } from '@/store/planner';
 import { datesSentence } from '@/lib/bs-calendar';
 import { colors, festive, layout, radius } from '@/theme/tokens';
@@ -43,7 +44,7 @@ export default function DiscoverScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView ref={scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scroll} contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View style={styles.flex}>
             <NeEyebrow size={15}>के छ नयाँ?</NeEyebrow>

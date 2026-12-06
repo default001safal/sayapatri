@@ -10,6 +10,7 @@ import { BackHeader, NeEyebrow } from '@/components/ui';
 import { HeartIcon, openVendor, VendorPhoto } from '@/components/vendors';
 import { fromLabel, getCategory, vendorsByIds, type Availability, type Vendor } from '@/data/vendors';
 import { availabilityFor, compareDates } from '@/lib/availability';
+import { page } from '@/lib/web';
 import { datesSentence, fromKey, toAD, toNepaliDigits, weekdayShort } from '@/lib/bs-calendar';
 import { plural } from '@/lib/format';
 import { goToTab } from '@/lib/navigation';
@@ -89,7 +90,7 @@ export default function ShortlistScreen() {
       <View style={styles.pad}>
         <BackHeader ne="मन परेका" title="Your shortlist" sub={`${vendors.length} ${plural(vendors.length, 'vendor')}${dates.length ? ` · checked for ${place.usesLagan ? datesSentence(dates) : say(dates[0])}` : ''}`} />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         {dates.length ? (
           <View style={styles.compare}>
             <AppText font="display" size={18} lineHeight={23} style={styles.compareTitle}>

@@ -13,6 +13,7 @@ import { BackHeader, ListCard, ListRow } from '@/components/ui';
 import { DIAL_CODES } from '@/data/places';
 import { deleteAccount } from '@/data/api';
 import { DEMO } from '@/lib/mode';
+import { page } from '@/lib/web';
 import { usePlanner, type Lang } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
 
@@ -28,7 +29,7 @@ export default function SettingsScreen() {
       <View style={styles.pad}>
         <BackHeader ne="सेटिङ" title="Settings" />
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <AppText size={14} weight="semibold" color={colors.muted} style={styles.label}>
           Language ·{' '}
           <AppText font="neBody" size={14} weight="semibold" color={colors.muted}>

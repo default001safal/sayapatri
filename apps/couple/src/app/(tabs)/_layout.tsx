@@ -2,16 +2,20 @@ import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { StyleSheet } from 'react-native';
 
 import { TabBar, TabButton } from '@/components/TabBar';
+import { useWide } from '@/lib/web';
 import { usePlanner } from '@/store/planner';
 import { festive } from '@/theme/tokens';
 
 export default function TabsLayout() {
   const unread = usePlanner((s) => Object.values(s.threads).some((t) => t.unread));
   const ne = usePlanner((s) => s.lang === 'ne');
+  // On a desktop the same five live in the sidebar, which is on every screen rather than these
+  // five. TabList still has to be here for the router; it just has nothing to show.
+  const wide = useWide();
   return (
     <Tabs style={styles.tabs}>
       <TabSlot style={styles.slot} />
-      <TabList asChild>
+      <TabList asChild style={wide ? styles.hidden : undefined}>
         <TabBar>
           <TabTrigger name="index" href="/" asChild>
             <TabButton icon="house-simple" label={ne ? 'घर' : 'Home'} ne={ne} />
@@ -37,4 +41,5 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   tabs: { flex: 1, backgroundColor: festive.bar },
   slot: { flex: 1 },
+  hidden: { display: 'none' },
 });

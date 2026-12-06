@@ -2,6 +2,7 @@
  * SAMPLE DATA — invented vendors, prices and availability for the prototype.
  * Replace with real, verified vendors before showing this to anyone as live listings.
  */
+import { useMemo } from 'react';
 import { create } from 'zustand';
 
 import type { IconName } from '@/components/Icon';
@@ -9,7 +10,7 @@ import type { DateKey } from '@/lib/bs-calendar';
 import { servesEvent, type EventKind } from '@/data/events';
 import { DEMO } from '@/lib/mode';
 import { CITIES } from '@/data/places';
-import { money, type Reach } from '@/data/world';
+import { CEREMONIES_ABROAD, money, type Reach } from '@/data/world';
 
 export type CategoryId =
   | 'venue' | 'photo' | 'makeup' | 'mehendi' | 'catering' | 'decor' | 'pandit' | 'band'
@@ -712,8 +713,10 @@ export const allVendors = () => useCatalog.getState().vendors;
  * genuinely doesn't matter.
  */
 export const useVendors = (opts?: { all?: boolean }) => {
-  const vendors = useCatalog((s) => s.vendors);
+  const listed = useCatalog((s) => s.vendors);
   const kind = useCatalog((s) => s.activeKind);
+  // Businesses outside Nepal stay unlisted while ceremonies abroad are off.
+  const vendors = useMemo(() => (CEREMONIES_ABROAD ? listed : listed.filter((v) => (v.country ?? 'NP') === 'NP')), [listed]);
   if (opts?.all) return vendors;
   return vendors.filter((v) => servesEvent(v, kind));
 };

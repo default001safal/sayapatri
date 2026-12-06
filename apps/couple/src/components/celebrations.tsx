@@ -14,7 +14,7 @@ import { Icon } from '@/components/Icon';
 import { Sheet, SheetLabel } from '@/components/sheet';
 import { CITIES } from '@/data/places';
 import { celebrationLabel } from '@/data/celebrations';
-import { ABROAD, ALL_COUNTRIES, CELEBRATION_KINDS, countryByCode, currencyFor, kindLabel, kindNe, type CelebrationKind } from '@/data/world';
+import { ABROAD, ALL_COUNTRIES, CEREMONIES_ABROAD, CELEBRATION_KINDS, countryByCode, currencyFor, kindLabel, kindNe, type CelebrationKind } from '@/data/world';
 import { adChipLabel, adLongLabel, dateLabel, datesSentence, fromAD, toAD, toKey, todayBs, type DateKey } from '@/lib/bs-calendar';
 import { placeLine } from '@/lib/place';
 import { usePlanner, type Celebration } from '@/store/planner';
@@ -216,7 +216,7 @@ export function CelebrationSheet({ id, onClose }: { id: string; onClose: () => v
 
         <SheetLabel>Where</SheetLabel>
         <View style={styles.card}>
-          <PickRow first label="Country" value={countryByCode(c.country).name} code={c.country} onPress={() => setPicker('country')} />
+          {CEREMONIES_ABROAD ? <PickRow first label="Country" value={countryByCode(c.country).name} code={c.country} onPress={() => setPicker('country')} /> : null}
           <PickRow label="City" value={c.city} onPress={() => setPicker('city')} />
         </View>
 

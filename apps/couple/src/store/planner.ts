@@ -6,7 +6,7 @@ import { kv } from '@/lib/storage';
 import type { IconName } from '@/components/Icon';
 import { getVendor, setActiveKind, type CategoryId } from '@/data/vendors';
 import { celebrationsFor, newCelebrationId, type Celebration, type Plan } from '@/data/celebrations';
-import { countryByCode, type CelebrationKind } from '@/data/world';
+import { countryByCode, type CelebrationKind, CEREMONIES_ABROAD } from '@/data/world';
 import { dateLabel, type DateKey } from '@/lib/bs-calendar';
 import { packageFrom, type MalaRequest, type MalaTurn } from '@/lib/mala';
 import { DEMO } from '@/lib/mode';
@@ -436,6 +436,7 @@ export const usePlanner = create<PlannerState>()(
   setPlan: (plan) => {
     if (refuse('couple')) return;
     const s = get();
+    if (!CEREMONIES_ABROAD) plan = 'nepal';
     const celebrations = celebrationsFor(plan, s.city, s.livesCountry, s.livesCity, s.celebrations);
     const active = celebrations.find((c) => c.id === s.activeCelebration) ?? celebrations.find((c) => c.country === 'NP') ?? celebrations[0];
     set({ plan, celebrations, activeCelebration: active?.id });
@@ -447,7 +448,7 @@ export const usePlanner = create<PlannerState>()(
     const livesCity = country === 'NP' ? '' : city ?? (c.metros.includes(get().livesCity) ? get().livesCity : c.metros[0] ?? '');
     const s = get();
     // Living in Nepal means there's nowhere "where we live" to have a wedding abroad.
-    const plan: Plan = country === 'NP' ? 'nepal' : s.plan;
+    const plan: Plan = country === 'NP' || !CEREMONIES_ABROAD ? 'nepal' : s.plan;
     const celebrations = celebrationsFor(plan, s.city, country, livesCity, s.celebrations.map((x) => (x.country !== 'NP' ? { ...x, country, city: livesCity } : x)));
     set({ livesCountry: country, livesCity, livesIn: country === 'NP' ? '' : c.name, abroad: country !== 'NP', plan, celebrations });
     saveWeddingSoon();
@@ -462,7 +463,7 @@ export const usePlanner = create<PlannerState>()(
     const s = get();
     // Pre-wedding events go where the wedding is; a party goes where they live.
     const home = s.celebrations.find((c) => c.kind === 'wedding') ?? s.celebrations[0];
-    const abroadPlace = kind === 'party' && s.livesCountry !== 'NP' ? { country: s.livesCountry, city: s.livesCity } : undefined;
+    const abroadPlace = CEREMONIES_ABROAD && kind === 'party' && s.livesCountry !== 'NP' ? { country: s.livesCountry, city: s.livesCity } : undefined;
     const place = abroadPlace ?? { country: home?.country ?? 'NP', city: home?.city ?? s.city };
     const c: Celebration = { id: newCelebrationId(), kind, ...place, guests: kind === 'reception' ? s.guests : Math.min(s.guests, 120) };
     set({ celebrations: [...s.celebrations, c] });

@@ -4,7 +4,7 @@ import { OnboardingScreen } from '@/components/onboarding';
 import { WhereForm } from '@/components/where';
 import { useBusiness } from '@/store/business';
 
-/** Step 2: where you work and how far you go. Nepali vendors abroad are found by couples near them. */
+/** Step 2: where you work and how far you go. Nepal only for now (see VENDORS_ABROAD). */
 export default function WhereStep() {
   const area = useBusiness((s) => s.area);
   return (
@@ -12,7 +12,7 @@ export default function WhereStep() {
       step={2}
       eyebrow="कहाँ काम गर्नुहुन्छ?"
       title="Where do you work?"
-      lead="In Nepal or abroad. Couples see you when you serve the place their celebration is."
+      lead="Families see you when you work where their ceremony is. Families abroad planning a ceremony in Nepal see you too."
       cta="Continue"
       ctaDisabled={!area}
       onNext={() => router.push('/onboarding/verify')}>

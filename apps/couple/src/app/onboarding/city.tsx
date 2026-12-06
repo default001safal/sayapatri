@@ -6,7 +6,7 @@ import { AppText } from '@/components/AppText';
 import { CitySheetFor, CountrySheet, CountryTag, GRID_CITIES, HomeCityGrid, PickRow } from '@/components/celebrations';
 import { getEvent } from '@/data/events';
 import { OnboardingScreen, stepOf } from '@/components/onboarding';
-import { countryByCode } from '@/data/world';
+import { CEREMONIES_ABROAD, countryByCode } from '@/data/world';
 import { usePlanner, type Plan } from '@/store/planner';
 import { colors, radius } from '@/theme/tokens';
 
@@ -23,7 +23,7 @@ export default function WhereScreen() {
   const [picker, setPicker] = useState<'country' | 'city' | 'home' | null>(null);
   const abroad = livesCountry !== 'NP';
   const here = livesCity ? shortCity(livesCity) : countryByCode(livesCountry).name;
-  const inNepal = !abroad || plan !== 'abroad';
+  const inNepal = !CEREMONIES_ABROAD || !abroad || plan !== 'abroad';
 
   const options: { plan: Plan; title: string; sub: string; tags: string[] }[] = [
     { plan: 'nepal', title: 'Back home in Nepal', sub: 'Venues, pandits and the whole team there', tags: ['NP'] },
@@ -32,7 +32,7 @@ export default function WhereScreen() {
   ];
 
   // What they've chosen, in one line above the button, since the city grid can sit below the fold.
-  const places = [plan !== 'nepal' && abroad ? { code: livesCountry, name: here } : null, inNepal ? { code: 'NP', name: city } : null].filter(Boolean) as {
+  const places = [CEREMONIES_ABROAD && plan !== 'nepal' && abroad ? { code: livesCountry, name: here } : null, inNepal ? { code: 'NP', name: city } : null].filter(Boolean) as {
     code: string;
     name: string;
   }[];
@@ -42,7 +42,15 @@ export default function WhereScreen() {
       step={stepOf('where', kind)}
       eyebrow={`${getEvent(kind).ne} कहाँ?`}
       title={`Where’s the ${getEvent(kind).noun}?`}
-      lead={abroad ? 'Lots of families abroad have a ceremony where they live and the big one back home.' : 'Living abroad? Pick your country first: you can plan a ceremony there too.'}
+      lead={
+        CEREMONIES_ABROAD
+          ? abroad
+            ? 'Lots of families abroad have a ceremony where they live and the big one back home.'
+            : 'Living abroad? Pick your country first: you can plan a ceremony there too.'
+          : abroad
+            ? `Planning from ${here}? The ${getEvent(kind).noun} is in Nepal, and we show prices in your money too.`
+            : 'Living abroad? Pick your country: you can plan from there, for a ceremony in Nepal.'
+      }
       cta="Continue"
       ctaNote={
         <View accessible accessibilityLabel={`The ${getEvent(kind).noun}: ${places.map((p) => p.name).join(' and ')}. Dates next.`} style={styles.summary}>
@@ -73,7 +81,7 @@ export default function WhereScreen() {
         {abroad ? <PickRow label="City" value={livesCity || 'Pick one'} onPress={() => setPicker('city')} /> : null}
       </View>
 
-      {abroad ? (
+      {abroad && CEREMONIES_ABROAD ? (
         <>
           <AppText size={14} weight="bold" style={styles.label}>
             {`The ${getEvent(kind).noun} is`}

@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 import type { Vendor } from '@/data/vendors';
 import { vendorCurrency } from '@/data/vendors';
 import { placeOf, type Place } from '@/data/celebrations';
-import { convert, countryByCode, money, roughly, serves, ships } from '@/data/world';
+import { convert, countryByCode, money, roughly, serves, ships , CEREMONIES_ABROAD } from '@/data/world';
 import { adChipLabel, adLongLabel, dateLabel, type DateKey } from '@/lib/bs-calendar';
 import { useRates } from '@/lib/rates';
 import { usePlanner, type Celebration } from '@/store/planner';
@@ -18,7 +18,8 @@ export { placeOf, type Place } from '@/data/celebrations';
 
 /** The place being shown, re-rendering when it changes. */
 export function usePlace(id?: string): Place {
-  const celebrations = usePlanner((s) => s.celebrations);
+  const saved = usePlanner((s) => s.celebrations);
+  const celebrations = useMemo(() => inNepalOnly(saved), [saved]);
   const activeCelebration = usePlanner((s) => s.activeCelebration);
   const laganDates = usePlanner((s) => s.laganDates);
   const city = usePlanner((s) => s.city);
@@ -31,9 +32,16 @@ export function usePlace(id?: string): Place {
 }
 
 /** Places the couple's celebrations are in, one entry per distinct place, for Home's switch. */
+/** While ceremonies abroad are off, only the ones in Nepal (or all, if somehow none are). */
+const inNepalOnly = (cs: Celebration[]) => {
+  if (CEREMONIES_ABROAD) return cs;
+  const home = cs.filter((c) => c.country === 'NP');
+  return home.length ? home : cs;
+};
+
 export function placesOf(celebrations: Celebration[]): Celebration[] {
   const seen = new Set<string>();
-  return celebrations.filter((c) => {
+  return inNepalOnly(celebrations).filter((c) => {
     const key = `${c.country}|${c.city}|${c.dateKey ?? 'lagan'}`;
     if (seen.has(key)) return false;
     seen.add(key);

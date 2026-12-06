@@ -10,6 +10,12 @@ export type Country = { code: CountryCode; name: string; currency: string; metro
 export const NEPAL: Country = { code: 'NP', name: 'Nepal', currency: 'NPR', metros: [] };
 
 /** Where Nepalis abroad most often live, with the metros vendors can pick. */
+/**
+ * For now Sayapatri lists businesses in Nepal only, priced in rupees. Vendors abroad (USD, GBP,
+ * AUD) and travelling abroad come back by turning this on.
+ */
+export const VENDORS_ABROAD = false;
+
 export const ABROAD: Country[] = [
   { code: 'US', name: 'United States', currency: 'USD', metros: ['Dallas–Fort Worth', 'New York', 'San Francisco Bay Area', 'Washington DC', 'Boston', 'Seattle', 'Chicago', 'Houston', 'Austin', 'Denver', 'Columbus', 'Pittsburgh', 'Baltimore', 'Atlanta', 'Los Angeles'] },
   { code: 'GB', name: 'United Kingdom', currency: 'GBP', metros: ['London', 'Reading', 'Aldershot & Farnborough', 'Ashford', 'Birmingham'] },

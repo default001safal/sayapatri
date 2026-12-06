@@ -9,7 +9,7 @@ import { TextField } from '@/components/fields';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/sheet';
 import { AREAS, getCategory, LANGUAGES } from '@/data/categories';
-import { ALL_COUNTRIES, countryByCode, currencyFor, SHIPPABLE, type Reach } from '@/data/world';
+import { ALL_COUNTRIES, countryByCode, currencyFor, SHIPPABLE, VENDORS_ABROAD, type Reach } from '@/data/world';
 import { useBusiness } from '@/store/business';
 import { colors, radius } from '@/theme/tokens';
 
@@ -56,11 +56,12 @@ function CountrySheet({ value, onPick, onClose }: { value: string; onPick: (code
 function reachOptions(country: string): { id: Reach; title: string; sub: string }[] {
   const home = country === 'NP';
   const name = countryByCode(country).name;
-  return [
+  const all: { id: Reach; title: string; sub: string }[] = [
     { id: 'local', title: 'Just my area', sub: home ? 'The city you picked (the valley counts as one)' : 'The metro you picked' },
     { id: 'country', title: `Anywhere in ${home ? 'Nepal' : name}`, sub: home ? 'Pokhara, Chitwan, Dharan: wherever the ceremony is' : `Any Nepali ceremony in ${name}` },
     { id: 'abroad', title: home ? 'I travel abroad too' : 'I travel, Nepal too', sub: home ? 'Families abroad can book you for their ceremony there' : 'For families whose big day is back home' },
   ];
+  return all.filter((o) => VENDORS_ABROAD || o.id !== 'abroad');
 }
 
 /**
@@ -72,13 +73,13 @@ export function WhereForm() {
   const [picker, setPicker] = useState(false);
   const home = b.country === 'NP';
   const areas = home ? AREAS : countryByCode(b.country).metros;
-  const shippable = SHIPPABLE.includes(b.category);
+  const shippable = VENDORS_ABROAD && SHIPPABLE.includes(b.category);
 
   const setCountry = (code: string) => {
     if (code === b.country) return;
     const c = countryByCode(code);
     const currency = currencyFor(code);
-    b.update({ country: code, currency, area: code === 'NP' ? 'Kathmandu' : c.metros[0] ?? '', place: '' });
+    b.update({ country: code, currency, area: code === 'NP' ? 'Kathmandu' : (c.metros[0] ?? ''), place: '' });
     // Amounts stay as typed; only the currency changes, so prices already set need a look.
     if (currency !== b.currency && (b.packages.length || b.prices.length)) {
       b.showToast({ text: `Your prices are now in ${currency}. Check them in Packages and prices.`, icon: 'wallet-01' });
@@ -87,28 +88,31 @@ export function WhereForm() {
 
   return (
     <View>
-      <View style={styles.card}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Country: ${countryByCode(b.country).name}. Change`} onPress={() => setPicker(true)} style={styles.pickRow}>
-          <AppText size={14} color={colors.muted}>
-            Country
-          </AppText>
-          <View style={styles.pickValue}>
-            <CountryTag code={b.country} />
-            <AppText size={15} weight="bold">
-              {countryByCode(b.country).name}
+      {/* Nepal only for now: the country and currency rows come back with vendors abroad. */}
+      {VENDORS_ABROAD || !home ? (
+        <View style={styles.card}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Country: ${countryByCode(b.country).name}. Change`} onPress={() => setPicker(true)} style={styles.pickRow}>
+            <AppText size={14} color={colors.muted}>
+              Country
             </AppText>
-            <Icon name="arrow-down-01" size={16} strokeWidth={2} />
+            <View style={styles.pickValue}>
+              <CountryTag code={b.country} />
+              <AppText size={15} weight="bold">
+                {countryByCode(b.country).name}
+              </AppText>
+              <Icon name="arrow-down-01" size={16} strokeWidth={2} />
+            </View>
+          </Pressable>
+          <View style={[styles.pickRow, styles.rule]}>
+            <AppText size={14} color={colors.muted}>
+              Prices in
+            </AppText>
+            <AppText size={15} weight="bold">
+              {b.currency}
+            </AppText>
           </View>
-        </Pressable>
-        <View style={[styles.pickRow, styles.rule]}>
-          <AppText size={14} color={colors.muted}>
-            Prices in
-          </AppText>
-          <AppText size={15} weight="bold">
-            {b.currency}
-          </AppText>
         </View>
-      </View>
+      ) : null}
 
       <AppText size={14} weight="semibold" style={styles.label}>
         {home ? 'City' : 'Metro'}
@@ -118,13 +122,7 @@ export function WhereForm() {
           <Chip key={a} label={a} selected={b.area === a} height={38} size={14} onPress={() => b.update({ area: a })} />
         ))}
       </View>
-      <TextField
-        label="Neighbourhood"
-        value={b.place}
-        onChangeText={(place) => b.update({ place })}
-        placeholder={home ? 'e.g. Jhamsikhel, Lalitpur' : 'e.g. Irving, Texas'}
-        style={styles.field}
-      />
+      <TextField label="Neighbourhood" value={b.place} onChangeText={(place) => b.update({ place })} placeholder={home ? 'e.g. Jhamsikhel, Lalitpur' : 'e.g. Irving, Texas'} style={styles.field} />
 
       <AppText size={14} weight="semibold" style={styles.label}>
         How far do you go?
@@ -174,16 +172,7 @@ export function WhereForm() {
       <View style={styles.chips}>
         {LANGUAGES.map((l) => {
           const on = b.languages.includes(l.id);
-          return (
-            <Chip
-              key={l.id}
-              label={l.label}
-              selected={on}
-              height={38}
-              size={14}
-              onPress={() => b.update({ languages: on ? b.languages.filter((x) => x !== l.id) : [...b.languages, l.id] })}
-            />
-          );
+          return <Chip key={l.id} label={l.label} selected={on} height={38} size={14} onPress={() => b.update({ languages: on ? b.languages.filter((x) => x !== l.id) : [...b.languages, l.id] })} />;
         })}
       </View>
       {!home && b.languages.includes('ne') ? (
@@ -211,7 +200,18 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   field: { marginTop: 14 },
   options: { gap: 8 },
-  reach: { minHeight: 64, paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.unselectedBorder, backgroundColor: colors.unselectedBg, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  reach: {
+    minHeight: 64,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.unselectedBorder,
+    backgroundColor: colors.unselectedBg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   reachOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
   ring: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: colors.lineStrong },
   toggleRow: { marginTop: 14, padding: 14, borderRadius: radius.lg, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +14,7 @@ import { BackHeader } from '@/components/ui';
 import { getCategory, type CategoryId } from '@/data/categories';
 import { currencySymbol, money } from '@/data/world';
 import { page } from '@/lib/web';
+import { LIMITS, planNow } from '@/lib/launch';
 import { fromLabel, packageFor, packageTotal, useBusiness, type PriceItem, type PriceUnit, type VendorPackage } from '@/store/business';
 import { colors, fonts, layout, radius } from '@/theme/tokens';
 
@@ -53,11 +55,18 @@ export default function PricesScreen() {
           {b.packages.map((p) => (
             <PackageCard key={p.id} pkg={p} onPress={() => setEditing(p)} />
           ))}
-          {b.packages.length < MAX_PACKAGES ? (
+          {b.packages.length < Math.min(MAX_PACKAGES, LIMITS[planNow(b.plan, b.planUntil)].packages) ? (
             <Pressable accessibilityRole="button" onPress={() => setEditing('new')} style={styles.add}>
               <Icon name="add-01" size={18} color={colors.sindoor} strokeWidth={2} />
               <AppText size={14.5} weight="semibold">
                 {b.packages.length ? 'Add a package' : 'Add your first package'}
+              </AppText>
+            </Pressable>
+          ) : b.packages.length < MAX_PACKAGES ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/plan')} style={styles.add}>
+              <Icon name="wallet-01" size={18} color={colors.sindoor} strokeWidth={2} />
+              <AppText size={14.5} weight="semibold">
+                {`Free holds ${LIMITS.free.packages} packages. More with Pro`}
               </AppText>
             </Pressable>
           ) : null}

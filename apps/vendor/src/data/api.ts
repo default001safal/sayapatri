@@ -62,7 +62,7 @@ export async function loadBusiness(userId: string) {
   const vendor = check(
     await supabase
       .from('vendors')
-      .select('id, name, category, area, place, capacity, about, verified_in, published, country, currency, reach, ships_abroad, languages, events, rating, review_count, ' +
+      .select('id, name, category, area, place, capacity, about, verified_in, published, country, currency, reach, ships_abroad, languages, events, rating, review_count, plan, plan_until, founding_no, ' +
         'vendor_packages(id, name, price, unit, includes, popular, sort), vendor_prices(id, label, amount, unit, note, sort), ' +
         'vendor_photos(storage_path, sort), vendor_availability(date_bs, status), vendor_verifications(*)')
       .eq('id', vendorId)
@@ -81,6 +81,7 @@ type VendorWorld = {
   verified_in: string | null; published: boolean; rating: number | null; review_count: number | null;
   country: string | null; currency: string | null; reach: string | null; ships_abroad: boolean | null; languages: string[] | null;
   events: string[] | null;
+  plan: 'free' | 'pro' | 'premium'; plan_until: string | null; founding_no: number | null;
   vendor_packages: { id: string; name: string; price: number; unit: string; includes: string[]; popular: boolean; sort: number }[];
   vendor_prices: { id: string; label: string; amount: number; unit: string | null; note: string | null; sort: number }[];
   vendor_photos: { storage_path: string; sort: number }[];
@@ -106,6 +107,9 @@ export function toBusiness(v: VendorWorld, requests: CoupleRequest[]) {
     events: (v.events?.length ? v.events : defaultEvents(v.category)) as EventKind[],
     rating: v.rating === null ? null : Number(v.rating),
     reviewCount: v.review_count ?? 0,
+    plan: v.plan ?? 'free',
+    planUntil: v.plan_until ?? undefined,
+    foundingNo: v.founding_no ?? undefined,
     photos,
     packages: [...v.vendor_packages].sort(bySort).map<VendorPackage>((p) => ({ id: p.id, name: p.name, price: p.price, unit: toUnit(p.unit), includes: p.includes, popular: p.popular || undefined })),
     prices: [...v.vendor_prices].sort(bySort).map<PriceItem>((p) => ({ id: p.id, label: p.label, amount: p.amount, unit: toUnit(p.unit), note: p.note ?? undefined })),
@@ -407,3 +411,11 @@ export async function bookingPayment(requestId: string): Promise<AdvanceInfo | n
 export const markAdvancePaid = async (requestId: string, method: 'cash' | 'bank') =>
   check(await supabase.rpc('mark_advance_paid', { p_request: requestId, p_method: method }));
 
+
+/** What Sayapatri brought a vendor in the last `days` days (views, saves, requests, replies, bookings). */
+export type VendorStats = { views: number; saves: number; requests: number; replied: number; booked: number };
+export async function myStats(days = 30): Promise<VendorStats> {
+  const rows = check(await supabase.rpc('my_vendor_stats', { p_days: days })) as { views: number; saves: number; requests: number; replied: number; booked: number }[] | null;
+  const r = rows?.[0];
+  return { views: Number(r?.views ?? 0), saves: Number(r?.saves ?? 0), requests: Number(r?.requests ?? 0), replied: Number(r?.replied ?? 0), booked: Number(r?.booked ?? 0) };
+}

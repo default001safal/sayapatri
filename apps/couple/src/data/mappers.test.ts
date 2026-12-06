@@ -48,7 +48,7 @@ console.log('\nConversations');
 const ME = 'me', VENDOR = 'them';
 const req = (over: Partial<RequestRow>): RequestRow => ({
   id: 'r1', wedding_id: 'w', vendor_id: 'v1', mala_id: null, celebration_id: null, source: 'Garden mala', date_bs: '2083-11-16', guests: 300, status: 'waiting',
-  hold_until: null, hold_reminded_at: null, visit_at: null, quote_amount: null, quote: null, package_id: null,
+  hold_until: null, hold_reminded_at: null, vendor_nudged_at: null, visit_at: null, quote_amount: null, quote: null, package_id: null,
   created_at: '2026-11-08T10:00:00Z', updated_at: '2026-11-08T10:00:00Z', asked_by: null, messages: [], ...over,
 });
 const t1 = toThreads([

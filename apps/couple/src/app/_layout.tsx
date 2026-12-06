@@ -20,10 +20,23 @@ import { startSession, useSession } from '@/data/sync';
 import { goToTab } from '@/lib/navigation';
 import { onNotificationTap } from '@/lib/push';
 import { usePlanning } from '@/lib/gate';
+import { hasCome, useLaunchInfo } from '@/lib/launch';
+import { DEMO } from '@/lib/mode';
 import { usePlanner } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Demo builds on the web: ?opening shows the Opening soon page, for the rest of that browser tab. */
+function openingPreview(): boolean {
+  if (Platform.OS !== 'web' || typeof location === 'undefined') return false;
+  try {
+    if (location.search.includes('opening')) sessionStorage.setItem('sayapatri-opening', '1');
+    return sessionStorage.getItem('sayapatri-opening') === '1';
+  } catch {
+    return location.search.includes('opening');
+  }
+}
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -44,6 +57,17 @@ export default function RootLayout() {
   const wide = useWide();
   const planning = usePlanning();
   const path = usePathname();
+  // Before couples open, the app is the Opening soon page (plus the legal pages and help). Demo
+  // builds skip it so the app can be reviewed; on the web, ?opening shows it there too.
+  const launch = useLaunchInfo();
+  const preview = DEMO && openingPreview();
+  const gated = preview || (!DEMO && !hasCome(launch.couplesOpen));
+  // Any other address (a shared vendor link, an old bookmark) goes to the Opening page. Help and
+  // the legal pages stay open: the Opening page links to them.
+  const allowed = path === '/opening' || path === '/legal' || path === '/help';
+  useEffect(() => {
+    if (gated && !allowed) router.replace('/opening');
+  }, [gated, allowed]);
   const ready = (loaded || !!error) && session !== 'loading';
 
   useEffect(() => startSession(), []);
@@ -70,7 +94,7 @@ export default function RootLayout() {
   // On a desktop browser the nav lives down the side of every screen rather than in a bar at the
   // bottom of five of them, and the page gets the width of a page. On a phone, and during setup,
   // nothing changes.
-  const desk = wide && !path.startsWith('/onboarding');
+  const desk = wide && !gated && !path.startsWith('/onboarding');
 
   return (
     <View style={styles.page}>
@@ -79,6 +103,8 @@ export default function RootLayout() {
         {desk ? <WebNav /> : null}
         <View style={[styles.flex, desk && styles.deskBody]}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
+          {/* Before couples open, the effect above keeps everyone on this page (and Help and Legal). */}
+          <Stack.Screen name="opening" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
           {/* Everyone lands on Home and can look around; setup opens from a tap that needs a plan. */}
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="onboarding" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
@@ -90,8 +116,6 @@ export default function RootLayout() {
           <Stack.Screen name="vendor/[id]" />
           <Stack.Screen name="gallery/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#14100D' } }} />
           <Stack.Screen name="story/[id]" />
-          <Stack.Screen name="help" />
-          <Stack.Screen name="legal" />
           <Stack.Protected guard={planning}>
             <Stack.Screen name="celebrations" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="chat/[id]" />
@@ -105,8 +129,14 @@ export default function RootLayout() {
             <Stack.Screen name="settings" />
             <Stack.Screen name="paid" options={{ animation: 'none' }} />
           </Stack.Protected>
+          <Stack.Screen name="help" />
+          <Stack.Screen name="legal" />
         </Stack>
         </View>
+        {/* While the redirect to the Opening page is on its way, nothing else shows. */}
+        {gated && !allowed ? (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.lokta }]} />
+        ) : null}
         <ToastHost />
       </View>
     </View>

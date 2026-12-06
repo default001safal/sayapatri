@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -10,6 +11,7 @@ import { Sheet } from '@/components/sheet';
 import { BackHeader } from '@/components/ui';
 import { pickPhotos } from '@/components/verify';
 import { page } from '@/lib/web';
+import { LIMITS, planNow } from '@/lib/launch';
 import { useBusiness } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
@@ -17,7 +19,10 @@ const GOAL = 12;
 
 /** Your photos: the first is your cover. Tap one to make it the cover or remove it. */
 export default function PhotosScreen() {
-  const { photos, addPhotos, removePhoto, makeCover, showToast } = useBusiness();
+  const { photos, addPhotos, removePhoto, makeCover, showToast, plan, planUntil } = useBusiness();
+  // Free holds 8 photos; Pro and Premium hold as many as you like. Nothing is taken away if you go over.
+  const max = LIMITS[planNow(plan, planUntil)].photos;
+  const full = photos.length >= max;
   const [open, setOpen] = useState<string | null>(null);
 
   return (
@@ -45,10 +50,14 @@ export default function PhotosScreen() {
               ) : null}
             </Pressable>
           ))}
-          <Pressable accessibilityRole="button" accessibilityLabel="Add photos" onPress={() => pickPhotos(addPhotos)} style={[styles.cell, styles.add]}>
-            <Icon name="image-upload" size={26} color={colors.sindoor} strokeWidth={1.6} />
-            <AppText size={13} weight="semibold">
-              Add photos
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={full ? `Free holds ${max} photos. See plans` : 'Add photos'}
+            onPress={() => (full ? router.push('/plan') : pickPhotos(addPhotos))}
+            style={[styles.cell, styles.add]}>
+            <Icon name={full ? 'wallet-01' : 'image-upload'} size={26} color={colors.sindoor} strokeWidth={1.6} />
+            <AppText size={13} weight="semibold" align="center">
+              {full ? `Free holds ${max}. More with Pro` : 'Add photos'}
             </AppText>
           </Pressable>
         </View>

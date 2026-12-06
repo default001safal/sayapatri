@@ -71,7 +71,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
   const ask = usePlanner((st) => st.askVendor);
   const reviews = useVendorReviews(vendor);
   useEffect(() => {
-    track('vendor_viewed', { category: vendor.category });
+    track('vendor_viewed', { category: vendor.category, vendor: vendor.id });
     sawCategory(vendor.category);
   }, [vendor.id, vendor.category]);
   const cat = getCategory(vendor.category);

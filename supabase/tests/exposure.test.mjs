@@ -5,7 +5,9 @@
 const CALLABLE_SIGNED_OUT = [
   'bs_label', 'can_plan', 'can_see_request', 'can_write_request', 'category_from_word', 'decline_listing', 'is_admin', 'is_couple', 'is_vendor_owner',
   'is_wedding_member', 'search_vendors', 'sees_money', 'try_uuid', 'vendor_free_on', 'vendor_from_amount', 'vendor_visible', 'word_describes',
-];
+  // The launch plan: how many founding places are left.
+  'founding_left',
+].sort();
 const CALLABLE_SIGNED_IN = [
   ...CALLABLE_SIGNED_OUT,
   'admin_add_listing', 'admin_invite', 'archive_vendor', 'ask_sent', 'ask_vendor', 'cancel_request', 'claim_vendor', 'confirm_booking',
@@ -15,6 +17,9 @@ const CALLABLE_SIGNED_IN = [
   // Co-plan
   'cancel_invite', 'cast_vote', 'create_invite', 'decide_join', 'leave_wedding', 'preview_invite', 'redeem_invite', 'remove_member',
   'resend_invite', 'set_my_notify', 'start_vote', 'update_member', 'wedding_budget',
+  // The launch plan: a vendor's own numbers; the founding place (only ever a number back, and the
+  // trigger that gives it out runs as the caller).
+  'my_vendor_stats', 'take_founding_place',
 ].sort();
 
 const callable = (t, role) => t.q(`

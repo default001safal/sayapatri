@@ -101,7 +101,8 @@ export function CountrySheet({ value, onPick, onClose, includeNepal = true }: { 
 }
 
 /** The cities the home-city grid shows as tiles; its "Another city" sheet lists the rest. */
-export const GRID_CITIES = CITIES.slice(0, 8).map(([en]) => en);
+/** The ten cities Sayapatri opens in come first, as tiles; the rest are under Another city. */
+export const GRID_CITIES = CITIES.slice(0, 10).map(([en]) => en);
 
 export function CitySheetFor({ country, value, onPick, onClose, exclude = [] }: { country: string; value: string; onPick: (city: string) => void; onClose: () => void; exclude?: string[] }) {
   const cities = (country === 'NP' ? CITIES.map(([en]) => en) : countryByCode(country).metros).filter((c) => !exclude.includes(c));

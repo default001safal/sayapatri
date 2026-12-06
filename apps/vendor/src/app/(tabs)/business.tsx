@@ -12,6 +12,7 @@ import { Cover } from '@/components/listing';
 import { Sheet } from '@/components/sheet';
 import { ratingLine } from '@/components/stars';
 import { ListCard, ListRow, TabTitle } from '@/components/ui';
+import { PLAN_NAME, planNow } from '@/lib/launch';
 import { getCategory } from '@/data/categories';
 import { plural } from '@/lib/format';
 import { page, useWide, wideColumn } from '@/lib/web';
@@ -101,6 +102,7 @@ export default function BusinessScreen() {
           <ListRow icon="edit-02" label="About" value={b.about.trim() ? 'Written' : 'Not yet'} onPress={() => setSheet('about')} />
           <ListRow icon="checkmark-badge-01" label="Verification" value={verificationValue} onPress={() => router.push('/verification')} />
           <ListRow icon="star" label="Reviews" value={ratingLine(b.rating, b.reviewCount)} onPress={() => router.push('/reviews')} />
+          <ListRow icon="wallet-01" label="Your plan" value={`${PLAN_NAME[planNow(b.plan, b.planUntil)]}${b.foundingNo !== undefined ? ` · founding #${b.foundingNo}` : ''}`} onPress={() => router.push('/plan')} />
         </ListCard>
 
         <AppText size={16} weight="bold" style={styles.section}>

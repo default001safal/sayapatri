@@ -1,3 +1,4 @@
+import type { Plan } from '@/lib/launch';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -102,6 +103,10 @@ type BusinessState = {
   about: string;
   /** What couples said after their weddings: the average, out of 5, and how many. */
   rating: number | null;
+  /** Free, Pro or Premium, and when it ends; the founding number for the first 1,000. Set by the server. */
+  plan: Plan;
+  planUntil?: string;
+  foundingNo?: number;
   reviewCount: number;
   photos: string[];
   packages: VendorPackage[];
@@ -228,6 +233,10 @@ const DEMO_START: Data = {
   about: 'A walled garden lawn with a covered hall. Mandap setups, a bridal room and parking for 80 cars.',
   rating: 4.7,
   reviewCount: 3,
+  // DEMO ONLY: a founding vendor, on the free Premium months.
+  plan: 'premium',
+  planUntil: '2027-07-17',
+  foundingNo: 12,
   photos: [],
   // Same three tiers the couple app shows for this venue (apps/couple/src/data/vendors.ts).
   packages: [
@@ -251,7 +260,7 @@ const DEMO_START: Data = {
 /** A new vendor: nothing yet but what they tell us. */
 const BLANK_START: Data = {
   ...DEMO_START,
-  owner: '', phone: '', name: '', area: 'Kathmandu', place: '', country: 'NP', currency: 'NPR', reach: 'local', shipsAbroad: false, languages: ['ne'], capacity: 0, about: '', rating: null, reviewCount: 0,
+  owner: '', phone: '', name: '', area: 'Kathmandu', place: '', country: 'NP', currency: 'NPR', reach: 'local', shipsAbroad: false, languages: ['ne'], capacity: 0, about: '', rating: null, reviewCount: 0, plan: 'free', planUntil: undefined, foundingNo: undefined,
   packages: [], prices: [], calendar: {}, requests: [], asks: [], live: false,
 };
 

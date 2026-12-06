@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,6 +9,8 @@ import { Icon } from '@/components/Icon';
 import { Mark } from '@/components/Mark';
 import { RequestRow } from '@/components/requests';
 import { DEMO } from '@/lib/mode';
+import * as api from '@/data/api';
+import { bothCalendars, planNow } from '@/lib/launch';
 import { page, useWide, wideColumn } from '@/lib/web';
 import { LoktaGroup, NeEyebrow } from '@/components/ui';
 import { addMonths, fromKey, toAD, toKey, todayBs, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
@@ -43,6 +45,13 @@ export default function TodayScreen() {
   const season = useMemo(() => seasonDays(b.calendar, asked), [b.calendar, asked]);
   const booked = b.requests.filter((r) => r.status === 'booked').length;
   const v = b.verification;
+  // What Sayapatri brought them in the last 30 days. DEMO ONLY: sample numbers.
+  const [stats, setStats] = useState<api.VendorStats | null>(DEMO ? { views: 412, saves: 38, requests: 9, replied: 8, booked: 2 } : null);
+  useEffect(() => {
+    if (DEMO || !b.vendorId) return;
+    api.myStats(30).then(setStats, () => undefined);
+  }, [b.vendorId]);
+  const founding = b.foundingNo !== undefined && planNow(b.plan, b.planUntil) === 'premium';
 
   // The sidebar already names the business and says where verification stands, so on a desktop
   // this row would be saying it twice.
@@ -84,6 +93,20 @@ export default function TodayScreen() {
 
         <View style={wide ? styles.cols : undefined}>
           <View style={wide ? styles.main : undefined}>
+        {founding ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/plan')} style={({ pressed }) => [styles.founding, pressed && { opacity: 0.88 }]}>
+            <Mark size={34} />
+            <View style={styles.flex}>
+              <AppText size={14.5} weight="bold" color={colors.white}>
+                {`Founding vendor #${b.foundingNo}`}
+              </AppText>
+              <AppText size={13} lineHeight={18} color="rgba(255,255,255,0.86)">
+                {`Premium, free until ${bothCalendars(b.planUntil ?? '2027-07-17')}`}
+              </AppText>
+            </View>
+            <Icon name="arrow-right-01" size={18} color={colors.white} strokeWidth={2} />
+          </Pressable>
+        ) : null}
         {v.status !== 'approved' ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/verification')} style={({ pressed }) => [styles.verify, pressed && { opacity: 0.85 }]}>
             <Icon name={v.status === 'submitted' ? 'clock-01' : 'checkmark-badge-01'} size={20} color={colors.marigoldDeep} strokeWidth={1.8} />
@@ -204,23 +227,27 @@ export default function TodayScreen() {
 
         <View style={styles.section}>
           <AppText size={16} weight="bold">
-            This week
+            What Sayapatri brought you
+          </AppText>
+          <AppText size={13} color={colors.muted}>
+            The last 30 days
           </AppText>
         </View>
         <View style={[styles.stats, wide && styles.statsWide]}>
-          {DEMO ? (
+          {stats ? (
             <>
-              {/* DEMO ONLY: views and reply time need analytics, which isn't built yet. */}
-              <Stat big="412" label="Couples saw you" />
-              <Stat big="1 h 40" label="Your reply time" />
+              <Stat big={String(stats.views)} label="Couples saw you" />
+              <Stat big={String(stats.saves)} label={plural(stats.saves, 'Save')} />
+              <Stat big={String(stats.requests)} label={plural(stats.requests, 'Request')} />
+              <Stat big={String(stats.booked)} label={plural(stats.booked, 'Booking')} />
             </>
           ) : (
             <>
               <Stat big={String(b.requests.length)} label={plural(b.requests.length, 'Request')} />
               <Stat big={String(fresh.length)} label="Waiting on you" />
+              <Stat big={String(booked)} label={plural(booked, 'Booking')} />
             </>
           )}
-          <Stat big={String(booked)} label={plural(booked, 'Booking')} />
         </View>
           </View>
         </View>
@@ -243,6 +270,7 @@ function Stat({ big, label }: { big: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
+  founding: { marginTop: 16, minHeight: 64, paddingHorizontal: 14, paddingVertical: 12, borderRadius: radius.lg, backgroundColor: colors.sindoor, flexDirection: 'row', alignItems: 'center', gap: 12 },
   askRow: { flexDirection: 'row', gap: 12, paddingVertical: 13, paddingHorizontal: 14 },
   askRule: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
   askNote: { marginTop: 4 },

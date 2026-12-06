@@ -95,6 +95,7 @@ export default function RootLayout() {
             <Stack.Screen name="settings" />
             <Stack.Screen name="where" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="reviews" />
+            <Stack.Screen name="plan" />
             <Stack.Screen name="legal" />
           </Stack.Protected>
           <Stack.Protected guard={admin}>

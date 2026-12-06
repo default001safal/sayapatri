@@ -145,6 +145,10 @@ export type DiscoverInput = {
 export function buildDiscover({ all, place, guests, needs, booked, today, week, kind }: DiscoverInput) {
   // Vendors who work this place, and (abroad) those elsewhere who post what they make.
   const here = all.filter((v) => serves(v, place.country, place.city));
+  // Discover is offers, packages and what couples rated — none of which a business we listed
+  // ourselves has said a word about. They belong in browse, search and the category pages, where
+  // the card says plainly that they haven't joined; the curated rows are for those who have.
+  const signed = here.filter((v) => v.joined !== false);
   // Sample offers and weddings point at sample vendors: by id in demo builds, by the sample they
   // were seeded from in the database. Real vendors never match, and archiving the samples ends them.
   const keyOf = (v: Vendor) => v.sampleOf ?? v.id;
@@ -172,7 +176,7 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
   const offerFor = (v: Vendor, pkg?: Package) => offers.find((o) => o.vendor === v && (!o.offer.packageId || o.offer.packageId === pkg?.id))?.offer;
 
   // One package per vendor: the most booked, else the cheapest; what's still to book first.
-  const packages: PackagePick[] = here
+  const packages: PackagePick[] = signed
     .filter((v) => v.packages?.some(fits) && !bookedKinds.has(v.category))
     .map((v) => {
       const mine = v.packages!.filter(fits);
@@ -188,7 +192,7 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
     .filter((s) => s.vendors.length >= MIN_ROW);
 
   // The spotlight: an essential still to book with at least three vendors here, turning over weekly.
-  const spotKinds = ESSENTIALS.filter((c) => !bookedKinds.has(c) && here.filter((v) => v.category === c).length >= MIN_ROW).sort((a, b) => rank(a) - rank(b));
+  const spotKinds = ESSENTIALS.filter((c) => !bookedKinds.has(c) && signed.filter((v) => v.category === c).length >= MIN_ROW).sort((a, b) => rank(a) - rank(b));
   const spotPool = spotKinds.filter((c) => rank(c) === rank(spotKinds[0]));
   const spot = spotPool.length ? spotPool[week % spotPool.length] : undefined;
   const spotlight = spot
@@ -198,7 +202,7 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
           title: `The best ${getCategory(spot).label.toLowerCase()} near you`,
           sub: 'Compare packages and ask for your dates in one go.',
         }),
-        vendors: here
+        vendors: signed
           .filter((v) => v.category === spot)
           .sort((a, b) => freeCount(b, dates) - freeCount(a, dates) || reviewScore(b) - reviewScore(a))
           .slice(0, 3),
@@ -238,7 +242,7 @@ export function buildDiscover({ all, place, guests, needs, booked, today, week, 
   // The best-scored three in each essential with at least two vendors here, kinds still to book first.
   const topRated = ESSENTIALS.filter(mine).map((id) => ({
     category: getCategory(id),
-    vendors: here
+    vendors: signed
       .filter((v) => v.category === id)
       .sort((a, b) => reviewScore(b) - reviewScore(a))
       .slice(0, 3),

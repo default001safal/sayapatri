@@ -65,9 +65,7 @@ const shortCountry = (name: string) => SHORT[name] ?? name;
  * family — so the vendor is never shown a stand-in "Bride & Groom" for a pasni.
  */
 function who(row: MyRequestRow): { couple: [string, string]; eventLabel?: string } {
-  const kind = (row as { event_kind?: string }).event_kind;
-  const subject = (row as { subject_name?: string }).subject_name;
-  const title = (row as { event_title?: string }).event_title;
+  const { event_kind: kind, subject_name: subject, event_title: title } = row;
   if (!kind || kind === 'wedding') return { couple: [row.bride_name || 'Bride', row.groom_name || 'Groom'] };
   const label = EVENT_KINDS.find((e) => e.kind === kind)?.label ?? 'Ceremony';
   return { couple: [(subject || title || `A ${label.toLowerCase()}`).trim(), ''], eventLabel: label };

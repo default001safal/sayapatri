@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { kv } from '@/lib/storage';
 
 import type { IconName } from '@/components/Icon';
-import { setActiveKind, type CategoryId } from '@/data/vendors';
+import { getVendor, setActiveKind, type CategoryId } from '@/data/vendors';
 import { celebrationsFor, newCelebrationId, type Celebration, type Plan } from '@/data/celebrations';
 import { countryByCode, type CelebrationKind } from '@/data/world';
 import { dateLabel, type DateKey } from '@/lib/bs-calendar';
@@ -170,6 +170,11 @@ type PlannerState = {
   booked: Record<string, DateKey>;
   /** Reviews written after the wedding: vendor id → stars given. */
   reviewed: Record<string, number>;
+  /**
+   * Businesses we listed that the family has asked to join: vendor id → how many families have
+   * asked in all, theirs included. Nothing to answer, so this is all there is to show.
+   */
+  asked: Record<string, number>;
   /** Every mala Mala has strung, newest first. */
   malas: SavedMala[];
   /** The open Mala conversation. Kept here so it survives leaving the tab. */
@@ -194,6 +199,8 @@ type PlannerState = {
   toggleShortlist: (vendorId: string) => void;
   addToShortlist: (vendorIds: string[]) => void;
   sendRequests: (dateKey: DateKey, vendorIds: string[], from: string, message?: string, guests?: number, packageId?: string) => void;
+  /** "Ask them to join" on a listing nobody has claimed. */
+  askVendor: (vendorId: string, note?: string) => void;
   sendMessage: (vendorId: string, text: string) => void;
   markRead: (vendorId: string) => void;
   /** A vendor's reply arriving in a thread. */
@@ -307,6 +314,7 @@ const DEMO_START: StartingPoint = {
   holds: {},
   booked: {},
   reviewed: {},
+  asked: {},
   malas: SAMPLE_MALAS,
   malaTurns: [],
   malaDraft: '',
@@ -337,6 +345,7 @@ const BLANK_START: StartingPoint = {
   holds: {},
   booked: {},
   reviewed: {},
+  asked: {},
   malas: [],
 };
 
@@ -480,8 +489,39 @@ export const usePlanner = create<PlannerState>()(
     const weddingId = get().weddingId;
     if (weddingId) remote(() => Promise.all(added.map((id) => api.setShortlisted(weddingId, id, true))), () => set({ shortlist: before }));
   },
+  askVendor: (vendorId, note) => {
+    if (refuse('plan')) return;
+    const s = get();
+    if (s.asked[vendorId]) return;
+    // Optimistic: at least this family, plus whoever had asked before.
+    const guess = Math.max(1, (getVendor(vendorId)?.asks ?? 0) + 1);
+    set({ asked: { ...s.asked, [vendorId]: guess } });
+    s.showToast({ text: 'We’ll take your ask to them.', icon: 'checkmark-badge-01' });
+    const weddingId = s.weddingId;
+    if (!weddingId) return;
+    remote(
+      async () => {
+        const n = await api.askVendor(vendorId, weddingId, s.laganDates[0], s.guests, note);
+        set((now) => ({ asked: { ...now.asked, [vendorId]: n } }));
+      },
+      () => set((now) => ({ asked: Object.fromEntries(Object.entries(now.asked).filter(([id]) => id !== vendorId)) })),
+    );
+  },
   sendRequests: (dateKey, vendorIds, from, message, guests, packageId) => {
     if (refuse('plan')) return;
+    // A request is a conversation, and a listing nobody has claimed has nobody on the other end.
+    // The database refuses one outright; drop them here so a mala or a shortlist still sends to
+    // everyone else, and say what happened.
+    const unclaimed = vendorIds.filter((id) => getVendor(id)?.joined === false);
+    if (unclaimed.length) {
+      vendorIds = vendorIds.filter((id) => !unclaimed.includes(id));
+      const text =
+        unclaimed.length === 1
+          ? `${getVendor(unclaimed[0])?.name ?? 'That business'} hasn’t joined Sayapatri yet — ask them to join instead.`
+          : `${unclaimed.length} of them haven’t joined Sayapatri yet — ask them to join instead.`;
+      get().showToast({ text, icon: 'information-circle' });
+      if (!vendorIds.length) return;
+    }
     set((s) => {
       const now = new Date();
       const time = clock();
@@ -609,7 +649,7 @@ export const usePlanner = create<PlannerState>()(
       kind, needs, guests, pickedKind: kind,
       city, abroad, livesIn, livesCountry, livesCity,
       role: '', subjectName: '', title: '', brideName: '', groomName: '',
-      laganDates: [], shortlist: [], onboarded: false, weddingId: undefined, toast: null,
+      laganDates: [], shortlist: [], asked: {}, onboarded: false, weddingId: undefined, toast: null,
     });
   },
   signOut: () => {

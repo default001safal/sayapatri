@@ -6,7 +6,7 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop, SvgXml } from 'react-nativ
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
 import { DEMO_CAPTIONS, DEMO_PHOTOS, demoFocus, VENDOR_DEMO_PHOTOS } from '@/data/demo-photos';
-import { fromLabel, getCategory, type Availability, type PhotoKey, type Vendor } from '@/data/vendors';
+import { askLine, fromLabel, getCategory, joined, type Availability, type PhotoKey, type Vendor } from '@/data/vendors';
 import { usePlace } from '@/lib/place';
 import { availabilityFor, availabilitySentence } from '@/lib/availability';
 import { fromKey, toNepaliDigits, type DateKey, adChipLabel } from '@/lib/bs-calendar';
@@ -38,12 +38,15 @@ export type GalleryPhoto = { key: string; caption: string; uri?: string; source?
  * database. Never for a real vendor, and never over photos a vendor uploaded.
  */
 const demoPhotosOf = (vendor: Vendor) => {
+  // Never for a listing nobody has claimed: a borrowed photo on a business that hasn't agreed to
+  // anything would be us putting words in their mouth.
+  if (!joined(vendor)) return undefined;
   const key = vendor.sampleOf ?? (DEMO ? vendor.id : undefined);
   return key && !vendor.photoUrls?.length ? VENDOR_DEMO_PHOTOS[key] : undefined;
 };
 
 /** Whether a vendor has a picture to show, rather than their kind of work drawn on a plain ground. */
-export const hasPhoto = (vendor: Vendor) => !!vendor.photoUrls?.[0] || !!demoPhotosOf(vendor) || typeof vendor.photo === 'string';
+export const hasPhoto = (vendor: Vendor) => !!vendor.photoUrls?.[0] || !!demoPhotosOf(vendor) || (joined(vendor) && typeof vendor.photo === 'string');
 
 /**
  * A vendor's photos: the ones they uploaded, cover first. Without uploads, demo mode borrows the
@@ -52,6 +55,9 @@ export const hasPhoto = (vendor: Vendor) => !!vendor.photoUrls?.[0] || !!demoPho
  */
 export function galleryFor(vendor: Vendor): GalleryPhoto[] {
   if (vendor.photoUrls?.length) return vendor.photoUrls.map((uri, i) => ({ key: uri, uri, caption: i === 0 ? vendor.name : `${vendor.name} · ${i + 1}` }));
+  // An unclaimed listing shows only what they have uploaded, which is nothing: no illustration
+  // stands in for a business that hasn't said a word to us.
+  if (!joined(vendor)) return [];
   const demo = demoPhotosOf(vendor);
   if (demo) return demo.map((k) => ({ key: k, source: DEMO_PHOTOS[k], caption: DEMO_CAPTIONS[k] }));
   const own = typeof vendor.photo === 'string' ? vendor.photo : null;
@@ -65,7 +71,7 @@ export const openVendor = (id: string) => router.push({ pathname: '/vendor/[id]'
 /** The vendor's cover photo, or a placeholder until they upload one. */
 export function VendorPhoto({ vendor, height, rounded = radius.lg, style }: { vendor: Vendor; height: number; rounded?: number; style?: StyleProp<ViewStyle> }) {
   const p = vendor.photo;
-  const real = typeof p === 'string';
+  const real = typeof p === 'string' && joined(vendor);
   const cover = vendor.photoUrls?.[0];
   const demo = demoPhotosOf(vendor)?.[0];
   return (
@@ -95,6 +101,21 @@ export function VerifiedBadge({ style }: { style?: StyleProp<ViewStyle> }) {
       <Icon name="checkmark-badge-01" size={15} color={colors.green} strokeWidth={1.8} />
       <AppText size={11.5} lineHeight={14} weight="bold" color={colors.green}>
         Verified
+      </AppText>
+    </View>
+  );
+}
+
+/**
+ * A business we listed ourselves that hasn't signed up. Said plainly, in place of the verified
+ * badge: nobody has agreed to anything here, so nothing on the card may suggest they have.
+ */
+export function NotJoinedChip({ style }: { style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[styles.notJoined, style]}>
+      <Icon name="information-circle" size={14} color={colors.muted} strokeWidth={1.8} />
+      <AppText size={11.5} lineHeight={14} weight="bold" color={colors.muted}>
+        Not on Sayapatri yet
       </AppText>
     </View>
   );
@@ -180,16 +201,21 @@ const meta = (v: Vendor) => `${getCategory(v.category).short} · ${v.area}${v.sh
 
 /** Home carousel card: photo, verified, name, price upfront, and each lagan date. */
 export function VendorCard({ vendor, dates, width = 236 }: { vendor: Vendor; dates: DateKey[]; width?: number }) {
+  // A listing nobody has claimed has no price and no calendar, and saying either would be a
+  // promise the business never made. The ask line takes their place.
+  const here = joined(vendor);
+  const mine = usePlanner((s) => s.asked[vendor.id]);
+  const line = here ? fromLabel(vendor) : askLine(vendor, mine);
   return (
     <View style={{ width }}>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`${vendor.name}, ${meta(vendor)}, ${fromLabel(vendor)}`}
+        accessibilityLabel={`${vendor.name}, ${meta(vendor)}, ${here ? line : `not on Sayapatri yet. ${line}`}`}
         onPress={() => openVendor(vendor.id)}
         style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
         <View>
           <VendorPhoto vendor={vendor} height={150} />
-          <VerifiedBadge style={styles.verifiedPos} />
+          {here ? <VerifiedBadge style={styles.verifiedPos} /> : <NotJoinedChip style={styles.verifiedPos} />}
           {vendor.film ? <FilmBadge length={vendor.film} style={styles.filmPos} /> : null}
         </View>
         <View style={styles.cardText}>
@@ -199,11 +225,11 @@ export function VendorCard({ vendor, dates, width = 236 }: { vendor: Vendor; dat
           <AppText size={13} color={colors.muted}>
             {meta(vendor)}
           </AppText>
-          <AppText size={13.5} weight="bold">
-            {fromLabel(vendor)}
+          <AppText size={13.5} weight="bold" color={here ? undefined : colors.sindoor}>
+            {line}
           </AppText>
         </View>
-        <DatePills vendor={vendor} dates={dates} />
+        {here ? <DatePills vendor={vendor} dates={dates} /> : null}
       </Pressable>
       <HeartButton vendor={vendor} style={styles.heartPos} />
     </View>
@@ -212,18 +238,21 @@ export function VendorCard({ vendor, dates, width = 236 }: { vendor: Vendor; dat
 
 /** List row for browse and shortlist. */
 export function VendorRow({ vendor, dates }: { vendor: Vendor; dates: DateKey[] }) {
+  const here = joined(vendor);
+  const mine = usePlanner((s) => s.asked[vendor.id]);
+  const line = here ? fromLabel(vendor) : askLine(vendor, mine);
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${vendor.name}, ${meta(vendor)}, ${fromLabel(vendor)}`}
+      accessibilityLabel={`${vendor.name}, ${meta(vendor)}, ${here ? line : `not on Sayapatri yet. ${line}`}`}
       onPress={() => openVendor(vendor.id)}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.lokta }]}>
       <VendorPhoto vendor={vendor} height={92} rounded={14} style={styles.rowPhoto} />
       <View style={styles.rowText}>
         <View style={styles.rowVerified}>
-          <Icon name="checkmark-badge-01" size={13} color={colors.green} strokeWidth={1.8} />
-          <AppText size={11.5} lineHeight={14} weight="bold" color={colors.green}>
-            Verified
+          <Icon name={here ? 'checkmark-badge-01' : 'information-circle'} size={13} color={here ? colors.green : colors.muted} strokeWidth={1.8} />
+          <AppText size={11.5} lineHeight={14} weight="bold" color={here ? colors.green : colors.muted}>
+            {here ? 'Verified' : 'Not on Sayapatri yet'}
           </AppText>
         </View>
         <AppText size={15.5} weight="bold" numberOfLines={1}>
@@ -232,10 +261,10 @@ export function VendorRow({ vendor, dates }: { vendor: Vendor; dates: DateKey[] 
         <AppText size={13} color={colors.muted}>
           {meta(vendor)}
         </AppText>
-        <AppText size={13.5} weight="bold">
-          {fromLabel(vendor)}
+        <AppText size={13.5} weight="bold" color={here ? undefined : colors.sindoor}>
+          {line}
         </AppText>
-        {dates.length ? <DatePills vendor={vendor} dates={dates} /> : null}
+        {here && dates.length ? <DatePills vendor={vendor} dates={dates} /> : null}
       </View>
       <HeartButton vendor={vendor} style={styles.rowHeart} />
     </Pressable>
@@ -336,4 +365,14 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 3, paddingRight: 28 },
   rowHeart: { position: 'absolute', right: 8, top: 4 },
   rowVerified: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  notJoined: {
+    height: 24,
+    paddingLeft: 6,
+    paddingRight: 9,
+    borderRadius: 12,
+    backgroundColor: colors.white,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
 });

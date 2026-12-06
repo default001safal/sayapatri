@@ -12,7 +12,7 @@ import { MalaInline } from '@/components/MalaInline';
 import { MalaMark } from '@/components/MalaMark';
 import { NeEyebrow } from '@/components/ui';
 import { VendorRow } from '@/components/vendors';
-import { CATEGORIES, getCategory, getVendor, useVendors } from '@/data/vendors';
+import { CATEGORIES, countVerified, getCategory, getVendor, useVendors } from '@/data/vendors';
 import { availabilityFor, freeCount } from '@/lib/availability';
 import { fromKey, toNepaliDigits, type DateKey } from '@/lib/bs-calendar';
 import { goBack } from '@/lib/navigation';
@@ -233,7 +233,7 @@ export default function SearchScreen() {
                 <AppText size={13} color={colors.muted}>
                   {everyDate && !q
                     ? `${list0.length} free on all your dates`
-                    : `${list0.length} verified · ${focus ? `${list0.filter((v) => availabilityFor(v, focus) === 'free').length} free on ${day(focus)}` : c.label}`}
+                    : `${countVerified(list0)} verified · ${focus ? `${list0.filter((v) => availabilityFor(v, focus) === 'free').length} free on ${day(focus)}` : c.label}`}
                 </AppText>
               </View>
               {list.map((v, i) => (

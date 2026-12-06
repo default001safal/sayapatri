@@ -111,6 +111,9 @@ export function toBusiness(v: VendorWorld, requests: CoupleRequest[]) {
     prices: [...v.vendor_prices].sort(bySort).map<PriceItem>((p) => ({ id: p.id, label: p.label, amount: p.amount, unit: toUnit(p.unit), note: p.note ?? undefined })),
     calendar: toCalendar(v.vendor_availability, requests),
     verification: toVerification(ver, photos.length, v.verified_in),
+    // A business that claimed a listing we had already put up is live from the first minute, with
+    // no badge yet. Without this the app would tell them nobody can find them, which isn't true.
+    live: v.published,
   };
 }
 
@@ -232,6 +235,29 @@ export async function saveVerification(vendorId: string, v: Verification, submit
 }
 
 // ============================================================================================
+// Families who asked for us before we were here
+// ============================================================================================
+
+/**
+ * A family that asked for this business while nobody had claimed the listing. Waiting since
+ * before they signed up, so it's the first thing they should see.
+ */
+export type WaitingAsk = { id: string; dateKey?: DateKey; guests?: number; note?: string; kind: EventKind; city: string; askedAt: string };
+
+export async function loadAsks(): Promise<WaitingAsk[]> {
+  const rows = check(await supabase.rpc('my_asks'));
+  return (rows ?? []).map((r) => ({
+    id: r.id!,
+    dateKey: (r.date_bs ?? undefined) as DateKey | undefined,
+    guests: r.guests ?? undefined,
+    note: r.note ?? undefined,
+    kind: (r.kind ?? 'wedding') as EventKind,
+    city: r.city ?? '',
+    askedAt: r.created_at ?? '',
+  }));
+}
+
+// ============================================================================================
 // Requests and messages
 // ============================================================================================
 
@@ -314,14 +340,24 @@ export const reviewVendor = async (vendorId: string, decision: 'approved' | 'nee
 
 export type OpenInvite = Database['public']['Functions']['open_invites']['Returns'][number];
 
-export async function addListing(fields: { name: string; category: CategoryId; area: string; place?: string; country: string; note?: string }) {
+export async function addListing(fields: { name: string; category: CategoryId; area: string; place?: string; country: string; note?: string; contact?: string }) {
   const rows = must(await supabase.rpc('admin_add_listing', {
     p_name: fields.name, p_category: fields.category, p_area: fields.area, p_place: fields.place || undefined,
-    p_country: fields.country, p_note: fields.note || undefined,
+    p_country: fields.country, p_note: fields.note || undefined, p_contact: fields.contact || undefined,
   }));
   return rows[0] as { vendor_id: string; code: string };
 }
 export const openInvites = async (): Promise<OpenInvite[]> => must(await supabase.rpc('open_invites'));
+
+// ---------- the outreach queue: businesses families have asked for ----------
+
+export type OpenAsk = Database['public']['Functions']['open_asks']['Returns'][number];
+
+/** Asks nobody has taken to the business yet, oldest first. Admins only; the database sees to that. */
+export const openAsks = async (): Promise<OpenAsk[]> => must(await supabase.rpc('open_asks'));
+
+/** Marks one as carried to them, so it leaves the queue. */
+export const askSent = async (askId: string) => check(await supabase.rpc('ask_sent', { p_ask: askId }));
 export const resendInvite = async (vendorId: string, note?: string): Promise<string> =>
   must(await supabase.rpc('admin_invite', { p_vendor: vendorId, p_note: note || undefined }));
 

@@ -13,17 +13,21 @@ export default [
     const [all] = await t.as(w.vendorUser, `select * from public.my_requests()`);
     t.eq(Object.keys(all).some((k) => /phone|email/.test(k)), false, 'no phone or email');
   }],
-  ['every column of vendors is readable, so a new one can’t be added without its grant', async (t) => {
+  ['every column of vendors is readable but the few that are ours alone', async (t) => {
     // vendors has column-level grants: a column added later is invisible until it gets one,
     // and the app quietly falls back instead of erroring. Catch it here instead.
-    const missing = await t.q(`
+    //
+    // Three are private on purpose — who owns a listing, and how we reach a business we
+    // scouted. Anything else missing its grant is a mistake, and anything appearing in this
+    // list that shouldn't be private is one too, so the list is spelled out rather than skipped.
+    const PRIVATE = ['contact_handle', 'contact_phone', 'owner_id'];
+    const hidden = await t.q(`
       select a.attname
         from pg_attribute a
        where a.attrelid = 'public.vendors'::regclass and a.attnum > 0 and not a.attisdropped
-         and a.attname <> 'owner_id'
          and not has_column_privilege('anon', 'public.vendors', a.attname, 'select')
        order by a.attname`);
-    t.eq(missing.map((r) => r.attname).join(', '), '', 'columns anon cannot read');
+    t.eq(hidden.map((r) => r.attname), PRIVATE, 'exactly these columns are ours alone');
   }],
   ['a plan knows which ceremony it is, and names itself', async (t) => {
     const [me] = await t.q(`insert into auth.users (id, email) values (gen_random_uuid(), 'ama@test') returning id`);

@@ -9,7 +9,7 @@ import { Mark } from '@/components/Mark';
 import { Sheet, SheetLabel } from '@/components/sheet';
 import { BackHeader, TikaChip } from '@/components/ui';
 import { VendorRow } from '@/components/vendors';
-import { CATEGORIES, CATEGORY_GROUPS, getCategory, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
+import { CATEGORIES, CATEGORY_GROUPS, countVerified, getCategory, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
 import { servesEvent, type EventKind } from '@/data/events';
 import { availabilityFor, freeCount } from '@/lib/availability';
 import { adChipLabel, dateLabel, datesSentence, type DateKey } from '@/lib/bs-calendar';
@@ -98,9 +98,11 @@ export default function BrowseScreen() {
           ne={cat ? cat.ne : grp ? grp.ne : list === 'ships' ? 'घरबाट' : 'तपाईंको लगनमा खाली'}
           title={cat ? cat.label : grp ? grp.label : list === 'ships' ? 'From home, sent to you' : 'Free on your dates'}
           sub={
+            // "Verified" counts only the ones who are here. A business we listed ourselves is in
+            // the list, said plainly on its own row, but it has never been verified by anyone.
             list === 'ships'
-              ? `${base.length} verified · made in Nepal, posted to ${city}`
-              : `${base.length} verified${place.abroad ? ` · around ${city}` : ''}${laganDates.length ? ` · checked for ${place.usesLagan ? datesSentence(laganDates) : label(laganDates[0])}` : ''}`
+              ? `${countVerified(base)} verified · made in Nepal, posted to ${city}`
+              : `${countVerified(base)} verified${place.abroad ? ` · around ${city}` : ''}${laganDates.length ? ` · checked for ${place.usesLagan ? datesSentence(laganDates) : label(laganDates[0])}` : ''}`
           }
           right={
             <IconButton icon="sliders-horizontal" label={`Filters${activeCount(filters) ? `, ${activeCount(filters)} on` : ''}`} strokeWidth={1.6} onPress={() => setSheet(true)} style={styles.filterBtn} />

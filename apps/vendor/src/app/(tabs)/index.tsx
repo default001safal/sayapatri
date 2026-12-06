@@ -12,6 +12,7 @@ import { DEMO } from '@/lib/mode';
 import { LoktaGroup, NeEyebrow } from '@/components/ui';
 import { addMonths, fromKey, toAD, toKey, todayBs, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
 import { numberWord, plural } from '@/lib/format';
+import { EVENT_KINDS } from '@/data/events';
 import { goToTab } from '@/lib/navigation';
 import { saaitDays } from '@/lib/saait';
 import { coupleName, isClosed, packageFor, sayDay, useBusiness, type DayState } from '@/store/business';
@@ -67,7 +68,11 @@ export default function TodayScreen() {
 
         <NeEyebrow size={17}>{`नमस्ते, ${b.owner}`}</NeEyebrow>
         <AppText font="display" size={28} lineHeight={34} accessibilityRole="header">
-          {fresh.length ? `${numberWord(fresh.length).replace(/^./, (c) => c.toUpperCase())} ${plural(fresh.length, 'couple')} ${fresh.length === 1 ? 'wants' : 'want'} your date` : 'You’re all caught up'}
+          {fresh.length
+            ? `${numberWord(fresh.length).replace(/^./, (c) => c.toUpperCase())} ${plural(fresh.length, 'couple')} ${fresh.length === 1 ? 'wants' : 'want'} your date`
+            : b.asks.length
+              ? 'Families have been asking for you'
+              : 'You’re all caught up'}
         </AppText>
 
         {v.status !== 'approved' ? (
@@ -75,14 +80,49 @@ export default function TodayScreen() {
             <Icon name={v.status === 'submitted' ? 'clock-01' : 'checkmark-badge-01'} size={20} color={colors.marigoldDeep} strokeWidth={1.8} />
             <View style={styles.flex}>
               <AppText size={14.5} weight="bold">
-                {v.status === 'submitted' ? 'Your listing is in review' : 'Couples can’t find you yet'}
+                {v.status === 'submitted' ? 'Your listing is in review' : b.live ? 'You’re up, without the badge' : 'Couples can’t find you yet'}
               </AppText>
               <AppText size={13} lineHeight={18} color={colors.muted}>
-                {v.status === 'submitted' ? 'We check your photos, pages and past work. You can still reply to requests.' : 'Finish verification and your listing goes live.'}
+                {v.status === 'submitted'
+                  ? 'We check your photos, pages and past work. You can still reply to requests.'
+                  : b.live
+                    ? 'Families can find you already. Finish verification and the green badge goes on your listing.'
+                    : 'Finish verification and your listing goes live.'}
               </AppText>
             </View>
             <Icon name="arrow-right-01" size={16} color={colors.muted} strokeWidth={2} />
           </Pressable>
+        ) : null}
+
+        {b.asks.length ? (
+          // Families who asked for this business while nobody had claimed the listing. They were
+          // waiting before the vendor ever signed in, so they come before anything else.
+          <LoktaGroup
+            numeral={toNepaliDigits(b.asks.length)}
+            title={`${plural(b.asks.length, 'family', 'families')} asked for you`}
+            sub={b.asks.length === 1 ? 'They asked before you joined' : 'They asked before you joined. Oldest first.'}
+            style={styles.group}>
+            {b.asks.map((ask, i) => (
+              <View key={ask.id} style={[styles.askRow, i > 0 && styles.askRule]}>
+                <View style={styles.flex}>
+                  <AppText size={15} weight="bold">
+                    {`${EVENT_KINDS.find((e) => e.kind === ask.kind)?.label ?? 'Ceremony'}${ask.city ? ` in ${ask.city}` : ''}`}
+                  </AppText>
+                  <AppText size={13.5} lineHeight={19} color={colors.muted}>
+                    {[ask.dateKey ? sayDay(ask.dateKey, b.country !== 'NP') : 'Date not fixed yet', ask.guests ? `${ask.guests} guests` : null].filter(Boolean).join(' · ')}
+                  </AppText>
+                  {ask.note ? (
+                    <AppText size={13.5} lineHeight={19} style={styles.askNote}>
+                      {`“${ask.note}”`}
+                    </AppText>
+                  ) : null}
+                </View>
+              </View>
+            ))}
+            <AppText size={13} lineHeight={19} color={colors.muted} style={styles.askFoot}>
+              Put your prices and free days up and they’ll be able to write to you.
+            </AppText>
+          </LoktaGroup>
         ) : null}
 
         {fresh.length ? (
@@ -96,7 +136,7 @@ export default function TodayScreen() {
               <RequestRow key={r.id} r={r} first={i === 0} packageName={r.packageId ? packageFor(b.packages, r.packageId)?.name : undefined} />
             ))}
           </LoktaGroup>
-        ) : (
+        ) : b.asks.length ? null : (
           <View style={[styles.group, styles.empty]}>
             <AppText size={14.5} lineHeight={21} color={colors.muted} align="center">
               No new requests. Keep your calendar up to date and couples will find the dates you’re free.
@@ -185,6 +225,10 @@ function Stat({ big, label }: { big: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
+  askRow: { flexDirection: 'row', gap: 12, paddingVertical: 13, paddingHorizontal: 14 },
+  askRule: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
+  askNote: { marginTop: 4 },
+  askFoot: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 13, borderTopWidth: 1, borderTopColor: colors.lineSoft },
   flex: { flex: 1, minWidth: 0 },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },

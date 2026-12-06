@@ -1,6 +1,8 @@
 // Database rows into what the screens show. From apps/couple:  npx tsx src/data/mappers.test.ts
 import { groupRequests, toCelebrations, toSavedMala, toThreads, toVendor, type RequestRow, type VendorRow } from '@/data/mappers';
 import { convert, money, serves, ships } from '@/data/world';
+import { askLine, countVerified } from '@/data/vendors';
+import { availabilityFor, freeCount } from '@/lib/availability';
 import { celebrationsFor, placeOf } from '@/data/celebrations';
 
 let failures = 0;
@@ -107,6 +109,17 @@ const place = placeOf({ celebrations: kept, activeCelebration: kept[0].id, lagan
 ok('the engagement abroad checks its own date, in dollars', place.dates.join() === '2083-09-25' && place.currency === 'USD' && place.abroad, place);
 const home = placeOf({ celebrations: kept, activeCelebration: kept[1].id, laganDates: ['2083-11-16'], city: 'Pokhara', livesCountry: 'US', kind: 'wedding' });
 ok('the wedding at home checks the lagan dates, in rupees, for a couple whose money is dollars', home.dates.join() === '2083-11-16' && home.currency === 'NPR' && home.homeCurrency === 'USD', home);
+console.log('\nListings nobody has claimed');
+const mine = toVendor(vendorRow({ claimed: false, asks: 3 }), url);
+ok('a listing nobody has claimed says so', mine.joined === false && mine.asks === 3, [mine.joined, mine.asks]);
+ok('and an older row without the column counts as joined', toVendor(vendorRow(), url).joined === true);
+ok('its days are unknown, never free', availabilityFor(mine, '2083-11-16') === 'pending' && freeCount(mine, ['2083-11-16', '2083-11-20']) === 0);
+ok('a claimed one keeps the calendar it gave us', availabilityFor(toVendor(vendorRow(), url), '2083-11-11') === 'booked');
+ok('"verified" counts only the ones who are here', countVerified([mine, toVendor(vendorRow(), url)]) === 1);
+ok('the ask line says who asked, and what you did', [askLine(mine), askLine(mine, 1), askLine(mine, 2), askLine(mine, 4)].join(' | ') ===
+  '3 families asked them to join | You asked them to join | You and 1 other family asked | You and 3 other families asked',
+  [askLine(mine), askLine(mine, 1), askLine(mine, 2), askLine(mine, 4)]);
+
 const rows = toCelebrations([
   { id: 'b', kind: 'wedding', country: 'NP', city: 'Kathmandu', date_bs: null, guests: null, sort: 1 },
   { id: 'a', kind: 'engagement', country: 'US', city: 'Dallas–Fort Worth', date_bs: '2083-09-25', guests: 80, sort: 0 },

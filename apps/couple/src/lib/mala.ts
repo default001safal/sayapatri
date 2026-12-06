@@ -88,7 +88,12 @@ function priceIn(vendor: Vendor, guests: number, packageId?: string, kind?: stri
   }
 }
 
-const isFree = (v: Vendor, key: DateKey) => availabilityFor(v, key) === 'free';
+/**
+ * Free on the day — and here at all. A business we listed that hasn't claimed its listing has
+ * nobody to answer a request, so a mala never strings one in, whatever its calendar says. The
+ * database's own mala leaves them out the same way (mala_candidates).
+ */
+const isFree = (v: Vendor, key: DateKey) => v.joined !== false && availabilityFor(v, key) === 'free';
 
 /** One vendor per category, free on the date, from those who work the celebration's place. */
 /**

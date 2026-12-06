@@ -148,9 +148,34 @@ export type Vendor = {
   sampleOf?: string;
   /** The ceremonies this vendor works. Empty or missing: whatever their category usually does. */
   events?: EventKind[];
+  /**
+   * False for a business we listed ourselves that hasn't signed up yet. Nobody is behind it, so
+   * it shows no price, no calendar and no promise of a reply, and a family asks them to join
+   * instead of sending a request. True for everyone who runs their own listing.
+   */
+  joined?: boolean;
+  /** How many families have asked this business to join. Shown on its card once a few have. */
+  asks?: number;
 };
 
 export const vendorCurrency = (v: Pick<Vendor, 'currency'>) => v.currency ?? 'NPR';
+
+/** Whether this listing has somebody behind it: a price, a calendar and a reply all depend on it. */
+export const joined = (v: Pick<Vendor, 'joined'>) => v.joined !== false;
+
+/** How many of these our team has actually checked. The ones we listed ourselves are not among them. */
+export const countVerified = (list: Pick<Vendor, 'joined'>[]) => list.filter(joined).length;
+
+/**
+ * The line a listing shows in place of its price: what the family can do about it, and that they
+ * wouldn't be the first. `mine` is the count the family's own ask returned.
+ */
+export function askLine(v: Pick<Vendor, 'asks'>, mine?: number): string {
+  if (mine) return mine < 2 ? 'You asked them to join' : `You and ${mine - 1} ${mine === 2 ? 'other family' : 'other families'} asked`;
+  const n = v.asks ?? 0;
+  if (!n) return 'Ask them to join';
+  return n === 1 ? '1 family asked them to join' : `${n} families asked them to join`;
+}
 
 export const VENUE_KINDS = ['Party palace', 'Garden', 'Hotel', 'Heritage', 'Resort'] as const;
 export type VenueKind = (typeof VENUE_KINDS)[number];
@@ -411,6 +436,22 @@ export const SAMPLE_VENDORS: Vendor[] = [
     availability: { [FALGUN_11]: 'free', [FALGUN_16]: 'free', [FALGUN_20]: 'free' },
     rating: 4.7,
     reviewCount: 22,
+  },
+  {
+    // SAMPLE ONLY: a business we listed ourselves that hasn't signed up. Here so the demo shows
+    // what a family really sees on one — no price, no calendar, nothing it never agreed to.
+    id: 'ason-phool',
+    name: 'Ason phool pasal',
+    category: 'flowers',
+    area: 'Kathmandu',
+    place: 'Ason, Kathmandu',
+    about: 'Marigold, makhamali and sayapatri malas from the Ason market. We found them while looking for people who do this work well — everything beyond that is theirs to tell you.',
+    prices: [],
+    verifiedIn: '',
+    photo: { bg: '#F3E9DC', fg: '#A51C24' },
+    availability: {},
+    joined: false,
+    asks: 3,
   },
   {
     id: 'pandit-ramesh',

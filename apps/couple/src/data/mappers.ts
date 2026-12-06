@@ -11,7 +11,7 @@ import type { Celebration } from '@/data/celebrations';
 import type { BookingRequest, Hold, Message, SavedMala, Thread } from '@/store/planner';
 
 export type VendorRow = Pick<Tables<'vendors'>, 'id' | 'slug' | 'name' | 'category' | 'area' | 'place' | 'kind' | 'capacity' | 'about' | 'film' | 'verified_in' | 'reply_minutes'> &
-  Partial<Pick<Tables<'vendors'>, 'country' | 'currency' | 'reach' | 'ships_abroad' | 'languages' | 'rating' | 'review_count' | 'events'>> & {
+  Partial<Pick<Tables<'vendors'>, 'country' | 'currency' | 'reach' | 'ships_abroad' | 'languages' | 'rating' | 'review_count' | 'events' | 'claimed' | 'asks'>> & {
   vendor_packages: Pick<Tables<'vendor_packages'>, 'id' | 'name' | 'price' | 'unit' | 'includes' | 'popular' | 'sort'>[];
   vendor_prices: Pick<Tables<'vendor_prices'>, 'label' | 'amount' | 'unit' | 'sort'>[];
   vendor_photos: Pick<Tables<'vendor_photos'>, 'storage_path' | 'sort'>[];
@@ -51,6 +51,11 @@ export function toVendor(row: VendorRow, photoUrl: (path: string) => string): Ve
     reviewCount: row.review_count || undefined,
     sampleOf: sample?.id,
     events: row.events?.length ? (row.events as EventKind[]) : undefined,
+    // `claimed` is generated from owner_id, which the app can't read. An older build without the
+    // column sees undefined, and a listing nobody has claimed is the unusual case, so missing
+    // means joined rather than the reverse.
+    joined: row.claimed ?? true,
+    asks: row.asks ?? undefined,
   };
 }
 

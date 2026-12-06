@@ -40,7 +40,7 @@ export const me = async () => (await supabase.auth.getUser()).data.user?.id;
 
 const VENDOR_COLUMNS =
   'id, slug, name, category, area, place, kind, capacity, about, film, verified_in, reply_minutes, ' +
-  'country, currency, reach, ships_abroad, languages, rating, review_count, ' +
+  'country, currency, reach, ships_abroad, languages, rating, review_count, claimed, asks, ' +
   'vendor_packages(id, name, price, unit, includes, popular, sort), ' +
   'vendor_prices(label, amount, unit, sort), ' +
   'vendor_photos(storage_path, sort), ' +
@@ -269,6 +269,17 @@ export async function sendRequests(args: {
   }
   return out;
 }
+
+/**
+ * "Ask them to join", for a business we listed that hasn't signed up. Not a request: there is
+ * nobody to answer one. Returns how many families have now asked, which is the line we take to
+ * the business. Asking twice is still one ask.
+ */
+export const askVendor = async (vendorId: string, weddingId: string, dateKey?: DateKey, guests?: number, note?: string) =>
+  check(await supabase.rpc('ask_vendor', {
+    p_vendor: vendorId, p_wedding: weddingId,
+    p_date: dateKey ?? (null as unknown as string), p_guests: guests ?? (null as unknown as number), p_note: note ?? (null as unknown as string),
+  })) as number;
 
 export async function sendMessage(requestId: string, text: string) {
   const myId = await me();

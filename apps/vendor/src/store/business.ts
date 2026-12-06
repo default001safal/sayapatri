@@ -7,6 +7,7 @@ import type { IconName } from '@/components/Icon';
 import { defaultEvents, type EventKind } from '@/data/events';
 import type { CategoryId } from '@/data/categories';
 import * as api from '@/data/api';
+import type { WaitingAsk } from '@/data/api';
 import type { DateKey } from '@/lib/bs-calendar';
 import { DEMO } from '@/lib/mode';
 import { track } from '@/lib/track';
@@ -108,6 +109,13 @@ type BusinessState = {
   verification: Verification;
   calendar: Record<DateKey, DayState>;
   requests: CoupleRequest[];
+  /** Whether the listing is up for families to find. True from the start for one we listed ourselves. */
+  live: boolean;
+  /**
+   * Families who asked for this business while we had it listed and nobody had claimed it. They
+   * were waiting before the vendor arrived, so the home screen leads with them.
+   */
+  asks: WaitingAsk[];
   notify: { requests: boolean; reminders: boolean };
   toast: Toast | null;
 
@@ -151,6 +159,15 @@ let seq = 1;
 const nextId = () => `m${Date.now().toString(36)}${seq++}`;
 
 /** DEMO ONLY — a garden venue in Lalitpur, three new requests for Falgun, and a season calendar. */
+/**
+ * DEMO ONLY: families who asked for this business while we had it listed and nobody had claimed
+ * it, so the home screen shows what a business finds waiting on the day it signs up.
+ */
+const SAMPLE_ASKS: WaitingAsk[] = [
+  { id: 'ask-1', dateKey: '2083-11-11', guests: 120, note: 'Aarav’s bratabandha — we want the mandap flowers too', kind: 'bratabandha', city: 'Kathmandu', askedAt: '2026-11-21T10:12:00Z' },
+  { id: 'ask-2', dateKey: '2083-11-16', guests: 300, kind: 'wedding', city: 'Kathmandu', askedAt: '2026-11-24T16:40:00Z' },
+];
+
 const SAMPLE_REQUESTS: CoupleRequest[] = [
   {
     id: 'r-aasha', couple: ['Aasha', 'Rohan'], side: 'Bride’s side', livesIn: 'Dallas–Fort Worth, US', celebration: { kind: 'wedding', country: 'NP', city: 'Kathmandu' }, dateKey: '2083-11-16', guests: 300, budget: 'Rs 20–35 lakh', city: 'Kathmandu', source: 'Garden mala', packageId: 'classic',
@@ -225,6 +242,8 @@ const DEMO_START: Data = {
   verification: BLANK_VERIFICATION,
   calendar: SAMPLE_CALENDAR,
   requests: SAMPLE_REQUESTS,
+  asks: SAMPLE_ASKS,
+  live: true,
   notify: { requests: true, reminders: true },
   toast: null,
 };
@@ -233,7 +252,7 @@ const DEMO_START: Data = {
 const BLANK_START: Data = {
   ...DEMO_START,
   owner: '', phone: '', name: '', area: 'Kathmandu', place: '', country: 'NP', currency: 'NPR', reach: 'local', shipsAbroad: false, languages: ['ne'], capacity: 0, about: '', rating: null, reviewCount: 0,
-  packages: [], prices: [], calendar: {}, requests: [],
+  packages: [], prices: [], calendar: {}, requests: [], asks: [], live: false,
 };
 
 const START = DEMO ? DEMO_START : BLANK_START;

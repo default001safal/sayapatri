@@ -15,6 +15,7 @@ const row = (over: Partial<MyRequestRow> = {}): MyRequestRow => ({
   quote: null, quote_amount: null, hold_until: null, visit_at: null, created_at: '2026-11-09T09:40:00Z', updated_at: '2026-11-09T09:40:00Z',
   bride_name: 'Aasha', groom_name: 'Rohan', planner_role: 'Bride', city: 'Kathmandu', abroad: true, lives_in: 'United States', budget: '20-35',
   plan: null, lives_city: null, celebration_kind: null, celebration_country: null, celebration_city: null,
+  event_kind: 'wedding', subject_name: null, event_title: null,
   ...over,
 });
 const msg = (over: Partial<MessageRow>): MessageRow => ({ id: 'm', request_id: 'r1', sender_id: 'couple-user', body: 'Hi', created_at: '2026-11-09T09:40:00Z', read_at: null, ...over });

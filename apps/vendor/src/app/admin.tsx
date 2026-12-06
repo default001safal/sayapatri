@@ -11,7 +11,7 @@ import { BackHeader, ListCard, TikaChip } from '@/components/ui';
 import { AREAS, CATEGORIES, type CategoryId } from '@/data/categories';
 import { ALL_COUNTRIES, countryByCode } from '@/data/world';
 import * as api from '@/data/api';
-import { monthLabel, todayBs } from '@/lib/bs-calendar';
+import { dateLabel, monthLabel, todayBs, type DateKey } from '@/lib/bs-calendar';
 import { useBusiness, type PastWedding } from '@/store/business';
 import { colors, layout, radius } from '@/theme/tokens';
 
@@ -25,17 +25,138 @@ type Decision = { item: api.ReviewItem; kind: 'needs_more' | 'rejected' };
 export default function AdminScreen() {
   const [tab, setTab] = useState<Tab>('queue');
   const tabs = <Tabs tab={tab} onTab={setTab} />;
-  return tab === 'queue' ? <ReviewQueue tabs={tabs} /> : tab === 'invites' ? <Invites tabs={tabs} /> : <HelpQueue tabs={tabs} />;
+  return tab === 'queue' ? (
+    <ReviewQueue tabs={tabs} />
+  ) : tab === 'invites' ? (
+    <Invites tabs={tabs} />
+  ) : tab === 'asks' ? (
+    <Outreach tabs={tabs} />
+  ) : (
+    <HelpQueue tabs={tabs} />
+  );
 }
 
-type Tab = 'queue' | 'invites' | 'help';
+type Tab = 'queue' | 'invites' | 'asks' | 'help';
 function Tabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hscroll} contentContainerStyle={[styles.hrow, styles.tabs]}>
       <TikaChip label="Verification" on={tab === 'queue'} onPress={() => onTab('queue')} />
       <TikaChip label="Invite vendors" on={tab === 'invites'} onPress={() => onTab('invites')} />
+      <TikaChip label="Families asking" on={tab === 'asks'} onPress={() => onTab('asks')} />
       <TikaChip label="Help" on={tab === 'help'} onPress={() => onTab('help')} />
     </ScrollView>
+  );
+}
+
+/**
+ * Businesses families have asked for, oldest first — the one queue that matters while we're still
+ * getting vendors on. Each row has the ask, how to reach them, and the message to send. Marking it
+ * sent takes it off the list; the ask itself stays, and the business sees it when they claim.
+ */
+function Outreach({ tabs }: { tabs: ReactNode }) {
+  const toast = useBusiness((s) => s.showToast);
+  const [items, setItems] = useState<api.OpenAsk[] | null>(null);
+  const [ne, setNe] = useState(true);
+  const load = useCallback(
+    () =>
+      api.openAsks().then(setItems, (err: unknown) => {
+        toast({ text: err instanceof Error ? err.message : 'Couldn’t load the queue.', icon: 'information-circle' });
+        setItems([]);
+      }),
+    [toast],
+  );
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const sent = async (id: string) => {
+    try {
+      await api.askSent(id);
+      await load();
+    } catch (err) {
+      toast({ text: err instanceof Error ? err.message : 'That didn’t save.', icon: 'information-circle' });
+    }
+  };
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={styles.head}>
+        <BackHeader
+          title="Families asking"
+          ne="सोधपुछ"
+          sub={items ? `${items.length} to take to them` : 'Loading…'}
+          right={<TextButton label={ne ? 'नेपाली' : 'English'} size={14} onPress={() => setNe(!ne)} />}
+        />
+        {tabs}
+      </View>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {items?.length === 0 ? (
+          <AppText size={15} color={colors.muted} align="center" style={styles.empty}>
+            Nothing waiting. When a family asks for a business that hasn’t joined, it shows up here with the message to send.
+          </AppText>
+        ) : null}
+        {items?.map((i) => {
+          const reach = i.contact_phone ?? i.contact_handle;
+          const message = askMessage(i, ne);
+          return (
+            <ListCard key={i.ask_id}>
+              <View style={styles.invite}>
+                <AppText size={13} weight="bold" color={colors.sindoor}>
+                  {`${i.asks_so_far ?? 1} ${(i.asks_so_far ?? 1) === 1 ? 'family' : 'families'} · asked ${new Date(i.asked_at!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`}
+                </AppText>
+                <AppText size={16} weight="bold">{i.business}</AppText>
+                <AppText size={13} color={colors.muted}>
+                  {`${CATEGORIES.find((c) => c.id === i.category)?.label ?? i.category} · ${i.area}${reach ? ` · ${reach}` : ' · no way to reach them yet'}`}
+                </AppText>
+                <AppText size={13.5} lineHeight={19} style={styles.gap}>
+                  {[i.date_bs ? `For ${dateLabel(i.date_bs as DateKey)}` : 'Date not fixed', i.guests ? `${i.guests} guests` : null, i.note ? `“${i.note}”` : null].filter(Boolean).join(' · ')}
+                </AppText>
+                <AppText size={13} lineHeight={19} color={colors.muted} style={styles.gap}>
+                  {message}
+                </AppText>
+                <View style={styles.inviteActions}>
+                  {i.contact_phone ? (
+                    <TextButton label="Send on WhatsApp" size={14} color={colors.sindoor} onPress={() => openWhatsApp(i.contact_phone!, message)} />
+                  ) : null}
+                  <TextButton label="Copy / share" size={14} onPress={() => Share.share({ message }).catch(() => undefined)} />
+                  <TextButton label="Marked sent" size={14} color={colors.muted} onPress={() => sent(i.ask_id!)} />
+                </View>
+              </View>
+            </ListCard>
+          );
+        })}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+/** wa.me wants the number bare: no plus, no spaces, no brackets. */
+const openWhatsApp = (phone: string, text: string) =>
+  Linking.openURL(`https://wa.me/${phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(text)}`).catch(() => undefined);
+
+/**
+ * What we send a business families have asked for. Nepali by default, because most of them read
+ * it more easily — written the way somebody would actually say it, not translated word for word.
+ */
+function askMessage(i: api.OpenAsk, ne: boolean): string {
+  const n = i.asks_so_far ?? 1;
+  const name = i.business ?? '';
+  const code = i.code ?? '';
+  if (ne) {
+    return (
+      `नमस्ते! सयपत्री एपमा ${n} ${n === 1 ? 'परिवारले' : 'परिवारले'} ${name} खोज्नुभएको छ। ` +
+      `सयपत्री त्यो एप हो जहाँ परिवारले बिहे, पास्नी, ब्रतबन्ध वा पूजाको लागि मान्छे खोज्छन्। ` +
+      `तपाईंको व्यवसाय हामीले नै राखिदिएका छौँ, उनीहरूले भेट्न सकून् भनेर — लिस्टिङ तपाईंको हो, चाहनुहुन्छ भने। ` +
+      `“Sayapatri for vendors” एप हाल्नुहोस्, “I have an invite code” थिच्नुहोस् र ${code} राख्नुहोस्; कसले सोधेको छ तुरुन्तै देख्नुहुन्छ। ` +
+      `राख्न मन छैन भने यही म्यासेजमा भन्नुहोस्, हटाइदिन्छौँ।`
+    );
+  }
+  return (
+    `Namaste! ${n} ${n === 1 ? 'family' : 'families'} on Sayapatri asked for ${name}. ` +
+    `Sayapatri is the app where families find people for a wedding, pasni, bratabandha or puja. ` +
+    `We listed your business ourselves so they could find you — the listing is yours whenever you want it. ` +
+    `Install “Sayapatri for vendors”, tap “I have an invite code” and enter ${code}, and you’ll see who’s asking. ` +
+    `If you’d rather not be listed, just reply here and we’ll take it down.`
   );
 }
 
@@ -235,6 +356,7 @@ function Invites({ tabs }: { tabs: ReactNode }) {
   const [country, setCountry] = useState('NP');
   const [area, setArea] = useState('Kathmandu');
   const [note, setNote] = useState('');
+  const [contact, setContact] = useState('');
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<{ name: string; code: string } | null>(null);
   const areas = country === 'NP' ? AREAS : countryByCode(country).metros;
@@ -254,10 +376,11 @@ function Invites({ tabs }: { tabs: ReactNode }) {
   const add = async () => {
     setBusy(true);
     try {
-      const { code } = await api.addListing({ name: name.trim(), category, area, country, note: note.trim() });
+      const { code } = await api.addListing({ name: name.trim(), category, area, country, note: note.trim(), contact: contact.trim() });
       setMade({ name: name.trim(), code });
       setName('');
       setNote('');
+      setContact('');
       await load();
     } catch (err) {
       toast({ text: err instanceof Error ? err.message : 'That didn’t save. Try again.', icon: 'information-circle' });
@@ -286,7 +409,7 @@ function Invites({ tabs }: { tabs: ReactNode }) {
           <View style={styles.pad}>
             <AppText size={17} weight="bold">Add a business</AppText>
             <AppText size={13.5} lineHeight={19} color={colors.muted}>
-              It stays hidden. Send the owner the code; they claim it, add photos and prices, and it comes to the queue like any other.
+              It goes up straight away, marked as not signed up yet — families can find them and ask them to join. Send the owner the code and the listing becomes theirs.
             </AppText>
             <TextField label="Business name" value={name} onChangeText={setName} placeholder="e.g. Himalayan Lens Studio" style={styles.gap} />
             <AppText size={14} weight="semibold" style={styles.label}>What they do</AppText>
@@ -317,7 +440,17 @@ function Invites({ tabs }: { tabs: ReactNode }) {
                 <Chip key={a} label={a} selected={area === a} height={36} size={13.5} onPress={() => setArea(a)} />
               ))}
             </View>
-            <TextField label="Note for us (optional)" value={note} onChangeText={setNote} placeholder="Who it’s for, how you’ll send it" style={styles.gap} />
+            <TextField
+              label="How to reach them"
+              value={contact}
+              onChangeText={setContact}
+              placeholder="98… or @their_instagram"
+              style={styles.gap}
+            />
+            <AppText size={12.5} lineHeight={17} color={colors.muted}>
+              Ours alone — never shown in the app. A phone number lets us message them when a family asks.
+            </AppText>
+            <TextField label="Note for us (optional)" value={note} onChangeText={setNote} placeholder="Where you found them" style={styles.gap} />
             <View style={styles.actions}>
               <PrimaryButton label={busy ? 'Adding…' : 'Add and get a code'} disabled={!name.trim() || !area || busy} onPress={add} />
             </View>
@@ -342,7 +475,7 @@ function Invites({ tabs }: { tabs: ReactNode }) {
         ))}
       </ScrollView>
 
-      <Dialog visible={made !== null} onClose={() => setMade(null)} title={`${made?.name ?? ''} is added`} body="Send them this code. It works once, for 60 days.">
+      <Dialog visible={made !== null} onClose={() => setMade(null)} title={`${made?.name ?? ''} is listed`} body="They're up now. Send them this code when you reach out — it works once, for 60 days.">
         <View style={styles.code}>
           <AppText size={28} weight="bold" style={{ letterSpacing: 4 }} accessibilityLabel={`Invite code ${made?.code ?? ''}`}>
             {made?.code ?? ''}

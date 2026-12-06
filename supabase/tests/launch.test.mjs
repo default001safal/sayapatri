@@ -74,11 +74,14 @@ export default [
   }],
 
   // ---------- D8: invites ----------
-  ['an added listing is hidden, unowned, and comes with a readable code', async (t) => {
+  ['an added listing is up from the start, unowned, and comes with a readable code', async (t) => {
+    // A listing we scouted is visible straight away — a family finding them is what gets the
+    // business to sign up. The card says plainly that they haven't joined, and scouted.test.mjs
+    // holds the line that it carries no price, no calendar and no promise of a reply.
     const l = await addListing(t);
     t.eq(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(l.code), true, `code ${l.code}`);
-    const [v] = await t.q(`select owner_id, published, currency, slug from public.vendors where id = $1`, [l.vendor_id]);
-    t.eq([v.owner_id, v.published, v.currency], [null, false, 'NPR'], 'listing');
+    const [v] = await t.q(`select owner_id, published, currency, slug, listed_by::text from public.vendors where id = $1`, [l.vendor_id]);
+    t.eq([v.owner_id, v.published, v.currency, v.listed_by], [null, true, 'NPR', 'scouted'], 'listing');
     t.eq(v.slug.startsWith('lokta-press-'), true, `slug ${v.slug}`);
     const abroad = await addListing(t, 'Dallas Cards', 'us');
     t.eq((await t.q(`select country, currency from public.vendors where id = $1`, [abroad.vendor_id]))[0], { country: 'US', currency: 'USD' }, 'abroad');
@@ -92,7 +95,10 @@ export default [
     const [mine] = await t.as(u.id, `select public.my_vendor_id() as id`);
     t.eq(mine.id, l.vendor_id, 'now theirs');
     t.eq((await t.q(`select status from public.vendor_verifications where vendor_id = $1`, [l.vendor_id]))[0].status, 'draft', 'ready for review');
-    t.eq((await t.q(`select published from public.vendors where id = $1`, [l.vendor_id]))[0].published, false, 'still hidden until review');
+    // The listing was already up, and claiming it doesn't take it down — they inherit it as it
+    // stands and fill in the rest. The verified badge is still review's to give.
+    const [now] = await t.q(`select published, verified_in from public.vendors where id = $1`, [l.vendor_id]);
+    t.eq([now.published, now.verified_in], [true, null], 'theirs now, still unverified');
     // Used once.
     const [again] = await t.as(w.stranger, `select public.claim_vendor($1) as id`, [l.code]);
     t.eq(again.id, null, 'a used code does nothing');
@@ -150,7 +156,7 @@ export default [
     t.eq(out.map((r) => [r.line, r.problem]), [[2, null], [3, null], [4, null], [5, 'No name'], [6, '"juggler" isn\'t a kind of vendor we know'], [7, 'Already on Sayapatri'], [8, null]], 'rows');
     t.eq(out.filter((r) => r.code).length, 4, 'four codes');
     const [us] = await t.q(`select category, country, currency, place, published, owner_id from public.vendors where name = 'Lokta Press'`);
-    t.eq(us, { category: 'cards', country: 'US', currency: 'USD', place: 'Irving', published: false, owner_id: null }, 'abroad row');
+    t.eq(us, { category: 'cards', country: 'US', currency: 'USD', place: 'Irving', published: true, owner_id: null }, 'abroad row');
     t.eq((await t.q(`select category from public.vendors where name = 'Comma Studio'`))[0].category, 'decor', 'comma-separated');
     await t.fails(w.admin, `select * from public.import_listings('x')`, [], /permission/);
   }],

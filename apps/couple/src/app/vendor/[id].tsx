@@ -12,8 +12,8 @@ import { Mark } from '@/components/Mark';
 import { RequestSheet } from '@/components/RequestSheet';
 import { ratingText, ReviewCard } from '@/components/reviews';
 import { NeEyebrow } from '@/components/ui';
-import { FilmBadge, galleryFor, HeartButton, VendorPhoto } from '@/components/vendors';
-import { AREA_NE, defaultPackage, getCategory, getPackage, getVendor, vendorCurrency, weddingsFor, type Availability, type Vendor } from '@/data/vendors';
+import { FilmBadge, galleryFor, HeartButton, NotJoinedChip, VendorPhoto } from '@/components/vendors';
+import { AREA_NE, askLine, defaultPackage, getCategory, getPackage, getVendor, joined, vendorCurrency, weddingsFor, type Availability, type Vendor } from '@/data/vendors';
 import * as api from '@/data/api';
 import { SAMPLE_REVIEWS } from '@/data/reviews';
 import { countryByCode, money } from '@/data/world';
@@ -56,6 +56,11 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
   const [requesting, setRequesting] = useState(false);
   const [pastPhoto, setPastPhoto] = useState(false);
   const [pkgId, setPkgId] = useState(defaultPackage(vendor, place.celebration?.kind)?.id);
+  // A business we listed that hasn't signed up: no prices, no calendar, nobody to answer a
+  // request. The page says so and offers the one thing that helps — asking them to come.
+  const here = joined(vendor);
+  const asked = usePlanner((st) => st.asked[vendor.id]);
+  const ask = usePlanner((st) => st.askVendor);
   const reviews = useVendorReviews(vendor);
   useEffect(() => track('vendor_viewed', { category: vendor.category }), [vendor.id, vendor.category]);
   const cat = getCategory(vendor.category);
@@ -65,11 +70,17 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
   const estimate = priceFor(vendor, guests, pkgId);
   const about =
     vendor.about ??
-    `${vendor.name} is a ${cat.short.toLowerCase()} team in ${vendor.area}. Our team checked their photos, past work, social pages and prices in ${vendor.verifiedIn}.`;
+    (here
+      ? `${vendor.name} is a ${cat.short.toLowerCase()} team in ${vendor.area}. Our team checked their photos, past work, social pages and prices in ${vendor.verifiedIn}.`
+      : `${vendor.name} is a ${cat.short.toLowerCase()} team in ${vendor.area}. We found them while looking for people who do this work well — everything beyond that is theirs to tell you.`);
 
   const share = async () => {
     try {
-      await Share.share({ message: `${vendor.name} on Sayapatri: verified ${cat.short.toLowerCase()} in ${vendor.area}, ${vendor.prices[0] ? priceValue(vendor.prices[0], cur) : ''}.` });
+      await Share.share({
+        message: here
+          ? `${vendor.name} on Sayapatri: verified ${cat.short.toLowerCase()} in ${vendor.area}, ${vendor.prices[0] ? priceValue(vendor.prices[0], cur) : ''}.`
+          : `${vendor.name}, ${cat.short.toLowerCase()} in ${vendor.area}. They're listed on Sayapatri but haven't joined yet — families are asking for them.`,
+      });
     } catch {
       showToast({ text: 'Sharing isn’t available here. Try from your phone.', icon: 'information-circle' });
     }
@@ -105,13 +116,17 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
           </AppText>
 
           <View style={styles.badges}>
-            <View style={[styles.badge, styles.badgeGreen]}>
-              <Icon name="checkmark-badge-01" size={14} color={colors.green} strokeWidth={1.8} />
-              <AppText size={12.5} lineHeight={16} weight="bold" color={colors.green}>
-                {`Verified ${vendor.verifiedIn}`}
-              </AppText>
-            </View>
-            {weddingsFor(vendor) ? (
+            {here ? (
+              <View style={[styles.badge, styles.badgeGreen]}>
+                <Icon name="checkmark-badge-01" size={14} color={colors.green} strokeWidth={1.8} />
+                <AppText size={12.5} lineHeight={16} weight="bold" color={colors.green}>
+                  {`Verified ${vendor.verifiedIn}`}
+                </AppText>
+              </View>
+            ) : (
+              <NotJoinedChip />
+            )}
+            {here && weddingsFor(vendor) ? (
               <View style={[styles.badge, styles.badgeLokta]}>
                 <Icon name="favourite" size={13} color={colors.sindoor} fill={colors.sindoor} strokeWidth={1.8} />
                 <AppText size={12.5} lineHeight={16} weight="semibold">
@@ -126,7 +141,23 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
             {vendor.shipsAbroad ? <Badge text="Ships abroad" icon="ship" gold /> : null}
           </View>
 
-          {vendor.packages?.length ? (
+          {!here ? (
+            <OutlineCard style={styles.paper}>
+              <AppText size={14.5} lineHeight={22}>
+                {`We listed ${vendor.name} so families planning in ${vendor.area} could find them. They haven’t joined Sayapatri yet, so there are no prices here, no calendar, and nobody to answer a request.`}
+              </AppText>
+              <AppText size={14.5} lineHeight={22} style={styles.askNote}>
+                {asked
+                  ? 'We’ll take your ask to them, with your date and how many are coming. If they join, their reply lands in your chats.'
+                  : 'Ask them to join and we’ll take it to them, with your date and how many are coming. If they join, you’ll hear from them here.'}
+              </AppText>
+              {!asked && (vendor.asks ?? 0) > 0 ? (
+                <AppText size={14.5} lineHeight={22} weight="bold" style={styles.askNote}>
+                  {askLine(vendor)}
+                </AppText>
+              ) : null}
+            </OutlineCard>
+          ) : vendor.packages?.length ? (
             <>
               <AppText font="display" size={19} lineHeight={24} accessibilityRole="header" style={styles.section}>
                 Packages
@@ -200,6 +231,7 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
           </View>
           )}
 
+          {!here ? null : (
           <AppText font="display" size={19} lineHeight={24} accessibilityRole="header" style={styles.section}>
             {place.usesLagan ? (
               <>
@@ -209,7 +241,8 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
               `Your ${place.celebration ? place.title.split(' in ')[0].toLowerCase() : 'date'} in ${place.city}`
             )}
           </AppText>
-          {laganDates.length ? (
+          )}
+          {!here ? null : laganDates.length ? (
             <OutlineCard style={styles.paper}>
               {laganDates.map((key, i) => (
                 <DateRow key={key} dateKey={key} status={availabilityFor(vendor, key)} first={i === 0} booked={bookedOn === key} ad={!place.usesLagan} />
@@ -263,6 +296,19 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
       </View>
 
       <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
+        {!here ? (
+          asked ? (
+            <PrimaryButton
+              label={askLine(vendor, asked)}
+              accessibilityLabel={`${askLine(vendor, asked)}. We'll take it to them.`}
+              onPress={() => showToast({ text: 'We’ll take it to them, with your date.', icon: 'checkmark-badge-01' })}
+              style={[styles.flex, styles.green]}
+            />
+          ) : (
+            <PrimaryButton label="Ask them to join" onPress={() => ask(vendor.id)} style={styles.flex} />
+          )
+        ) : (
+          <>
         <IconButton icon="bubble-chat" label={thread ? 'Open chat' : 'Message'} size={52} bordered strokeWidth={1.6} onPress={() => (thread ? openChat(vendor.id) : setRequesting(true))} />
         {bookedOn ? (
           <PrimaryButton label={`Booked for ${day(bookedOn)}`} onPress={() => openChat(vendor.id)} style={[styles.flex, styles.green]} />
@@ -272,6 +318,8 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
           <PrimaryButton label={requestLabel(getPackage(vendor, pkgId)?.name, day(firstFree))} onPress={() => setRequesting(true)} style={styles.flex} />
         ) : (
           <PrimaryButton label="Ask Mala for someone free" onPress={() => goToTab('/mala')} style={styles.flex} />
+        )}
+          </>
         )}
       </View>
 
@@ -381,6 +429,7 @@ function VendorNotFound() {
 }
 
 const styles = StyleSheet.create({
+  askNote: { marginTop: 10 },
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.canvas },
   scroll: { paddingBottom: 24 },

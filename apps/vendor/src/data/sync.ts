@@ -31,11 +31,11 @@ async function refresh() {
   const userId = useSession.getState().userId;
   if (!userId) return;
   try {
-    const [requests, { vendor }] = await Promise.all([api.loadRequests(userId), api.loadBusiness(userId)]);
+    const [requests, { vendor }, asks] = await Promise.all([api.loadRequests(userId), api.loadBusiness(userId), api.loadAsks().catch(() => [])]);
     if (!vendor) return;
     const b = api.toBusiness(vendor, requests);
     // Only what others can change: the vendor's own edits are already here.
-    useBusiness.getState().hydrate({ requests, calendar: b.calendar, verification: b.verification });
+    useBusiness.getState().hydrate({ requests, asks, calendar: b.calendar, verification: b.verification });
   } catch (err) {
     toast(err);
   }
@@ -80,8 +80,10 @@ export function loadEverything(): Promise<void> {
       return;
     }
     const requests = await api.loadRequests(userId);
+    // Families who asked for them before they were here. An older database has no asks yet.
+    const asks = await api.loadAsks().catch(() => []);
     const { vendorId, ...rest } = api.toBusiness(vendor, requests);
-    b.hydrate({ ...rest, vendorId, requests, owner, notify, onboarded: true });
+    b.hydrate({ ...rest, vendorId, requests, asks, owner, notify, onboarded: true });
     listen(vendorId, userId);
     registerForPush().catch(() => undefined);
   })()

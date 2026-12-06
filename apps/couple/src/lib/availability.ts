@@ -23,6 +23,9 @@ function hash(input: string): number {
  * date a couple picks has something to show.
  */
 export function availabilityFor(vendor: Vendor, key: DateKey): Availability {
+  // A business we listed ourselves keeps no calendar here, so every day is an unknown rather than
+  // a free one. That keeps them out of "free on your dates" everywhere at once.
+  if (vendor.joined === false) return 'pending';
   const known = vendor.availability[key];
   if (known) return known;
   if (!DEMO) return 'free';

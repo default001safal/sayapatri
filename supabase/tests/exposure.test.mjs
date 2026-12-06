@@ -3,14 +3,14 @@
 // unless told otherwise).
 
 const CALLABLE_SIGNED_OUT = [
-  'bs_label', 'can_plan', 'can_see_request', 'can_write_request', 'category_from_word', 'is_admin', 'is_couple', 'is_vendor_owner',
+  'bs_label', 'can_plan', 'can_see_request', 'can_write_request', 'category_from_word', 'decline_listing', 'is_admin', 'is_couple', 'is_vendor_owner',
   'is_wedding_member', 'search_vendors', 'sees_money', 'try_uuid', 'vendor_free_on', 'vendor_from_amount', 'vendor_visible', 'word_describes',
 ];
 const CALLABLE_SIGNED_IN = [
   ...CALLABLE_SIGNED_OUT,
-  'admin_add_listing', 'admin_invite', 'archive_vendor', 'cancel_request', 'claim_vendor', 'confirm_booking',
+  'admin_add_listing', 'admin_invite', 'archive_vendor', 'ask_sent', 'ask_vendor', 'cancel_request', 'claim_vendor', 'confirm_booking',
   'decline_request', 'delete_my_account', 'ensure_my_profile', 'event_title', 'feedback_done', 'feedback_inbox', 'funnel', 'hide_review', 'hold_date', 'leave_review',
-  'mala_candidates', 'my_requests', 'my_vendor_id', 'open_invites', 'reply_to_review', 'review_queue', 'review_vendor',
+  'mala_candidates', 'my_asks', 'my_requests', 'my_vendor_id', 'open_asks', 'open_invites', 'reply_to_review', 'review_queue', 'review_vendor',
   'send_quote', 'set_visit', 'booking_payment', 'start_payment', 'mark_advance_paid',
   // Co-plan
   'cancel_invite', 'cast_vote', 'create_invite', 'decide_join', 'leave_wedding', 'preview_invite', 'redeem_invite', 'remove_member',

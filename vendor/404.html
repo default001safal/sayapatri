@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sayapatri</title>
+<script>
+  // Keep the path the person asked for, and let the app read it back on the other side.
+  var base = "/sayapatri";
+  var p = location.pathname.slice(base.length);
+  var app = p.indexOf('/vendor/') === 0 ? '/vendor' : p.indexOf('/app/') === 0 ? '/app' : null;
+  if (app) {
+    var rest = p.slice(app.length) || '/';
+    location.replace(base + app + '/?/' + rest.replace(/^\//, '') + location.search.replace('?', '&') + location.hash);
+  } else {
+    location.replace(base + '/');
+  }
+</script>
+</head><body></body></html>

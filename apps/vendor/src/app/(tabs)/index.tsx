@@ -11,7 +11,7 @@ import { lockedToast, MalaIntro, MonthSheet } from '@/components/mala';
 import { RequestRow } from '@/components/requests';
 import { DEMO } from '@/lib/mode';
 import * as api from '@/data/api';
-import { bothCalendars, planNow } from '@/lib/launch';
+import { atLeast, bothCalendars, PLAN_NAME, planNow } from '@/lib/launch';
 import { page, useWide, wideColumn } from '@/lib/web';
 import { LoktaGroup, NeEyebrow } from '@/components/ui';
 import { addMonths, fromKey, toAD, toKey, todayBs, toNepaliDigits, weekdayShort, type DateKey } from '@/lib/bs-calendar';
@@ -52,7 +52,7 @@ export default function TodayScreen() {
     if (DEMO || !b.vendorId) return;
     api.myStats(30).then(setStats, () => undefined);
   }, [b.vendorId]);
-  const founding = b.foundingNo !== undefined && planNow(b.plan, b.planUntil) === 'premium';
+  const founding = b.foundingNo !== undefined && atLeast(planNow(b.plan, b.planUntil), 'premium');
   const [month, setMonth] = useState(false);
 
   // The sidebar already names the business and says where verification stands, so on a desktop
@@ -103,7 +103,7 @@ export default function TodayScreen() {
                 {`Founding vendor #${b.foundingNo}`}
               </AppText>
               <AppText size={13} lineHeight={18} color="rgba(255,255,255,0.86)">
-                {`Premium, free until ${bothCalendars(b.planUntil ?? '2027-07-17')}`}
+                {`${PLAN_NAME[planNow(b.plan, b.planUntil)]}, free until ${bothCalendars(b.planUntil ?? '2027-07-17')}`}
               </AppText>
             </View>
             <Icon name="arrow-right-01" size={18} color={colors.white} strokeWidth={2} />
@@ -257,7 +257,7 @@ export default function TodayScreen() {
           )}
         </View>
         <View style={styles.malaMonth}>
-          <SparkPill label="Explain my month with Mala" onPress={() => (planNow(b.plan, b.planUntil) === 'premium' ? setMonth(true) : lockedToast('premium'))} />
+          <SparkPill label="Explain my month with Mala" onPress={() => (atLeast(planNow(b.plan, b.planUntil), 'premium') ? setMonth(true) : lockedToast('premium'))} />
         </View>
         {month ? <MonthSheet stats={stats} onClose={() => setMonth(false)} /> : null}
           </View>

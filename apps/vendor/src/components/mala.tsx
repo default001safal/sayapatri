@@ -18,7 +18,7 @@ export const MALA_PLANS: { plan: Plan; title: string; sub: string }[] = [
   { plan: 'pro', title: 'Replies and quotes, drafted', sub: 'For every request, with your own packages and prices' },
   { plan: 'premium', title: 'Your month explained, captions written', sub: 'What your numbers mean, and posts for your Instagram' },
 ];
-const RANK: Record<Plan, number> = { free: 0, pro: 1, premium: 2 };
+const RANK: Record<Plan, number> = { free: 0, pro: 1, premium: 2, business: 3 };
 
 /** Mala, introduced: on Home for a new page, and at the top of her own screen. */
 export function MalaIntro({ compact = false }: { compact?: boolean }) {

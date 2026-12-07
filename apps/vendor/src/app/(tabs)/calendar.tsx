@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
+import { Chip } from '@/components/buttons';
 import { Segmented } from '@/components/controls';
 import { RequestRow } from '@/components/requests';
 import { DateNumeral, TabTitle } from '@/components/ui';
@@ -13,6 +14,7 @@ import { page } from '@/lib/web';
 import { plural } from '@/lib/format';
 import { saaitDays } from '@/lib/saait';
 import { isClosed, packageFor, sayDay, useBusiness, type DayState } from '@/store/business';
+import { useExtras } from '@/store/extras';
 import { colors, layout, radius } from '@/theme/tokens';
 
 const STATES: { value: DayState; label: string }[] = [
@@ -29,10 +31,22 @@ const SAID: Record<DayState, string> = {
   closed: 'is closed. Couples won’t be able to ask for it.',
 };
 
-/** Your patro: tap a day to see who asked for it and set it free, held, booked or closed. */
+/**
+ * Your patro: tap a day to see who asked for it and set it free, held, booked or closed. A
+ * business with halls or teams (Business) switches between their calendars at the top.
+ */
 export default function CalendarScreen() {
-  const { day } = useLocalSearchParams<{ day?: string }>();
-  const { calendar, requests, packages, setDay, showToast, country } = useBusiness();
+  const { day, space } = useLocalSearchParams<{ day?: string; space?: string }>();
+  const { calendar: main, requests, packages, setDay: setMainDay, showToast, country, vendorId } = useBusiness();
+  const { spaces, loaded, load, setSpaceDay } = useExtras();
+  useEffect(() => {
+    if (vendorId && !loaded) load();
+  }, [vendorId, loaded, load]);
+  const [spaceId, setSpaceId] = useState<string | undefined>(space);
+  if (space && space !== spaceId && spaces.some((s) => s.id === space)) setSpaceId(space);
+  const current = spaces.find((s) => s.id === spaceId);
+  const calendar = current ? current.days : main;
+  const setDay = (key: DateKey, next: DayState) => (current ? setSpaceDay(current.id, key, next) : setMainDay(key, next));
   // A vendor abroad works in Gregorian months; the days underneath are the same.
   const ad = country !== 'NP';
 
@@ -77,6 +91,14 @@ export default function CalendarScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
         <TabTitle title="Calendar" ne="पात्रो" />
+        {spaces.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.spaces}>
+            <Chip label="Main" selected={!current} onPress={() => setSpaceId(undefined)} height={38} size={14} />
+            {spaces.map((s) => (
+              <Chip key={s.id} label={s.name} selected={current?.id === s.id} onPress={() => setSpaceId(s.id)} height={38} size={14} />
+            ))}
+          </ScrollView>
+        ) : null}
         <View style={styles.box}>
           <VendorCalendar ad={ad} view={view} onView={setView} states={calendar} requests={asked} selected={selected} onSelect={setSelected} />
           <CalendarKey />
@@ -98,7 +120,7 @@ export default function CalendarScreen() {
             onChange={(next) => {
               if (next === state) return;
               setDay(selected, next);
-              showToast({ text: `${sayDay(selected, ad)} ${SAID[next]}`, icon: next === 'closed' ? 'calendar-remove-01' : 'calendar-03' });
+              showToast({ text: `${current ? `${current.name}: ` : ''}${sayDay(selected, ad)} ${SAID[next]}`, icon: next === 'closed' ? 'calendar-remove-01' : 'calendar-03' });
             }}
             style={styles.segmented}
           />
@@ -119,6 +141,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },
+  spaces: { gap: 8, paddingTop: 10 },
   box: { marginTop: 10, paddingVertical: 12, paddingHorizontal: 10, borderRadius: radius.xl, backgroundColor: colors.fill },
   dayCard: { marginTop: 14, padding: 14, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
   dayHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },

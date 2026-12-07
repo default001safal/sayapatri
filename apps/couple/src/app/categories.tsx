@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
 import { BackHeader } from '@/components/ui';
-import { CATEGORIES, CATEGORY_GROUPS, NEW_CATEGORIES, useVendors } from '@/data/vendors';
+import { CATEGORIES, CATEGORY_GROUPS, NEW_CATEGORIES, offers, useVendors } from '@/data/vendors';
 import { servingPlace, shippingTo, usePlace } from '@/lib/place';
 import { page } from '@/lib/web';
 import { getEvent } from '@/data/events';
@@ -18,7 +18,7 @@ export default function CategoriesScreen() {
   const all = useVendors();
   const place = usePlace();
   const here = [...servingPlace(all, place), ...(place.abroad ? shippingTo(all, place) : [])];
-  const count = (id: string) => here.filter((v) => v.category === id).length;
+  const count = (id: string) => here.filter((v) => offers(v, id)).length;
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>

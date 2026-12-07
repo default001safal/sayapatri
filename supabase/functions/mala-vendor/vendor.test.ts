@@ -17,6 +17,7 @@ const ok = (name: string, cond: boolean, got?: unknown) => {
 ok('setup is free for everyone', allowed('setup', 'free'));
 ok('reply drafts need Pro', !allowed('reply', 'free') && allowed('reply', 'pro') && allowed('reply', 'premium'));
 ok('report and caption need Premium', !allowed('report', 'pro') && allowed('caption', 'premium'));
+ok('Business has everything Premium has', allowed('report', 'business') && allowed('caption', 'business') && allowed('reply', 'business'));
 ok('a plan past its end is Free', planNow('premium', '2027-07-16', '2027-07-17') === 'free');
 ok('a plan on its last day still counts', planNow('premium', '2027-07-17', '2027-07-17') === 'premium');
 

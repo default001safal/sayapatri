@@ -1,7 +1,7 @@
 // Database rows into what the screens show. From apps/couple:  npx tsx src/data/mappers.test.ts
 import { groupRequests, toCelebrations, toSavedMala, toThreads, toVendor, type RequestRow, type VendorRow } from '@/data/mappers';
 import { convert, money, serves, ships } from '@/data/world';
-import { askLine, countVerified } from '@/data/vendors';
+import { areasOf, askLine, countVerified, offers } from '@/data/vendors';
 import { availabilityFor, freeCount } from '@/lib/availability';
 import { celebrationsFor, placeOf } from '@/data/celebrations';
 
@@ -48,7 +48,7 @@ console.log('\nConversations');
 const ME = 'me', VENDOR = 'them';
 const req = (over: Partial<RequestRow>): RequestRow => ({
   id: 'r1', wedding_id: 'w', vendor_id: 'v1', mala_id: null, celebration_id: null, source: 'Garden mala', date_bs: '2083-11-16', guests: 300, status: 'waiting',
-  hold_until: null, hold_reminded_at: null, vendor_nudged_at: null, visit_at: null, quote_amount: null, quote: null, package_id: null,
+  hold_until: null, hold_reminded_at: null, vendor_nudged_at: null, family_nudged_at: null, visit_at: null, quote_amount: null, quote: null, package_id: null,
   created_at: '2026-11-08T10:00:00Z', updated_at: '2026-11-08T10:00:00Z', asked_by: null, messages: [], ...over,
 });
 const t1 = toThreads([
@@ -119,6 +119,24 @@ ok('"verified" counts only the ones who are here', countVerified([mine, toVendor
 ok('the ask line says who asked, and what you did', [askLine(mine), askLine(mine, 1), askLine(mine, 2), askLine(mine, 4)].join(' | ') ===
   '3 families asked them to join | You asked them to join | You and 1 other family asked | You and 3 other families asked',
   [askLine(mine), askLine(mine, 1), askLine(mine, 2), askLine(mine, 4)]);
+
+
+console.log('\nBusiness: trades, branches, spaces');
+const big = toVendor(vendorRow({
+  vendor_categories: [{ category: 'catering' }],
+  vendor_branches: [{ area: 'Pokhara', place: 'Lakeside' }],
+  vendor_spaces: [
+    { name: 'Banquet', capacity: 800, space_availability: [{ date_bs: '2083-11-11', status: 'pending' }, { date_bs: '2083-11-16', status: 'booked' }] },
+    { name: 'Terrace', capacity: 120, space_availability: [{ date_bs: '2083-11-11', status: 'booked' }, { date_bs: '2083-11-16', status: 'booked' }] },
+  ],
+  vendor_availability: [{ date_bs: '2083-11-11', status: 'booked' }, { date_bs: '2083-11-16', status: 'booked' }],
+}), url);
+ok('a venue that caters is found under both', offers(big, 'venue') && offers(big, 'catering') && !offers(big, 'photo'));
+ok('a branch is another area it works', areasOf(big).join() === 'Lalitpur,Pokhara' && serves(big, 'NP', 'Pokhara') && !serves(v, 'NP', 'Pokhara'));
+ok('a day is as open as its most open space', big.availability['2083-11-11'] === 'pending', big.availability);
+ok('booked everywhere is booked', big.availability['2083-11-16'] === 'booked', big.availability);
+ok('the spaces are named', big.spaces?.map((s) => s.name).join() === 'Banquet,Terrace');
+ok('a day only the main calendar marked is free while a space is', toVendor(vendorRow({ vendor_spaces: [{ name: 'Lawn', capacity: null, space_availability: [] }] }), url).availability['2083-11-11'] === undefined);
 
 const rows = toCelebrations([
   { id: 'b', kind: 'wedding', country: 'NP', city: 'Kathmandu', date_bs: null, guests: null, sort: 1 },

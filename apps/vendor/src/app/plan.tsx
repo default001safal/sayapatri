@@ -7,16 +7,14 @@ import { Icon } from '@/components/Icon';
 import { Mark } from '@/components/Mark';
 import { BackHeader } from '@/components/ui';
 import { money } from '@/data/world';
-import { bothCalendars, PLAN_NAME, PLAN_ROWS, planNow, useLaunchInfo, type Plan } from '@/lib/launch';
+import { bothCalendars, PLAN_NAME, PLAN_NE, PLAN_ROWS, PLANS, planNow, useLaunchInfo, type Plan } from '@/lib/launch';
 import { page } from '@/lib/web';
 import { useBusiness } from '@/store/business';
 import { colors, radius } from '@/theme/tokens';
 
-const PLANS: Plan[] = ['free', 'pro', 'premium'];
-
 /**
  * Your plan: where you stand (a founding vendor, and until when), what happens next, and the
- * three plans side by side. Nothing is charged in the app yet; this says what will be.
+ * four plans side by side. Nothing is charged in the app yet; this says what will be.
  */
 export default function PlanScreen() {
   const b = useBusiness();
@@ -25,7 +23,9 @@ export default function PlanScreen() {
   const [shown, setShown] = useState<Plan>(now === 'free' ? 'pro' : now);
   const founding = b.foundingNo !== undefined;
   const until = b.planUntil ? bothCalendars(b.planUntil) : undefined;
-  const price = (p: Plan) => (p === 'free' ? 'Free, always' : `${money(p === 'pro' ? l.proPrice : l.premiumPrice, 'NPR')} a month`);
+  const monthly: Record<Plan, number> = { free: 0, pro: l.proPrice, premium: l.premiumPrice, business: l.businessPrice };
+  const price = (p: Plan) => (p === 'free' ? 'Free, always' : `${money(monthly[p], 'NPR')} a month`);
+  const founded = b.plan === 'business' ? 'Business' : 'Premium';
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -42,12 +42,12 @@ export default function PlanScreen() {
               {`You’re founding vendor #${b.foundingNo}`}
             </AppText>
             <AppText size={14.5} lineHeight={21} color={colors.muted} style={styles.heroLead}>
-              {`Premium is free until ${until ?? bothCalendars(l.foundingUntil)}. After that, Pro is ${money(l.foundingProPrice, 'NPR')} a month for your first year, half the usual ${money(l.proPrice, 'NPR')}. Or stay on Free: your listing never goes away.`}
+              {`${founded} is free until ${until ?? bothCalendars(l.foundingUntil)}. After that, Pro is ${money(l.foundingProPrice, 'NPR')} a month for your first year, half the usual ${money(l.proPrice, 'NPR')}. Or stay on Free: your listing never goes away.`}
             </AppText>
             <View style={styles.steps}>
-              <Step icon="checkmark-circle-02" text="Now: every Premium feature, free" done />
+              <Step icon="checkmark-circle-02" text={`Now: every ${founded} feature, free`} done />
               <Step icon="notification-01" text="A month before it ends, we remind you" />
-              <Step icon="wallet-01" text={`Then pick Free, Pro at ${money(l.foundingProPrice, 'NPR')}, or Premium`} />
+              <Step icon="wallet-01" text={`Then pick Free, Pro at ${money(l.foundingProPrice, 'NPR')}, Premium or Business`} />
             </View>
           </View>
         ) : (
@@ -57,7 +57,7 @@ export default function PlanScreen() {
             </AppText>
             <AppText size={14.5} lineHeight={21} color={colors.muted} style={styles.heroLead}>
               {now === 'free'
-                ? 'Your listing, prices, calendar and requests are free for as long as you’re here. Pro and Premium bring more couples to you.'
+                ? 'Your listing, prices, calendar and requests are free for as long as you’re here. The paid plans bring more families to you.'
                 : `Until ${until}.`}
             </AppText>
             {l.foundingLeft ? (
@@ -69,13 +69,16 @@ export default function PlanScreen() {
         )}
 
         <AppText size={16} weight="bold" style={styles.section}>
-          The three plans
+          The four plans
         </AppText>
         <View accessibilityRole="tablist" style={styles.tabs}>
           {PLANS.map((p) => (
             <Pressable key={p} accessibilityRole="tab" aria-selected={shown === p} onPress={() => setShown(p)} style={[styles.tab, shown === p && styles.tabOn]}>
-              <AppText size={14.5} weight="bold" color={shown === p ? colors.white : colors.ink}>
+              <AppText size={14} weight="bold" color={shown === p ? colors.white : colors.ink}>
                 {PLAN_NAME[p]}
+              </AppText>
+              <AppText font="ne" size={11.5} lineHeight={15} color={shown === p ? colors.white : colors.muted}>
+                {PLAN_NE[p]}
               </AppText>
               {now === p ? (
                 <AppText size={11} weight="semibold" color={shown === p ? colors.white : colors.muted}>
@@ -87,15 +90,20 @@ export default function PlanScreen() {
         </View>
         <View style={styles.card}>
           <AppText size={18} weight="bold">
-            {price(shown)}
+            {`${PLAN_NAME[shown]} · ${price(shown)}`}
           </AppText>
+          {shown === 'business' ? (
+            <AppText size={13.5} lineHeight={19} color={colors.muted}>
+              {`For hotels, banquets and businesses with more than one hall, branch or trade. Each extra hall or team ${money(l.spacePrice, 'NPR')}, branch ${money(l.branchPrice, 'NPR')}, trade ${money(l.categoryPrice, 'NPR')} a month.`}
+            </AppText>
+          ) : null}
           {shown === 'pro' && founding ? (
             <AppText size={13.5} color={colors.green} weight="semibold">
               {`${money(l.foundingProPrice, 'NPR')} a month for founding vendors, for a year`}
             </AppText>
           ) : null}
           {PLAN_ROWS.map((r, i) => {
-            const v = shown === 'free' ? r.free : shown === 'pro' ? r.pro : r.premium;
+            const v = r[shown];
             return (
               <View key={r.label} style={[styles.row, i === 0 && styles.rowFirst]}>
                 <View style={styles.flex}>
@@ -116,7 +124,7 @@ export default function PlanScreen() {
           })}
         </View>
         <AppText size={13} lineHeight={19} color={colors.muted} style={styles.note}>
-          Nothing is charged in the app yet. Verification, reviews and where you appear in normal search are never for sale.
+          Prices include VAT. Nothing is charged in the app yet. Verification, reviews and where you appear in normal search are never for sale.
         </AppText>
       </ScrollView>
     </SafeAreaView>
@@ -146,7 +154,7 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   section: { marginTop: 26, marginBottom: 10 },
   tabs: { padding: 4, borderRadius: 14, backgroundColor: colors.fill, flexDirection: 'row', gap: 4 },
-  tab: { flex: 1, minHeight: 48, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, minHeight: 54, paddingVertical: 4, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   tabOn: { backgroundColor: colors.sindoor },
   card: { marginTop: 12, padding: 18, borderRadius: radius.lg, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 4 },
   row: { minHeight: 44, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: colors.line },

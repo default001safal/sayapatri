@@ -10,7 +10,7 @@ import { Mark } from '@/components/Mark';
 import { Sheet, SheetLabel } from '@/components/sheet';
 import { BackHeader, TikaChip } from '@/components/ui';
 import { VendorCard, VendorRow } from '@/components/vendors';
-import { CATEGORIES, CATEGORY_GROUPS, countVerified, getCategory, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
+import { areasOf, CATEGORIES, CATEGORY_GROUPS, countVerified, getCategory, offers, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
 import { servesEvent, type EventKind } from '@/data/events';
 import { TRADE_PHOTO } from '@/data/trade-photos';
 import { availabilityFor, freeCount } from '@/lib/availability';
@@ -54,7 +54,7 @@ function matches(v: Vendor, f: Filters, laganDates: DateKey[]) {
     if (f.guests === '600' && v.capacity < 600) return false;
   }
   if (f.kinds.length && (!v.kind || !f.kinds.includes(v.kind))) return false;
-  if (f.areas.length && !f.areas.includes(v.area)) return false;
+  if (f.areas.length && !areasOf(v).some((a) => f.areas.includes(a))) return false;
   const plate = plateOf(v);
   if (f.plate && plate !== undefined) {
     if (f.plate === 'u1500' && plate >= 1500) return false;
@@ -91,13 +91,13 @@ export default function BrowseScreen() {
   const cat = category && CATEGORIES.some((c) => c.id === category) ? getCategory(category as CategoryId) : null;
   // A whole group of kinds, like cards and gifts, when no single kind is asked for.
   const grp = !cat && group ? CATEGORY_GROUPS.find((g) => g.id === group) : undefined;
-  const base = cat ? VENDORS.filter((v) => v.category === cat.id) : grp ? VENDORS.filter((v) => getCategory(v.category).group === grp.id) : list === 'free' ? VENDORS.filter((v) => freeCount(v, laganDates) > 0) : VENDORS;
+  const base = cat ? VENDORS.filter((v) => offers(v, cat.id)) : grp ? VENDORS.filter((v) => getCategory(v.category).group === grp.id) : list === 'free' ? VENDORS.filter((v) => freeCount(v, laganDates) > 0) : VENDORS;
   const sized = base.some((v) => v.capacity !== undefined);
   const plated = base.some((v) => plateOf(v) !== undefined);
   const best = bestDate(laganDates);
   // "Only in Chitwan": worth offering only when some of these vendors are based somewhere else.
   const area = city;
-  const areaNarrows = base.some((v) => v.area === area) && base.some((v) => v.area !== area);
+  const areaNarrows = base.some((v) => areasOf(v).includes(area)) && base.some((v) => !areasOf(v).includes(area));
   const vendors = base.filter((v) => matches(v, filters, laganDates)).sort((a, b) => freeCount(b, laganDates) - freeCount(a, laganDates));
   const noun = cat ? cat.label.toLowerCase() : grp ? grp.label.toLowerCase() : 'vendors';
 
@@ -213,7 +213,7 @@ function FiltersSheet({
 }) {
   const place = usePlace();
   // Where the vendors on this list are based, their city first: any city, not a fixed few.
-  const areas = [...new Set(base.map((v) => v.area))].sort((a, b) => (a === place.city ? -1 : b === place.city ? 1 : a.localeCompare(b)));
+  const areas = [...new Set(base.flatMap(areasOf))].sort((a, b) => (a === place.city ? -1 : b === place.city ? 1 : a.localeCompare(b)));
   const laganDates = place.dates;
   const [f, setF] = useState(initial);
   const n = base.filter((v) => matches(v, f, laganDates)).length;

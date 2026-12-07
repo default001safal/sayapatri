@@ -233,8 +233,8 @@ const DEMO_START: Data = {
   about: 'A walled garden lawn with a covered hall. Mandap setups, a bridal room and parking for 80 cars.',
   rating: 4.7,
   reviewCount: 3,
-  // DEMO ONLY: a founding vendor, on the free Premium months.
-  plan: 'premium',
+  // DEMO ONLY: a founding venue, on the free Business months.
+  plan: 'business',
   planUntil: '2027-07-17',
   foundingNo: 12,
   photos: [],

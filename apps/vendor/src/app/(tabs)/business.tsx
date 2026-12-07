@@ -14,7 +14,7 @@ import { Cover } from '@/components/listing';
 import { Sheet } from '@/components/sheet';
 import { ratingLine } from '@/components/stars';
 import { ListCard, ListRow, TabTitle } from '@/components/ui';
-import { PLAN_NAME, planNow } from '@/lib/launch';
+import { atLeast, PLAN_NAME, planNow } from '@/lib/launch';
 import { getCategory } from '@/data/categories';
 import { plural } from '@/lib/format';
 import { page, useWide, wideColumn } from '@/lib/web';
@@ -112,8 +112,8 @@ export default function BusinessScreen() {
           <ListRow
             iconNode={<MalaMark size={26} />}
             label="An Instagram caption"
-            sub={planNow(b.plan, b.planUntil) === 'premium' ? 'Mala writes it from your page' : 'Premium'}
-            onPress={() => (planNow(b.plan, b.planUntil) === 'premium' ? setSheet('caption') : lockedToast('premium'))}
+            sub={atLeast(planNow(b.plan, b.planUntil), 'premium') ? 'Mala writes it from your page' : 'Premium'}
+            onPress={() => (atLeast(planNow(b.plan, b.planUntil), 'premium') ? setSheet('caption') : lockedToast('premium'))}
           />
         </ListCard>
 
@@ -121,7 +121,8 @@ export default function BusinessScreen() {
           Your team
         </AppText>
         <ListCard>
-          <ListRow first icon="user-add-01" label="People who can reply" value={b.owner} onPress={() => b.showToast({ text: 'Adding your team is coming soon.', icon: 'information-circle' })} />
+          <ListRow first icon="user-add-01" label="People who can reply" sub="Each signs in with their own number" onPress={() => router.push('/team')} />
+          <ListRow icon="calendar-03" label="Halls, branches and trades" sub="Calendars for each hall, other cities, more trades" onPress={() => router.push('/spaces')} />
           <ListRow icon="money-receive-01" label="Payouts" value="Not set up" onPress={() => b.showToast({ text: 'Advances paid in the app are coming soon. Couples pay you directly for now.', icon: 'information-circle' })} />
         </ListCard>
           </View>

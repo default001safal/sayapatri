@@ -1,19 +1,16 @@
-// A copy of supabase/functions/mala-vendor/tasks.ts, so demo builds (no server) draft the same way.
-// Don't edit here: change the function's file and copy it over (src/lib/mala.test.ts checks they match).
-
 // Mala for vendors: what each task asks the model, how its answer is checked, and the drafts made
 // by rules when there is no model. Plain TypeScript, so the tests run without Deno.
 //
 // Mala drafts; the vendor decides. Nothing here writes to the listing. The checks keep Mala to what
 // the vendor said: an amount they never gave is dropped, and so are phone numbers, emails and links.
 
-export type Plan = 'free' | 'pro' | 'premium';
+export type Plan = 'free' | 'pro' | 'premium' | 'business';
 export type Task = 'setup' | 'reply' | 'report' | 'caption';
 export type Lang = 'en' | 'ne';
 
 /** The plan each task needs. Setting up a listing is free for everyone. */
 export const NEEDS: Record<Task, Plan> = { setup: 'free', reply: 'pro', report: 'premium', caption: 'premium' };
-const RANK: Record<Plan, number> = { free: 0, pro: 1, premium: 2 };
+const RANK: Record<Plan, number> = { free: 0, pro: 1, premium: 2, business: 3 };
 
 /** A paid plan past its end date is Free again (the same rule as the apps' planNow). */
 export function planNow(plan: Plan | null | undefined, until: string | null | undefined, today = new Date().toISOString().slice(0, 10)): Plan {

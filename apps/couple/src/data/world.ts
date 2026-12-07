@@ -38,10 +38,10 @@ export const sameArea = (a: string, b: string) => a === b || (VALLEY.includes(a)
 export type Reach = 'local' | 'country' | 'abroad';
 
 /** Does a vendor work a celebration in this place? Mirrors public.vendor_serves. */
-export function serves(v: { country?: string; area: string; reach?: Reach; category: string }, country: CountryCode, city: string): boolean {
+export function serves(v: { country?: string; area: string; reach?: Reach; category: string; branches?: { area: string }[] }, country: CountryCode, city: string): boolean {
   if (v.category === 'video_invites') return true;
   const home = v.country ?? 'NP';
-  if (home === country) return v.reach === 'country' || v.reach === 'abroad' || sameArea(v.area, city);
+  if (home === country) return v.reach === 'country' || v.reach === 'abroad' || [v.area, ...(v.branches ?? []).map((b) => b.area)].some((a) => sameArea(a, city));
   return v.reach === 'abroad';
 }
 

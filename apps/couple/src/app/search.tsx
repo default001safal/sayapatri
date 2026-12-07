@@ -12,7 +12,7 @@ import { MalaInline } from '@/components/MalaInline';
 import { MalaMark } from '@/components/MalaMark';
 import { NeEyebrow } from '@/components/ui';
 import { VendorCard, VendorRow } from '@/components/vendors';
-import { CATEGORIES, countVerified, getCategory, getVendor, useVendors } from '@/data/vendors';
+import { CATEGORIES, countVerified, getCategory, getVendor, offers, useVendors } from '@/data/vendors';
 import { getEvent } from '@/data/events';
 import { availabilityFor, freeCount } from '@/lib/availability';
 import { page, useWide } from '@/lib/web';
@@ -53,7 +53,7 @@ export default function SearchScreen() {
   );
   const groups = q
     ? result.groups.map((g) => ({ category: g.category, all: g.hits.map((h) => h.vendor) }))
-    : CATEGORIES.map((c) => ({ category: c.id, all: freeOnAll.filter((v) => v.category === c.id) })).filter((g) => g.all.length);
+    : CATEGORIES.map((c) => ({ category: c.id, all: freeOnAll.filter((v) => offers(v, c.id)) })).filter((g) => g.all.length);
   const shown = groups.map((g) => ({ ...g, list: date ? g.all.filter((v) => availabilityFor(v, date) === 'free') : g.all })).filter((g) => g.list.length);
   // With no date picked, counts are for the best of their lagan dates, the one the suggestions use.
   const focus = date ?? bestDate(laganDates) ?? laganDates[0];

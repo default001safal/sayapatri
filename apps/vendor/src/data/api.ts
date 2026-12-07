@@ -7,6 +7,7 @@ import { quoteToJson, slugFor, toCalendar, toRequest, toVerification, type Messa
 import { fromKey, toAD, type DateKey } from '@/lib/bs-calendar';
 import type { Database, Json, TablesInsert } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
+import { planLimitMessage, type Plan } from '@/lib/launch';
 import { defaultEvents, type EventKind } from '@/data/events';
 import type { CategoryId } from '@/data/categories';
 import { currencyFor, type Reach } from '@/data/world';
@@ -17,6 +18,8 @@ function check<T>(result: { data: T; error: { message: string; code?: string } |
     const m = result.error.message;
     // The database's own refusals are written for people already (see the integrity migration).
     if (/^(That|This|Only|Ask|A quote|The vendor|Slow down|Nothing|Say |Sign in|Approve|You|Admins)/.test(m)) throw new Error(m);
+    const limit = planLimitMessage(m);
+    if (limit) throw new Error(limit);
     if (/network|fetch|Failed to/i.test(m)) throw new Error('No connection. Check your internet and try again.');
     if (/JWT|session|auth/i.test(m)) throw new Error('You’ve been signed out. Sign in again to carry on.');
     if (result.error.code === '23505' && /slug/.test(m)) throw new Error('That business name is taken. Try adding your area.');
@@ -81,7 +84,7 @@ type VendorWorld = {
   verified_in: string | null; published: boolean; rating: number | null; review_count: number | null;
   country: string | null; currency: string | null; reach: string | null; ships_abroad: boolean | null; languages: string[] | null;
   events: string[] | null;
-  plan: 'free' | 'pro' | 'premium'; plan_until: string | null; founding_no: number | null;
+  plan: Plan; plan_until: string | null; founding_no: number | null;
   vendor_packages: { id: string; name: string; price: number; unit: string; includes: string[]; popular: boolean; sort: number }[];
   vendor_prices: { id: string; label: string; amount: number; unit: string | null; note: string | null; sort: number }[];
   vendor_photos: { storage_path: string; sort: number }[];
@@ -418,4 +421,88 @@ export async function myStats(days = 30): Promise<VendorStats> {
   const rows = check(await supabase.rpc('my_vendor_stats', { p_days: days })) as { views: number; saves: number; requests: number; replied: number; booked: number }[] | null;
   const r = rows?.[0];
   return { views: Number(r?.views ?? 0), saves: Number(r?.saves ?? 0), requests: Number(r?.requests ?? 0), replied: Number(r?.replied ?? 0), booked: Number(r?.booked ?? 0) };
+}
+
+// ============================================================================================
+// Business: spaces, branches, more trades, and the team
+// ============================================================================================
+
+export type Space = { id: string; name: string; capacity?: number; days: Record<DateKey, DayState> };
+export type Branch = { id: string; area: string; place?: string };
+export type Allowance = { plan: Plan; categories: number; spaces: number; branches: number; logins: number };
+export type Teammate = { userId: string; name?: string; phoneEnd?: string; owner: boolean; me: boolean; active: boolean };
+export type Extras = { allowance?: Allowance; trades: CategoryId[]; spaces: Space[]; branches: Branch[] };
+
+const isoAD = (key: DateKey) => {
+  const ad = toAD(fromKey(key));
+  return `${ad.getFullYear()}-${String(ad.getMonth() + 1).padStart(2, '0')}-${String(ad.getDate()).padStart(2, '0')}`;
+};
+
+/** Everything past the main listing, and what the plan allows today. */
+export async function loadExtras(vendorId: string): Promise<Extras> {
+  const [allow, trades, spaces, branches] = await Promise.all([
+    supabase.rpc('vendor_allowance', { v: vendorId }),
+    supabase.from('vendor_categories').select('category, created_at').eq('vendor_id', vendorId).order('created_at'),
+    supabase.from('vendor_spaces').select('id, name, capacity, sort, created_at, space_availability(date_bs, status)').eq('vendor_id', vendorId).order('created_at'),
+    supabase.from('vendor_branches').select('id, area, place, created_at').eq('vendor_id', vendorId).order('created_at'),
+  ]);
+  const a = (check(allow) ?? [])[0];
+  return {
+    allowance: a?.plan
+      ? { plan: a.plan, categories: a.categories ?? 1, spaces: a.spaces ?? 0, branches: a.branches ?? 0, logins: a.logins ?? 1 }
+      : undefined,
+    trades: (check(trades) ?? []).map((t) => t.category as CategoryId),
+    spaces: (check(spaces) ?? []).map((sp) => ({
+      id: sp.id, name: sp.name, capacity: sp.capacity ?? undefined,
+      days: Object.fromEntries((sp.space_availability ?? []).map((d) => [d.date_bs, d.status === 'pending' ? 'held' : 'booked'])) as Record<DateKey, DayState>,
+    })),
+    branches: (check(branches) ?? []).map((b) => ({ id: b.id, area: b.area, place: b.place ?? undefined })),
+  };
+}
+
+export async function addTrade(vendorId: string, category: CategoryId) {
+  check(await supabase.from('vendor_categories').insert({ vendor_id: vendorId, category }));
+}
+export async function removeTrade(vendorId: string, category: CategoryId) {
+  check(await supabase.from('vendor_categories').delete().eq('vendor_id', vendorId).eq('category', category));
+}
+export async function addSpace(vendorId: string, name: string, capacity?: number): Promise<string> {
+  return must(await supabase.from('vendor_spaces').insert({ vendor_id: vendorId, name: name.trim(), capacity: capacity || null }).select('id').single()).id;
+}
+export async function removeSpace(id: string) {
+  check(await supabase.from('vendor_spaces').delete().eq('id', id));
+}
+export async function addBranch(vendorId: string, area: string, place?: string): Promise<string> {
+  return must(await supabase.from('vendor_branches').insert({ vendor_id: vendorId, area, place: place?.trim() || null }).select('id').single()).id;
+}
+export async function removeBranch(id: string) {
+  check(await supabase.from('vendor_branches').delete().eq('id', id));
+}
+/** A day on one space's calendar. Free means no row, as on the main calendar. */
+export async function setSpaceDay(spaceId: string, key: DateKey, state: DayState) {
+  if (state === 'free') {
+    check(await supabase.from('space_availability').delete().eq('space_id', spaceId).eq('date_bs', key));
+    return;
+  }
+  check(await supabase.from('space_availability').upsert(
+    { space_id: spaceId, date_bs: key, date_ad: isoAD(key), status: state === 'held' ? 'pending' : 'booked' },
+    { onConflict: 'space_id,date_bs' },
+  ));
+}
+
+export async function loadTeam(): Promise<Teammate[]> {
+  return (check(await supabase.rpc('my_team')) ?? []).map((m) => ({
+    userId: m.user_id ?? '', name: m.name ?? undefined, phoneEnd: m.phone_end || undefined, owner: Boolean(m.is_owner), me: Boolean(m.is_me), active: Boolean(m.active),
+  }));
+}
+/** A six-letter code for one teammate, good for a week. */
+export async function inviteTeammate(): Promise<string> {
+  return must(await supabase.rpc('invite_teammate'));
+}
+export async function removeTeammate(userId: string) {
+  check(await supabase.rpc('remove_teammate', { p_user: userId }));
+}
+/** Joins the business behind a teammate code. Returns its id. */
+export async function joinTeam(code: string): Promise<string> {
+  return must(await supabase.rpc('join_team', { p_code: code }));
 }

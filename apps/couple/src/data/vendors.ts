@@ -170,7 +170,18 @@ export type Vendor = {
   joined?: boolean;
   /** How many families have asked this business to join. Shown on its card once a few have. */
   asks?: number;
+  /** Trades it's also found under, past its main one (a venue that caters). Premium and Business. */
+  also?: CategoryId[];
+  /** Other places it works from, past `area`. Business. */
+  branches?: { area: string; place?: string }[];
+  /** Halls, lawns or teams with their own calendars. `availability` is already their best day. Business. */
+  spaces?: { name: string; capacity?: number }[];
 };
+
+/** Whether a vendor is found under a trade: its main one, or one it added. */
+export const offers = (v: Pick<Vendor, 'category' | 'also'>, id: string) => v.category === id || Boolean(v.also?.includes(id as CategoryId));
+/** Every area a vendor works from: its own and its branches'. */
+export const areasOf = (v: Pick<Vendor, 'area' | 'branches'>) => [v.area, ...(v.branches ?? []).map((b) => b.area)];
 
 export const vendorCurrency = (v: Pick<Vendor, 'currency'>) => v.currency ?? 'NPR';
 

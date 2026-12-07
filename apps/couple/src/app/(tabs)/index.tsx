@@ -16,7 +16,7 @@ import { Mark } from '@/components/Mark';
 import { HeartIcon, LovedPoster, VendorCard } from '@/components/vendors';
 import { whenLabel } from '@/components/celebrations';
 import { datesWord, eventTitle, getEvent } from '@/data/events';
-import { getCategory, getVendor, useVendors, type CategoryId, type Vendor } from '@/data/vendors';
+import { getCategory, getVendor, offers, useVendors, type CategoryId, type Vendor } from '@/data/vendors';
 import { celebrationLabel } from '@/data/celebrations';
 import { freeCount } from '@/lib/availability';
 import { page, useWide, wideColumn } from '@/lib/web';
@@ -74,7 +74,7 @@ function HomeLooking() {
   const here = servingPlace(all, place);
   // Until they pick, the essentials any ceremony uses; after, that ceremony's own list.
   const needs = picked ? spec.needs : (['venue', 'pandit', 'catering', 'photo', 'decor', 'band'] as CategoryId[]);
-  const bubbles = needs.filter((id) => here.some((v) => v.category === id)).map((id) => ({ category: getCategory(id), offer: d.offers.some((o) => o.vendor.category === id) }));
+  const bubbles = needs.filter((id) => here.some((v) => offers(v, id))).map((id) => ({ category: getCategory(id), offer: d.offers.some((o) => o.vendor.category === id) }));
   const loved = mostLoved(here, needs);
 
   return (

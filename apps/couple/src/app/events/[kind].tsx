@@ -13,7 +13,7 @@ import { BackHeader } from '@/components/ui';
 import { VendorCard } from '@/components/vendors';
 import { categoriesFor, eventTitle, EVENT_KINDS, getEvent, servesEvent, type EventKind } from '@/data/events';
 import { openEvent } from '@/data/sync';
-import { CATEGORIES, getCategory, useVendors, type CategoryId, type Vendor } from '@/data/vendors';
+import { CATEGORIES, getCategory, offers, useVendors, type CategoryId, type Vendor } from '@/data/vendors';
 import { money } from '@/data/world';
 import { freeCount } from '@/lib/availability';
 import { page } from '@/lib/web';
@@ -67,10 +67,10 @@ export default function EventKindScreen() {
   // What the eight or so things it takes would start at, from real listings.
   const core = spec.needs.filter((id) => cats.includes(id));
   const starts = core.reduce((sum, id) => {
-    const cheapest = who.filter((v) => v.category === id).map((v) => fromAmount(v, headcount)).filter((n) => n > 0);
+    const cheapest = who.filter((v) => offers(v, id)).map((v) => fromAmount(v, headcount)).filter((n) => n > 0);
     return sum + (cheapest.length ? Math.min(...cheapest) : 0);
   }, 0);
-  const countIn = (id: CategoryId) => free.filter((v) => v.category === id).length;
+  const countIn = (id: CategoryId) => free.filter((v) => offers(v, id)).length;
 
   if (!known) {
     return (

@@ -16,7 +16,31 @@ export type VendorRow = Pick<Tables<'vendors'>, 'id' | 'slug' | 'name' | 'catego
   vendor_prices: Pick<Tables<'vendor_prices'>, 'label' | 'amount' | 'unit' | 'sort'>[];
   vendor_photos: Pick<Tables<'vendor_photos'>, 'storage_path' | 'sort'>[];
   vendor_availability: Pick<Tables<'vendor_availability'>, 'date_bs' | 'status'>[];
+  /** Business: more trades, branches, and spaces with their own calendars. Absent before that migration. */
+  vendor_categories?: Pick<Tables<'vendor_categories'>, 'category'>[];
+  vendor_branches?: Pick<Tables<'vendor_branches'>, 'area' | 'place'>[];
+  vendor_spaces?: (Pick<Tables<'vendor_spaces'>, 'name' | 'capacity'> & { space_availability: Pick<Tables<'space_availability'>, 'date_bs' | 'status'>[] })[];
 };
+
+const OPENNESS: Record<Availability, number> = { free: 2, pending: 1, booked: 0 };
+/**
+ * A day as families see it. Without spaces, what the vendor marked. With them, the most open of
+ * the main calendar and each space: a booked banquet doesn't close the lawn.
+ */
+export function bestDays(row: Pick<VendorRow, 'vendor_availability' | 'vendor_spaces'>): Record<DateKey, Availability> {
+  const main = Object.fromEntries((row.vendor_availability ?? []).map((a) => [a.date_bs, a.status as Availability])) as Record<DateKey, Availability>;
+  const spaces = row.vendor_spaces ?? [];
+  if (!spaces.length) return main;
+  const calendars = [main, ...spaces.map((s) => Object.fromEntries((s.space_availability ?? []).map((a) => [a.date_bs, a.status as Availability])) as Record<DateKey, Availability>)];
+  const days = new Set(calendars.flatMap((c) => Object.keys(c)));
+  const out: Record<DateKey, Availability> = {};
+  for (const d of days) {
+    // A calendar with nothing marked that day is free.
+    const best = calendars.map((c) => c[d] ?? 'free').sort((a, b) => OPENNESS[b] - OPENNESS[a])[0];
+    if (best !== 'free') out[d] = best;
+  }
+  return out;
+}
 
 /** A database vendor as the app's Vendor. Vendors seeded from the samples keep their illustration. */
 export function toVendor(row: VendorRow, photoUrl: (path: string) => string): Vendor {
@@ -40,7 +64,7 @@ export function toVendor(row: VendorRow, photoUrl: (path: string) => string): Ve
     // A sample's price lines say which ceremony each is for; the database has no column for that yet.
     prices: bySort(row.vendor_prices ?? []).map((p) => ({ label: p.label, amount: p.amount, unit: p.unit ?? undefined, events: sample?.prices.find((x) => x.label === p.label)?.events })),
     packages: packages.length ? packages : undefined,
-    availability: Object.fromEntries((row.vendor_availability ?? []).map((a) => [a.date_bs, a.status as Availability])),
+    availability: bestDays(row),
     photo: sample?.photo ?? { bg: '#F3E9DC', fg: '#A51C24' },
     photoUrls: photos.length ? photos : undefined,
     country: row.country && row.country !== 'NP' ? row.country : undefined,
@@ -57,6 +81,9 @@ export function toVendor(row: VendorRow, photoUrl: (path: string) => string): Ve
     // means joined rather than the reverse.
     joined: row.claimed ?? true,
     asks: row.asks ?? undefined,
+    also: row.vendor_categories?.length ? row.vendor_categories.map((c) => c.category as CategoryId).filter((c) => c !== row.category) : undefined,
+    branches: row.vendor_branches?.length ? row.vendor_branches.map((b) => ({ area: b.area, place: b.place ?? undefined })) : undefined,
+    spaces: row.vendor_spaces?.length ? row.vendor_spaces.map((s) => ({ name: s.name, capacity: s.capacity ?? undefined })) : undefined,
   };
 }
 

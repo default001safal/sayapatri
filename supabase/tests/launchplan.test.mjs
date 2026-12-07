@@ -5,10 +5,10 @@ import { world, request } from './fixtures.mjs';
 const newVendorUser = async (t, phone) => (await t.q(`insert into auth.users (phone, raw_user_meta_data) values ($1, '{"role":"vendor"}') returning id`, [phone]))[0].id;
 
 export default [
-  ['the first businesses with an owner are founding vendors, on Premium until the founding date', async (t) => {
+  ['the first businesses with an owner are founding vendors, on Premium until the founding date (venues on Business)', async (t) => {
     const w = await world(t);
     const rows = await t.q(`select id, founding_no, plan, plan_until::text from public.vendors where id = any($1) order by founding_no`, [[w.vendor, w.draft]]);
-    t.eq(rows.map((r) => [r.founding_no, r.plan, r.plan_until]), [[1, 'premium', '2027-07-17'], [2, 'premium', '2027-07-17']], 'places 1 and 2');
+    t.eq(rows.map((r) => [r.founding_no, r.plan, r.plan_until]), [[1, 'business', '2027-07-17'], [2, 'premium', '2027-07-17']], 'places 1 (a venue) and 2');
     const [left] = await t.as(null, `select public.founding_left() as n`);
     t.eq(left.n, 998, 'anyone can see how many are left');
   }],

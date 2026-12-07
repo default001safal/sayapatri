@@ -65,12 +65,17 @@ Deno.serve(async (req) => {
   const input = { ...(body.input ?? {}) } as Record<string, unknown>;
 
   // ---------- Whose business, and on which plan ----------
-  let vendor = (await db.from('vendors').select('id, name, category, area, plan, plan_until').eq('owner_id', user.id).limit(1).maybeSingle()).data as
-    | { id: string; name: string; category: string; area: string; plan?: Plan; plan_until?: string | null }
-    | null;
-  if (!vendor) {
+  // owner_id isn't readable through the API, so ask the database whose business this is: the
+  // caller's own, or one they're on the team of.
+  const { data: vendorId } = await db.rpc('my_vendor_id' as never);
+  let vendor = vendorId
+    ? ((await db.from('vendors').select('id, name, category, area, plan, plan_until').eq('id', vendorId as string).maybeSingle()).data as
+        | { id: string; name: string; category: string; area: string; plan?: Plan; plan_until?: string | null }
+        | null)
+    : null;
+  if (vendorId && !vendor) {
     // Before the launch-plan columns exist, read the business without them: everyone is on Free.
-    vendor = (await db.from('vendors').select('id, name, category, area').eq('owner_id', user.id).limit(1).maybeSingle()).data;
+    vendor = (await db.from('vendors').select('id, name, category, area').eq('id', vendorId as string).maybeSingle()).data;
   }
   if (!vendor && task !== 'setup') return json({ error: 'List your business first' }, 403);
   const plan = planNow(vendor?.plan ?? 'free', vendor?.plan_until ?? null);

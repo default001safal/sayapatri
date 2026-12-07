@@ -137,13 +137,18 @@ export async function claimListing(code: string): Promise<'ok' | 'nomatch' | 'er
   }
   try {
     await loadEverything();   // the load that signing in started, so this one isn't skipped
-    const id = await api.claimVendor(code);
+    // Six letters: a teammate's code from the owner. Eight: a listing we added.
+    const team = code.replace(/[^A-Za-z0-9]/g, '').length === 6;
+    const id = team ? await api.joinTeam(code.replace(/[^A-Za-z0-9]/g, '')) : await api.claimVendor(code);
     if (!id) return 'nomatch';
     await loadEverything();
     const b = useBusiness.getState();
     if (!b.vendorId) return 'error';
-    track('listing_claimed');
-    b.showToast({ text: `${b.name} is yours. Check it, add photos, then send it for review.`, icon: 'checkmark-badge-01' });
+    track(team ? 'team_joined' : 'listing_claimed');
+    b.showToast({
+      text: team ? `You’re on the team at ${b.name}. Requests come to you too.` : `${b.name} is yours. Check it, add photos, then send it for review.`,
+      icon: 'checkmark-badge-01',
+    });
     return 'ok';
   } catch (err) {
     toast(err);

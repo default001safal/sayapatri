@@ -44,7 +44,8 @@ const VENDOR_COLUMNS =
   'vendor_packages(id, name, price, unit, includes, popular, sort), ' +
   'vendor_prices(label, amount, unit, sort), ' +
   'vendor_photos(storage_path, sort), ' +
-  'vendor_availability(date_bs, status)';
+  'vendor_availability(date_bs, status), ' +
+  'vendor_categories(category), vendor_branches(area, place), vendor_spaces(name, capacity, space_availability(date_bs, status))';
 
 export const photoUrl = (path: string) => supabase.storage.from('vendor-photos').getPublicUrl(path).data.publicUrl;
 
@@ -61,7 +62,9 @@ export async function loadCatalog(dates: DateKey[]): Promise<Vendor[]> {
   const rows: VendorRow[] = [];
   for (let from = 0; ; from += PAGE) {
     let q = supabase.from('vendors').select(VENDOR_COLUMNS).eq('published', true).order('id').range(from, from + PAGE - 1);
-    q = dates.length ? q.in('vendor_availability.date_bs', dates) : q.limit(0, { foreignTable: 'vendor_availability' });
+    q = dates.length
+      ? q.in('vendor_availability.date_bs', dates).in('vendor_spaces.space_availability.date_bs', dates)
+      : q.limit(0, { foreignTable: 'vendor_availability' }).limit(0, { foreignTable: 'vendor_spaces.space_availability' });
     const page = check(await q) as unknown as VendorRow[];
     rows.push(...page);
     if (page.length < PAGE) break;
@@ -72,7 +75,7 @@ export async function loadCatalog(dates: DateKey[]): Promise<Vendor[]> {
 /** One vendor, e.g. opened from a link before the catalog has loaded. */
 export async function loadVendor(id: string, dates: DateKey[]): Promise<Vendor | undefined> {
   let q = supabase.from('vendors').select(VENDOR_COLUMNS).eq('id', id);
-  if (dates.length) q = q.in('vendor_availability.date_bs', dates);
+  if (dates.length) q = q.in('vendor_availability.date_bs', dates).in('vendor_spaces.space_availability.date_bs', dates);
   const row = check(await q.maybeSingle()) as unknown as VendorRow | null;
   return row ? toVendor(row, photoUrl) : undefined;
 }

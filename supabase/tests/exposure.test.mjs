@@ -7,6 +7,8 @@ const CALLABLE_SIGNED_OUT = [
   'is_wedding_member', 'search_vendors', 'sees_money', 'try_uuid', 'vendor_free_on', 'vendor_from_amount', 'vendor_visible', 'word_describes',
   // The launch plan: how many founding places are left.
   'founding_left',
+  // Business: whether a space, branch or trade is within its plan, so families see only those.
+  'extra_shown',
 ].sort();
 const CALLABLE_SIGNED_IN = [
   ...CALLABLE_SIGNED_OUT,
@@ -20,6 +22,8 @@ const CALLABLE_SIGNED_IN = [
   // The launch plan: a vendor's own numbers; the founding place (only ever a number back, and the
   // trigger that gives it out runs as the caller).
   'my_vendor_stats', 'take_founding_place',
+  // Business and teams: what a business may have, who owns it, and the team.
+  'vendor_allowance', 'owns_vendor', 'invite_teammate', 'join_team', 'my_team', 'remove_teammate',
 ].sort();
 
 const callable = (t, role) => t.q(`

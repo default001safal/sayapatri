@@ -86,7 +86,7 @@ export default function SettingsScreen() {
           Account
         </AppText>
         <ListCard>
-          <ListRow first icon="user-group" label="Owner" value={b.owner} />
+          <ListRow first icon="user-group" label="Your name" value={b.owner} />
           {email ? <ListRow icon="google" label="Signed in as" value={email} /> : null}
           {/* Where requests are meant to reach them: their contact number, not how they sign in. */}
           <ListRow icon="call-02" label="Phone for requests" value={b.phone || 'Not added'} />

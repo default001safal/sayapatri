@@ -9,6 +9,7 @@ import { useColumnWidth } from '@/components/decor';
 import { Mark } from '@/components/Mark';
 import { SayapatriBadge } from '@/components/ui';
 import { getCategory } from '@/data/categories';
+import { MalaMark } from '@/components/MalaMark';
 import { TRADE_PHOTO, WELCOME_TRADES } from '@/data/trade-photos';
 import { track } from '@/lib/track';
 import { colors } from '@/theme/tokens';
@@ -62,6 +63,15 @@ export default function VendorWelcome() {
             </View>
           ))}
         </ScrollView>
+        <View style={styles.mala}>
+          <MalaMark size={30} />
+          <AppText size={14} lineHeight={20} style={styles.malaText}>
+            <AppText size={14} weight="bold">
+              Mala
+            </AppText>
+            {' writes your page for you, in Nepali and English. Free.'}
+          </AppText>
+        </View>
         <View style={styles.promises}>
           {(
             [
@@ -123,7 +133,9 @@ const styles = StyleSheet.create({
   tradesRow: { paddingHorizontal: 26, gap: 10 },
   trade: { width: 108, gap: 6 },
   tradePhoto: { width: 108, height: 136, borderRadius: 14, backgroundColor: colors.lineSoft },
-  promises: { marginTop: 24, flexDirection: 'row', alignSelf: 'stretch', gap: 8 },
+  mala: { marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignSelf: 'center' },
+  malaText: { flexShrink: 1 },
+  promises: { marginTop: 20, flexDirection: 'row', alignSelf: 'stretch', gap: 8 },
   promise: { flex: 1, alignItems: 'center', gap: 8 },
   footer: { paddingHorizontal: 20, paddingTop: 12, gap: 6 },
   link: { textDecorationLine: 'underline' },

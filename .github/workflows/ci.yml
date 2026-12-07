@@ -43,6 +43,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx expo lint
       - run: npx tsx src/data/mappers.test.ts
+      - run: npx tsx src/lib/mala.test.ts
 
   functions:
     runs-on: ubuntu-latest
@@ -54,6 +55,7 @@ jobs:
       # The parts of the Mala edge function that don't need the network: pricing, the checks on
       # what the model sends back, and the fallback.
       - run: npx -y tsx@4 supabase/functions/mala/mala.test.ts
+      - run: npx -y tsx@4 supabase/functions/mala-vendor/vendor.test.ts
       - run: npx -y tsx@4 supabase/functions/notify/notify.test.ts
       - run: npx -y tsx@4 supabase/functions/rates/rates.test.ts
       - run: npx -y tsx@4 supabase/functions/pay/pay.test.ts

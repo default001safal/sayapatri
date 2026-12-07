@@ -125,6 +125,7 @@ export const PRIVACY: LegalDoc = {
       body: [
         'Supabase hosts our database, sign-in and photos. Google signs you in if you choose Google. Brevo sends sign-in codes by email, and a text message provider sends them by text. Expo delivers notifications. Khalti and eSewa handle advances paid in the app.',
         'When you ask Mala, what you type and the ceremony’s city, dates, guest count, budget range and needs go to an AI model through OpenRouter, to write your mala. Not your names, email or phone number.',
+        'When you ask Mala for help with your business (your page, a reply, your month or a caption), what you type, your business’s name, category, area, ceremonies, packages and prices and, for a reply, the family’s request (ceremony, date, guest count, budget and messages) go to an AI model through OpenRouter, to write a draft. Not your name, email or phone number. Nothing Mala writes goes on your page until you choose to use it.',
         'They handle your details only to provide their service to us. We don’t sell your details, and we don’t show ads.',
       ],
     },

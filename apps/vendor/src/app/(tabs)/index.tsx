@@ -4,9 +4,10 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
-import { IconButton } from '@/components/buttons';
+import { IconButton, SparkPill } from '@/components/buttons';
 import { Icon } from '@/components/Icon';
 import { Mark } from '@/components/Mark';
+import { lockedToast, MalaIntro, MonthSheet } from '@/components/mala';
 import { RequestRow } from '@/components/requests';
 import { DEMO } from '@/lib/mode';
 import * as api from '@/data/api';
@@ -52,6 +53,7 @@ export default function TodayScreen() {
     api.myStats(30).then(setStats, () => undefined);
   }, [b.vendorId]);
   const founding = b.foundingNo !== undefined && planNow(b.plan, b.planUntil) === 'premium';
+  const [month, setMonth] = useState(false);
 
   // The sidebar already names the business and says where verification stands, so on a desktop
   // this row would be saying it twice.
@@ -106,6 +108,11 @@ export default function TodayScreen() {
             </View>
             <Icon name="arrow-right-01" size={18} color={colors.white} strokeWidth={2} />
           </Pressable>
+        ) : null}
+        {!b.about.trim() || !b.packages.length ? (
+          <View style={styles.mala}>
+            <MalaIntro compact />
+          </View>
         ) : null}
         {v.status !== 'approved' ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/verification')} style={({ pressed }) => [styles.verify, pressed && { opacity: 0.85 }]}>
@@ -249,6 +256,10 @@ export default function TodayScreen() {
             </>
           )}
         </View>
+        <View style={styles.malaMonth}>
+          <SparkPill label="Explain my month with Mala" onPress={() => (planNow(b.plan, b.planUntil) === 'premium' ? setMonth(true) : lockedToast('premium'))} />
+        </View>
+        {month ? <MonthSheet stats={stats} onClose={() => setMonth(false)} /> : null}
           </View>
         </View>
       </ScrollView>
@@ -270,6 +281,8 @@ function Stat({ big, label }: { big: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
+  mala: { marginTop: 16 },
+  malaMonth: { marginTop: 10, flexDirection: 'row' },
   founding: { marginTop: 16, minHeight: 64, paddingHorizontal: 14, paddingVertical: 12, borderRadius: radius.lg, backgroundColor: colors.sindoor, flexDirection: 'row', alignItems: 'center', gap: 12 },
   askRow: { flexDirection: 'row', gap: 12, paddingVertical: 13, paddingHorizontal: 14 },
   askRule: { borderTopWidth: 1, borderTopColor: colors.lineSoft },

@@ -5,7 +5,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { AdvanceStatus } from '@/components/AdvanceStatus';
 import { AppText } from '@/components/AppText';
-import { IconButton, PrimaryButton, SecondaryButton } from '@/components/buttons';
+import { IconButton, PrimaryButton, SecondaryButton, SparkPill } from '@/components/buttons';
+import { lockedToast } from '@/components/mala';
 import { Toggle } from '@/components/controls';
 import { Tika } from '@/components/decor';
 import { Icon, type IconName } from '@/components/Icon';
@@ -17,6 +18,8 @@ import { TikaChip } from '@/components/ui';
 import { addDaysBs, adLongLabel, adShort, dateLabel, fromKey, toAD, toKey, todayBs, toNepaliDigits, weekdayLong, weekdayShort } from '@/lib/bs-calendar';
 import { convert, countryByCode, currencySymbol, kindLabel, money, type CelebrationKind } from '@/data/world';
 import { goToTab } from '@/lib/navigation';
+import { planNow } from '@/lib/launch';
+import { askMala, replyLang } from '@/lib/mala';
 import { coupleReplies } from '@/lib/replies';
 import { budgetCeiling, budgetIn, coupleName, packageFor, packageTotal, perUnit, sayDay, timesNote, unitCount, useBusiness, usesAD, type CoupleRequest, type Quote, type QuoteLine } from '@/store/business';
 import { colors, fonts, radius } from '@/theme/tokens';
@@ -59,6 +62,38 @@ function Request({ r, pane }: { r: CoupleRequest; pane?: boolean }) {
     const t = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
     return () => clearTimeout(t);
   }, [r.messages.length, r.status]);
+
+  // Pro and Premium: Mala drafts the next message, in the family's language, from your own packages.
+  const [drafting, setDrafting] = useState(false);
+  const draftWithMala = async () => {
+    const day = b.calendar[r.dateKey];
+    const lastFromThem = [...r.messages].reverse().find((m) => m.from === 'couple')?.text;
+    setDrafting(true);
+    const res = await askMala(
+      'reply',
+      {
+        business: { name: b.name, category: b.category },
+        request: {
+          ceremony: r.eventLabel || 'Wedding',
+          date: label,
+          guests: r.guests,
+          budget: r.budget,
+          city: r.city,
+          free: day === undefined || day === 'free' ? true : day === 'booked' || day === 'closed' ? false : undefined,
+          package_id: r.packageId,
+          messages: r.messages.slice(-6).map((m) => ({ from: m.from, text: m.text })),
+        },
+        packages: b.packages.map((p) => ({ id: p.id, name: p.name, price: p.price, unit: p.unit, includes: p.includes })),
+        prices: b.prices.map((p) => ({ label: p.label, amount: p.amount, unit: p.unit })),
+      },
+      replyLang(lastFromThem),
+      planNow(b.plan, b.planUntil),
+    );
+    setDrafting(false);
+    if (res.ok) setDraft(res.draft.text);
+    else if (res.locked) lockedToast(res.locked);
+    else b.showToast({ text: res.error ?? 'Mala couldn’t answer just now.', icon: 'information-circle' });
+  };
 
   const send = () => {
     const t = draft.trim();
@@ -229,6 +264,11 @@ function Request({ r, pane }: { r: CoupleRequest; pane?: boolean }) {
           ) : null}
         </ScrollView>
 
+        {r.status !== 'declined' && r.status !== 'cancelled' && !draft.trim() ? (
+          <View style={styles.malaRow}>
+            <SparkPill label={drafting ? 'Mala is writing…' : 'Draft a reply with Mala'} onPress={drafting ? undefined : draftWithMala} />
+          </View>
+        ) : null}
         <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10) + 2 }]}>
           <View style={styles.inputWrap}>
             <IconButton icon="attachment-01" label="Attach a photo" size={36} iconSize={18} color={colors.muted} onPress={() => b.showToast({ text: 'Sending photos in chat is coming soon.', icon: 'information-circle' })} />
@@ -562,6 +602,7 @@ const styles = StyleSheet.create({
   oneTap: { marginTop: 18 },
   actions: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   action: { height: 40, paddingHorizontal: 13, borderRadius: 20, borderWidth: 1, borderColor: colors.chipBorder, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  malaRow: { paddingHorizontal: 14, paddingTop: 8, flexDirection: 'row' },
   composer: { paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 8 },
   inputWrap: { flex: 1, height: 48, paddingLeft: 6, paddingRight: 14, borderRadius: 24, borderWidth: 1, borderColor: colors.lineStrong, flexDirection: 'row', alignItems: 'center' },
   input: { flex: 1, height: 46, color: colors.ink, fontFamily: fonts.body.regular, fontSize: 16, outlineWidth: 0 },

@@ -35,6 +35,7 @@ jobs:
       - name: Tests first
         run: |
           npx -y tsx@4 supabase/functions/mala/mala.test.ts
+          npx -y tsx@4 supabase/functions/mala-vendor/vendor.test.ts
           npx -y tsx@4 supabase/functions/notify/notify.test.ts
           npx -y tsx@4 supabase/functions/rates/rates.test.ts
           npx -y tsx@4 supabase/functions/pay/pay.test.ts

@@ -8,6 +8,8 @@ import { IconButton, PrimaryButton } from '@/components/buttons';
 import { Stepper } from '@/components/controls';
 import { TextField } from '@/components/fields';
 import { Icon } from '@/components/Icon';
+import { CaptionSheet, lockedToast } from '@/components/mala';
+import { MalaMark } from '@/components/MalaMark';
 import { Cover } from '@/components/listing';
 import { Sheet } from '@/components/sheet';
 import { ratingLine } from '@/components/stars';
@@ -24,7 +26,7 @@ const PHOTO_GOAL = 12;
 /** Your listing: what couples see, how ready it is, and everything you can change. */
 export default function BusinessScreen() {
   const b = useBusiness();
-  const [sheet, setSheet] = useState<null | 'about' | 'capacity'>(null);
+  const [sheet, setSheet] = useState<null | 'about' | 'capacity' | 'caption'>(null);
   const v = b.verification;
   const hasSpaces = b.category === 'venue' || b.category === 'catering';
 
@@ -105,6 +107,16 @@ export default function BusinessScreen() {
           <ListRow icon="wallet-01" label="Your plan" value={`${PLAN_NAME[planNow(b.plan, b.planUntil)]}${b.foundingNo !== undefined ? ` · founding #${b.foundingNo}` : ''}`} onPress={() => router.push('/plan')} />
         </ListCard>
 
+        <ListCard style={styles.malaCard}>
+          <ListRow first iconNode={<MalaMark size={26} />} label="Write my page with Mala" sub="Free · from a few lines in your own words" onPress={() => router.push('/mala')} />
+          <ListRow
+            iconNode={<MalaMark size={26} />}
+            label="An Instagram caption"
+            sub={planNow(b.plan, b.planUntil) === 'premium' ? 'Mala writes it from your page' : 'Premium'}
+            onPress={() => (planNow(b.plan, b.planUntil) === 'premium' ? setSheet('caption') : lockedToast('premium'))}
+          />
+        </ListCard>
+
         <AppText size={16} weight="bold" style={styles.section}>
           Your team
         </AppText>
@@ -117,6 +129,7 @@ export default function BusinessScreen() {
       </ScrollView>
 
       {sheet === 'about' ? <AboutSheet onClose={() => setSheet(null)} /> : null}
+      {sheet === 'caption' ? <CaptionSheet onClose={() => setSheet(null)} /> : null}
       {sheet === 'capacity' ? <CapacitySheet onClose={() => setSheet(null)} /> : null}
     </SafeAreaView>
   );
@@ -163,6 +176,7 @@ const styles = StyleSheet.create({
   main: { width: 360 },
   side: { flex: 1, minWidth: 0 },
   flex: { flex: 1 },
+  malaCard: { marginTop: 12 },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },
   edge: { marginRight: -10 },

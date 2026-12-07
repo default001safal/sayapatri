@@ -16,6 +16,7 @@ import { ratingLine } from '@/components/stars';
 import { ListCard, ListRow, TabTitle } from '@/components/ui';
 import { atLeast, PLAN_NAME, planNow } from '@/lib/launch';
 import { getCategory } from '@/data/categories';
+import { exportCsv, requestsCsv } from '@/lib/export';
 import { plural } from '@/lib/format';
 import { page, useWide, wideColumn } from '@/lib/web';
 import { fromLabel, useBusiness } from '@/store/business';
@@ -92,7 +93,8 @@ export default function BusinessScreen() {
           Your listing
         </AppText>
         <ListCard>
-          <ListRow first icon="image-upload" label="Photos" value={`${b.photos.length} of ${PHOTO_GOAL}`} onPress={() => router.push('/photos')} />
+          <ListRow first icon="share-08" label="Your link" sub="Packages, prices and free dates, for your bio and visiting card" onPress={() => router.push('/link')} />
+          <ListRow icon="image-upload" label="Photos" value={`${b.photos.length} of ${PHOTO_GOAL}`} onPress={() => router.push('/photos')} />
           <ListRow
             icon="wallet-01"
             label="Packages and prices"
@@ -123,6 +125,13 @@ export default function BusinessScreen() {
         <ListCard>
           <ListRow first icon="user-add-01" label="People who can reply" sub="Each signs in with their own number" onPress={() => router.push('/team')} />
           <ListRow icon="calendar-03" label="Halls, branches and trades" sub="Calendars for each hall, other cities, more trades" onPress={() => router.push('/spaces')} />
+          <ListRow icon="user-group" label="Vendors you work with" sub="Shown on your page, first for families who book you" onPress={() => router.push('/partners')} />
+          <ListRow
+            icon="file-01"
+            label="Export your clients"
+            sub="Every family who asked, as a spreadsheet"
+            onPress={() => exportCsv(`${b.name} clients`, requestsCsv(b.requests)).catch(() => b.showToast({ text: 'That didn’t export. Try again.', icon: 'information-circle' }))}
+          />
           <ListRow icon="money-receive-01" label="Payouts" value="Not set up" onPress={() => b.showToast({ text: 'Advances paid in the app are coming soon. Couples pay you directly for now.', icon: 'information-circle' })} />
         </ListCard>
           </View>

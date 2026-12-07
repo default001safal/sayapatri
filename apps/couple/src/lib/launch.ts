@@ -25,6 +25,8 @@ export type Launch = {
   spacePrice: number;
   branchPrice: number;
   categoryPrice: number;
+  /** Where vendor links and invitations live (public.launch.site_url). */
+  siteUrl: string;
   /** Founding places still open; unknown until the database answers. */
   foundingLeft?: number;
 };
@@ -41,6 +43,7 @@ export const LAUNCH_DEFAULTS: Launch = {
   spacePrice: 3500,
   branchPrice: 6000,
   categoryPrice: 2500,
+  siteUrl: 'https://sayapatri.vercel.app',
 };
 
 /** Where vendors sign up, for links from the couple app and the posts. Temporary, until there's a domain. */
@@ -74,6 +77,7 @@ export function loadLaunch() {
               spacePrice: l.space_price ?? LAUNCH_DEFAULTS.spacePrice,
               branchPrice: l.branch_price ?? LAUNCH_DEFAULTS.branchPrice,
               categoryPrice: l.category_price ?? LAUNCH_DEFAULTS.categoryPrice,
+              siteUrl: (l.site_url ?? LAUNCH_DEFAULTS.siteUrl).replace(/\/$/, ''),
             }
           : {}),
         foundingLeft: typeof left.data === 'number' ? left.data : undefined,

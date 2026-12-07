@@ -1,6 +1,8 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import * as api from '@/data/api';
+import { DEMO } from '@/lib/mode';
 
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
@@ -68,6 +70,8 @@ export default function PlanScreen() {
           </View>
         )}
 
+        {founding ? <FoundingReport since={l.vendorsOpen} /> : null}
+
         <AppText size={16} weight="bold" style={styles.section}>
           The four plans
         </AppText>
@@ -131,6 +135,33 @@ export default function PlanScreen() {
   );
 }
 
+/** What the founding months have brought so far: the numbers to decide on Pro with. */
+function FoundingReport({ since }: { since: string }) {
+  const vendorId = useBusiness((s) => s.vendorId);
+  const [stats, setStats] = useState<api.VendorStats | null>(DEMO ? { views: 1240, saves: 96, requests: 31, replied: 29, booked: 7 } : null);
+  useEffect(() => {
+    if (DEMO || !vendorId) return;
+    const days = Math.max(1, Math.ceil((Date.now() - new Date(`${since}T00:00:00`).getTime()) / 86400000));
+    api.myStats(days).then(setStats).catch(() => undefined);
+  }, [vendorId, since]);
+  if (!stats) return null;
+  const cells: [string, number][] = [['Views', stats.views], ['Saves', stats.saves], ['Requests', stats.requests], ['Booked', stats.booked]];
+  return (
+    <View style={styles.card}>
+      <AppText size={15} weight="bold">What your founding months brought</AppText>
+      <AppText size={13} color={colors.muted}>{`Since ${bothCalendars(since)}`}</AppText>
+      <View style={styles.statRow}>
+        {cells.map(([label, n]) => (
+          <View key={label} style={styles.stat}>
+            <AppText size={22} weight="bold">{n.toLocaleString('en-IN')}</AppText>
+            <AppText size={12.5} color={colors.muted}>{label}</AppText>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function Step({ icon, text, done }: { icon: 'checkmark-circle-02' | 'notification-01' | 'wallet-01'; text: string; done?: boolean }) {
   return (
     <View style={styles.step}>
@@ -161,4 +192,6 @@ const styles = StyleSheet.create({
   rowFirst: { marginTop: 10 },
   value: { maxWidth: '50%', textAlign: 'right' },
   note: { marginTop: 14 },
+  statRow: { marginTop: 10, flexDirection: 'row', gap: 8 },
+  stat: { flex: 1, padding: 10, borderRadius: radius.md, backgroundColor: colors.canvas, alignItems: 'center' },
 });

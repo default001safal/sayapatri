@@ -59,6 +59,9 @@ export default function RootLayout() {
       onNotificationTap((data) => {
         if (typeof data.request_id === 'string') router.push({ pathname: '/request/[id]', params: { id: data.request_id } });
         else if (typeof data.review_id === 'string') router.push('/reviews');
+        else if (typeof data.link_ask === 'string') router.push('/link');
+        else if (data.screen === 'plan') router.push('/plan');
+        else if (data.screen === 'calendar-check') router.push('/');
       }),
     [],
   );
@@ -98,6 +101,8 @@ export default function RootLayout() {
             <Stack.Screen name="plan" />
             <Stack.Screen name="team" />
             <Stack.Screen name="spaces" />
+            <Stack.Screen name="link" />
+            <Stack.Screen name="partners" />
             <Stack.Screen name="legal" />
           </Stack.Protected>
           <Stack.Protected guard={admin}>

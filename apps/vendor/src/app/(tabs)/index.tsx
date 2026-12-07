@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { Mark } from '@/components/Mark';
 import { lockedToast, MalaIntro, MonthSheet } from '@/components/mala';
 import { RequestRow } from '@/components/requests';
+import { TodayExtras } from '@/components/today-extras';
 import { DEMO } from '@/lib/mode';
 import * as api from '@/data/api';
 import { atLeast, bothCalendars, PLAN_NAME, planNow } from '@/lib/launch';
@@ -109,6 +110,7 @@ export default function TodayScreen() {
             <Icon name="arrow-right-01" size={18} color={colors.white} strokeWidth={2} />
           </Pressable>
         ) : null}
+        {b.vendorId || DEMO ? <TodayExtras /> : null}
         {!b.about.trim() || !b.packages.length ? (
           <View style={styles.mala}>
             <MalaIntro compact />

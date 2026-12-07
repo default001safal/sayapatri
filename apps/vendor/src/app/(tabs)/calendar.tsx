@@ -6,6 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
 import { Chip } from '@/components/buttons';
 import { Segmented } from '@/components/controls';
+import { TextField } from '@/components/fields';
+import * as api from '@/data/api';
+import { DEMO } from '@/lib/mode';
 import { RequestRow } from '@/components/requests';
 import { DateNumeral, TabTitle } from '@/components/ui';
 import { CalendarKey, VendorCalendar } from '@/components/VendorCalendar';
@@ -47,6 +50,16 @@ export default function CalendarScreen() {
   const current = spaces.find((s) => s.id === spaceId);
   const calendar = current ? current.days : main;
   const setDay = (key: DateKey, next: DayState) => (current ? setSpaceDay(current.id, key, next) : setMainDay(key, next));
+  // Who a day is for, when it was booked outside Sayapatri: only the team sees it.
+  const [notes, setNotes] = useState<Record<DateKey, string>>({});
+  useEffect(() => {
+    if (!DEMO && vendorId) api.loadDayNotes().then(setNotes).catch(() => undefined);
+  }, [vendorId]);
+  const saveNote = (key: DateKey, text: string) => {
+    if ((notes[key] ?? '') === text.trim()) return;
+    setNotes((n) => ({ ...n, [key]: text.trim() }));
+    if (!DEMO && vendorId) api.setDayNote(vendorId, key, text).catch(() => showToast({ text: 'The note didn’t save. Try again.', icon: 'information-circle' }));
+  };
   // A vendor abroad works in Gregorian months; the days underneath are the same.
   const ad = country !== 'NP';
 
@@ -124,6 +137,9 @@ export default function CalendarScreen() {
             }}
             style={styles.segmented}
           />
+          {!current && state !== 'free' && !forDay.some((r) => r.status === 'booked' || r.status === 'held') ? (
+            <NoteField key={selected} value={notes[selected] ?? ''} onSave={(t) => saveNote(selected, t)} />
+          ) : null}
           {forDay.length ? (
             <View style={styles.list}>
               {forDay.map((r, i) => (
@@ -137,7 +153,25 @@ export default function CalendarScreen() {
   );
 }
 
+/** "Sharma family, by phone": a booking made outside Sayapatri, so the day is never double-booked. */
+function NoteField({ value, onSave }: { value: string; onSave: (text: string) => void }) {
+  const [text, setText] = useState(value);
+  return (
+    <TextField
+      label="Who’s it for?"
+      value={text}
+      onChangeText={setText}
+      onBlur={() => onSave(text)}
+      onSubmitEditing={() => onSave(text)}
+      maxLength={120}
+      placeholder="Sharma family, booked by phone. Only your team sees this"
+      style={styles.note}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
+  note: { marginTop: 12 },
   flex: { flex: 1, minWidth: 0 },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 32 },

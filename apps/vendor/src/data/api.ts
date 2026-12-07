@@ -506,3 +506,78 @@ export async function removeTeammate(userId: string) {
 export async function joinTeam(code: string): Promise<string> {
   return must(await supabase.rpc('join_team', { p_code: code }));
 }
+
+// ============================================================================================
+// The gameplan: your link, demand, fresh calendars, partners, admin board, export
+// ============================================================================================
+
+export type LinkAsk = { id: string; at: string; name: string; contact: string; dateKey?: DateKey; guests?: number; kind?: string; note?: string; status: 'new' | 'answered' | 'closed' };
+
+/** The business's link name (its slug) and when its calendar was last touched. */
+export async function loadLinkInfo(vendorId: string): Promise<{ slug: string; calendarUpdatedAt?: string }> {
+  const row = must(await supabase.from('vendors').select('slug, calendar_updated_at').eq('id', vendorId).single());
+  return { slug: row.slug, calendarUpdatedAt: row.calendar_updated_at ?? undefined };
+}
+export async function loadLinkAsks(vendorId: string): Promise<LinkAsk[]> {
+  const rows = check(await supabase.from('link_asks').select('id, created_at, name, contact, date_bs, guests, kind, note, status').eq('vendor_id', vendorId).order('created_at', { ascending: false }).limit(100));
+  return (rows ?? []).map((r) => ({
+    id: r.id, at: r.created_at, name: r.name, contact: r.contact, dateKey: r.date_bs ?? undefined, guests: r.guests ?? undefined,
+    kind: r.kind ?? undefined, note: r.note ?? undefined, status: r.status as LinkAsk['status'],
+  }));
+}
+export async function markLinkAsk(id: string, status: LinkAsk['status']) {
+  check(await supabase.from('link_asks').update({ status }).eq('id', id));
+}
+
+export type Demand = { ceremony?: string; month?: string; families: number };
+/** Families on the waitlist planning near this business: counts only. */
+export async function loadDemand(): Promise<Demand[]> {
+  return (check(await supabase.rpc('demand_near_me')) ?? []).map((d) => ({ ceremony: d.ceremony ?? undefined, month: d.month ?? undefined, families: Number(d.families ?? 0) }));
+}
+
+/** "Nothing's changed": marks the calendar as checked today. */
+export async function confirmCalendar(): Promise<string> {
+  return must(await supabase.rpc('confirm_calendar'));
+}
+/** Who a marked day is for, in the vendor's own words. Only their team sees it. */
+export async function setDayNote(vendorId: string, key: DateKey, note: string) {
+  check(await supabase.from('vendor_availability').update({ note: note.trim() || null, source: 'outside' }).eq('vendor_id', vendorId).eq('date_bs', key));
+}
+export async function loadDayNotes(): Promise<Record<DateKey, string>> {
+  const rows = check(await supabase.rpc('my_day_notes')) ?? [];
+  return Object.fromEntries(rows.filter((r) => !r.space_id && r.note).map((r) => [r.date_bs, r.note]));
+}
+
+export type Partner = { id: string; name: string; category: CategoryId; area: string };
+export async function loadPartners(vendorId: string): Promise<Partner[]> {
+  const rows = check(await supabase.from('vendor_partners').select('partner_id, vendors!vendor_partners_partner_id_fkey(id, name, category, area)').eq('vendor_id', vendorId)) as unknown as
+    { vendors: Partner | null }[] | null;
+  return (rows ?? []).map((r) => r.vendors).filter((v): v is Partner => Boolean(v));
+}
+/** Live businesses whose name matches, to add as partners. */
+export async function findVendors(q: string, exceptId: string): Promise<Partner[]> {
+  const term = q.trim().replace(/[%_,()]/g, ' ');
+  if (term.length < 2) return [];
+  const rows = check(await supabase.from('vendors').select('id, name, category, area').ilike('name', `%${term}%`).neq('id', exceptId).eq('published', true).limit(12));
+  return (rows ?? []) as Partner[];
+}
+export async function addPartner(vendorId: string, partnerId: string) {
+  check(await supabase.from('vendor_partners').insert({ vendor_id: vendorId, partner_id: partnerId }));
+}
+export async function removePartner(vendorId: string, partnerId: string) {
+  check(await supabase.from('vendor_partners').delete().eq('vendor_id', vendorId).eq('partner_id', partnerId));
+}
+
+export type HealthRow = { city: string; category: CategoryId; claimed: number; live: number };
+export async function loadCategoryHealth(): Promise<HealthRow[]> {
+  return (check(await supabase.rpc('category_health')) ?? []).map((r) => ({ city: r.city ?? '', category: r.category as CategoryId, claimed: Number(r.claimed ?? 0), live: Number(r.live ?? 0) }));
+}
+export type ListingReport = { id: string; vendorId: string; vendorName: string; reason: string; note?: string; at: string };
+export async function loadReports(): Promise<ListingReport[]> {
+  const rows = check(await supabase.from('vendor_reports').select('id, vendor_id, reason, note, created_at, vendors(name)').is('handled_at', null).order('created_at', { ascending: false }).limit(50)) as unknown as
+    { id: string; vendor_id: string; reason: string; note: string | null; created_at: string; vendors: { name: string } | null }[] | null;
+  return (rows ?? []).map((r) => ({ id: r.id, vendorId: r.vendor_id, vendorName: r.vendors?.name ?? 'A listing', reason: r.reason, note: r.note ?? undefined, at: r.created_at }));
+}
+export async function handleReport(id: string) {
+  check(await supabase.from('vendor_reports').update({ handled_at: new Date().toISOString() }).eq('id', id));
+}

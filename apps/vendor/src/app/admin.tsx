@@ -32,20 +32,110 @@ export default function AdminScreen() {
     <Invites tabs={tabs} />
   ) : tab === 'asks' ? (
     <Outreach tabs={tabs} />
+  ) : tab === 'health' ? (
+    <Health tabs={tabs} />
+  ) : tab === 'reports' ? (
+    <Reports tabs={tabs} />
   ) : (
     <HelpQueue tabs={tabs} />
   );
 }
 
-type Tab = 'queue' | 'invites' | 'asks' | 'help';
+type Tab = 'queue' | 'invites' | 'asks' | 'health' | 'reports' | 'help';
 function Tabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hscroll} contentContainerStyle={[styles.hrow, styles.tabs]}>
       <TikaChip label="Verification" on={tab === 'queue'} onPress={() => onTab('queue')} />
       <TikaChip label="Invite vendors" on={tab === 'invites'} onPress={() => onTab('invites')} />
       <TikaChip label="Families asking" on={tab === 'asks'} onPress={() => onTab('asks')} />
+      <TikaChip label="Categories" on={tab === 'health'} onPress={() => onTab('health')} />
+      <TikaChip label="Reports" on={tab === 'reports'} onPress={() => onTab('reports')} />
       <TikaChip label="Help" on={tab === 'help'} onPress={() => onTab('help')} />
     </ScrollView>
+  );
+}
+
+const TARGET = 3;
+/**
+ * Category health: claimed vendors in each of the 27 trades in each of the ten launch cities,
+ * against the target of three per slot before families open. Weakest trades first, so the week's
+ * outreach goes where it's needed.
+ */
+function Health({ tabs }: { tabs: ReactNode }) {
+  const toast = useBusiness((s) => s.showToast);
+  const [rows, setRows] = useState<api.HealthRow[] | null>(null);
+  const [city, setCity] = useState<string | null>(null);
+  const load = useCallback(() => {
+    api.loadCategoryHealth().then(setRows).catch((err: unknown) => toast({ text: err instanceof Error ? err.message : 'Couldn’t load.', icon: 'information-circle' }));
+  }, [toast]);
+  useEffect(load, [load]);
+  const cities = [...new Set((rows ?? []).map((r) => r.city))];
+  const shown = (rows ?? []).filter((r) => !city || r.city === city);
+  const slots = shown.length;
+  const full = shown.filter((r) => r.claimed >= TARGET).length;
+  const byCat = CATEGORIES.map((c) => {
+    const mine = shown.filter((r) => r.category === c.id);
+    return { c, claimed: mine.reduce((n, r) => n + Math.min(r.claimed, TARGET), 0), need: mine.length * TARGET, empty: mine.filter((r) => r.claimed === 0).map((r) => r.city) };
+  }).sort((a, b) => a.claimed / (a.need || 1) - b.claimed / (b.need || 1));
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={[styles.head, page]}>
+        <BackHeader title="Categories" ne="पेशा" sub={rows ? `${full} of ${slots} slots have ${TARGET}` : 'Loading…'} right={<TextButton label="Refresh" onPress={load} size={14} />} />
+        {tabs}
+      </View>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hrow}>
+          <Chip label="All cities" selected={!city} onPress={() => setCity(null)} height={38} size={14} />
+          {cities.map((c) => <Chip key={c} label={c} selected={city === c} onPress={() => setCity(c)} height={38} size={14} />)}
+        </ScrollView>
+        {byCat.map(({ c, claimed, need, empty }, i) => (
+          <View key={c.id} style={[styles.healthRow, i < 3 && styles.healthWeak]}>
+            <View style={styles.flexRow}>
+              <AppText size={15} weight="bold" style={{ flex: 1 }}>{c.label}</AppText>
+              <AppText size={14} weight="semibold" color={claimed >= need ? colors.green : colors.ink}>{`${claimed} / ${need}`}</AppText>
+            </View>
+            <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.round((claimed / (need || 1)) * 100)}%` }]} /></View>
+            {empty.length ? <AppText size={12.5} color={colors.muted}>{`None yet: ${empty.join(', ')}`}</AppText> : null}
+          </View>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+/** Listings families reported from vendor pages: newest first. Done takes it off the list. */
+function Reports({ tabs }: { tabs: ReactNode }) {
+  const toast = useBusiness((s) => s.showToast);
+  const [items, setItems] = useState<api.ListingReport[] | null>(null);
+  const load = useCallback(() => {
+    api.loadReports().then(setItems).catch((err: unknown) => toast({ text: err instanceof Error ? err.message : 'Couldn’t load.', icon: 'information-circle' }));
+  }, [toast]);
+  useEffect(load, [load]);
+  const REASON: Record<string, string> = { fake: 'Not a real business', scam: 'Money asked in a way that felt wrong', wrong: 'Something isn’t true', rude: 'Rude or unsafe', other: 'Something else' };
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={[styles.head, page]}>
+        <BackHeader title="Reports" ne="उजुरी" sub={items ? `${items.length} open` : 'Loading…'} right={<TextButton label="Refresh" onPress={load} size={14} />} />
+        {tabs}
+      </View>
+      <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
+        {items?.length === 0 ? <AppText size={15} color={colors.muted} align="center" style={styles.empty}>Nothing reported.</AppText> : null}
+        {items?.map((r) => (
+          <ListCard key={r.id}>
+            <View style={styles.invite}>
+              <AppText size={13} weight="bold" color={r.reason === 'scam' || r.reason === 'fake' ? colors.sindoor : colors.muted}>
+                {`${REASON[r.reason] ?? r.reason} · ${new Date(r.at).toLocaleString('en-GB', { day: 'numeric', month: 'short' })}`}
+              </AppText>
+              <AppText size={16} weight="bold">{r.vendorName}</AppText>
+              {r.note ? <AppText size={14.5} lineHeight={21}>{r.note}</AppText> : null}
+              <View style={styles.inviteActions}>
+                <TextButton label="Done" size={14} color={colors.muted} onPress={() => api.handleReport(r.id).then(load).catch(() => undefined)} />
+              </View>
+            </View>
+          </ListCard>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -490,6 +580,11 @@ function Invites({ tabs }: { tabs: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  flexRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  healthRow: { marginTop: 10, padding: 12, borderRadius: radius.lg, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 6 },
+  healthWeak: { borderColor: colors.sindoor },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.fill, overflow: 'hidden' },
+  barFill: { height: '100%', backgroundColor: colors.marigoldDeep },
   screen: { flex: 1, backgroundColor: colors.canvas },
   head: { paddingHorizontal: layout.gutter },
   content: { paddingHorizontal: layout.gutter, paddingBottom: 40, gap: 14 },

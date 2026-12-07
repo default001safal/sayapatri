@@ -19,5 +19,8 @@ export const TRADE_PHOTO: Partial<Record<CategoryId, ImageSource>> = {
   jewellery: require('../../assets/trades/goldsmith.jpg'),
   cards: require('../../assets/trades/printmaker.jpg'),
   band: require('../../assets/trades/baja.jpg'),
-  dj: require('../../assets/trades/sound.jpg'),
+  dj: require('../../assets/trades/party.jpg'),
+  transport: require('../../assets/trades/car.jpg'),
+  singers: require('../../assets/trades/party.jpg'),
+  emcee: require('../../assets/trades/party.jpg'),
 };

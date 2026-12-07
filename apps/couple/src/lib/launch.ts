@@ -103,15 +103,22 @@ export const LIMITS: Record<Plan, { photos: number; packages: number; offers: bo
 export const PLAN_NAME: Record<Plan, string> = { free: 'Free', pro: 'Pro', premium: 'Premium' };
 
 /** The three plans side by side, as the plan screen and the sign-up pages show them. */
-export const PLAN_ROWS: { label: string; free: string; pro: string; premium: string }[] = [
-  { label: 'Your listing, prices and calendar', free: 'Yes', pro: 'Yes', premium: 'Yes' },
-  { label: 'Requests, chat and reviews', free: 'Yes', pro: 'Yes', premium: 'Yes' },
-  { label: 'Verified badge', free: 'Yes', pro: 'Yes', premium: 'Yes' },
+export const PLAN_ROWS: { label: string; free: string; pro: string; premium: string; soon?: boolean }[] = [
+  { label: 'Your page, prices and calendar', free: 'Yes', pro: 'Yes', premium: 'Yes' },
+  { label: 'Requests and chat, no commission', free: 'Yes', pro: 'Yes', premium: 'Yes' },
+  { label: 'A reminder when a request waits 2 hours', free: 'Yes', pro: 'Yes', premium: 'Yes' },
+  { label: 'Reviews and the Verified badge', free: 'Yes', pro: 'Yes', premium: 'Yes' },
   { label: 'Photos', free: 'Up to 8', pro: 'No limit', premium: 'No limit' },
   { label: 'Packages', free: 'Up to 2', pro: 'Up to 4', premium: 'Up to 4' },
-  { label: 'Offers on Discover', free: '—', pro: 'Yes', premium: 'Shown first' },
+  { label: 'Seasonal offers on Discover', free: '—', pro: 'Yes', premium: 'Shown first' },
+  { label: 'Quick replies and quote templates', free: '—', pro: 'Yes', premium: 'Yes', soon: true },
+  { label: 'Calendar sync with Google or your phone', free: '—', pro: 'Yes', premium: 'Yes', soon: true },
   { label: 'What Sayapatri brought you', free: 'Views and requests', pro: 'Full report each month', premium: 'Report, and a call to go through it' },
+  { label: 'Demand calendar: the dates families in your city are planning', free: '—', pro: '—', premium: 'Yes', soon: true },
   { label: 'Featured in your city', free: '—', pro: '—', premium: 'Every month, more in lagan season' },
-  { label: 'Help with leads', free: 'Request alerts', pro: 'Alerts and reminders', premium: 'A person at Sayapatri who follows up' },
+  { label: 'Spotlight on Sayapatri’s Instagram', free: '—', pro: '—', premium: 'Once a season' },
+  { label: 'Follow-up on quotes families haven’t answered', free: '—', pro: '—', premium: 'A person at Sayapatri does it' },
+  { label: 'Help', free: 'Help centre and chat', pro: 'Priority chat, same day', premium: 'A named contact at Sayapatri' },
   { label: 'Team logins', free: '1', pro: '2', premium: 'Up to 5' },
+  { label: 'New features', free: '—', pro: '—', premium: 'First to try them' },
 ];

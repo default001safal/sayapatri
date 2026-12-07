@@ -19,8 +19,11 @@ export const TRADE_PHOTO: Partial<Record<CategoryId, ImageSource>> = {
   jewellery: require('../../assets/trades/goldsmith.jpg'),
   cards: require('../../assets/trades/printmaker.jpg'),
   band: require('../../assets/trades/baja.jpg'),
-  dj: require('../../assets/trades/sound.jpg'),
+  dj: require('../../assets/trades/party.jpg'),
+  transport: require('../../assets/trades/car.jpg'),
+  singers: require('../../assets/trades/party.jpg'),
+  emcee: require('../../assets/trades/party.jpg'),
 };
 
 /** Who the welcome screen shows, in order. */
-export const WELCOME_TRADES: CategoryId[] = ['flowers', 'catering', 'pandit', 'band', 'makeup', 'jewellery', 'cards', 'groom_wear', 'dj', 'photo'];
+export const WELCOME_TRADES: CategoryId[] = ['flowers', 'catering', 'pandit', 'band', 'makeup', 'dj', 'photo', 'jewellery', 'cards', 'transport', 'groom_wear'];

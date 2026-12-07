@@ -17,5 +17,6 @@ screen), never on a vendor's page or as anyone's portfolio: a real vendor only s
 | goldsmith.jpg | A goldsmith finishing a pote necklace | jewellery |
 | printmaker.jpg | A printmaker stamping lokta cards | cards |
 | baja.jpg | A shehnai player | band |
-| sound.jpg | A sound engineer at the desk | dj |
+| car.jpg | A decorated wedding car outside the house | transport |
+| party.jpg | A DJ, a singer and an emcee on stage | dj, singers, emcee |
 | pandit.jpg | A pandit reading the patro with a family | pandit, astrologer |

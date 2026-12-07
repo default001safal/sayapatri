@@ -7,7 +7,7 @@ export const CITIES: [string, string][] = [
   ['Chitwan', 'चितवन'],
   ['Butwal', 'बुटवल'],
   ['Biratnagar', 'विराटनगर'],
-  ['Birgunj', 'बीरगञ्ज'],
+  ['Birgunj', 'वीरगञ्ज'],
   ['Dharan', 'धरान'],
   ['Janakpur', 'जनकपुर'],
   ['Nepalgunj', 'नेपालगञ्ज'],

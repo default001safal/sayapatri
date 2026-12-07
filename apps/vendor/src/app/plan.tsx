@@ -98,9 +98,16 @@ export default function PlanScreen() {
             const v = shown === 'free' ? r.free : shown === 'pro' ? r.pro : r.premium;
             return (
               <View key={r.label} style={[styles.row, i === 0 && styles.rowFirst]}>
-                <AppText size={14} color={colors.muted} style={styles.flex}>
-                  {r.label}
-                </AppText>
+                <View style={styles.flex}>
+                  <AppText size={14} color={colors.muted}>
+                    {r.label}
+                  </AppText>
+                  {r.soon && v !== '—' ? (
+                    <AppText size={12} weight="semibold" color={colors.marigoldDeep}>
+                      Coming soon
+                    </AppText>
+                  ) : null}
+                </View>
                 <AppText size={14} weight="semibold" color={v === '—' ? colors.muted : colors.ink} style={styles.value}>
                   {v}
                 </AppText>

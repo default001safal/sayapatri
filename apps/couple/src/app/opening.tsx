@@ -10,12 +10,33 @@ import { Mark } from '@/components/Mark';
 import { CITIES } from '@/data/places';
 import { bothCalendars, LAUNCH_CITIES, useLaunchInfo, VENDOR_WEB } from '@/lib/launch';
 import { DEMO } from '@/lib/mode';
-import { supabase } from '@/lib/supabase';
+import * as api from '@/data/api';
+import { addMonths, monthName, todayBs } from '@/lib/bs-calendar';
 import { track } from '@/lib/track';
 import { page } from '@/lib/web';
 import { colors, festive, radius } from '@/theme/tokens';
 
 const ne = (city: string) => CITIES.find(([en]) => en === city)?.[1] ?? city;
+const CEREMONIES: [string, string, string][] = [
+  ['wedding', 'Wedding', 'बिहे'], ['pasni', 'Pasni', 'पास्नी'], ['bratabandha', 'Bratabandha', 'ब्रतबन्ध'], ['housewarming', 'Griha pravesh', 'गृहप्रवेश'],
+  ['birthday', 'Birthday', 'जन्मदिन'], ['puja', 'Puja', 'पूजा'], ['rites', 'Rites', 'काजकिरिया'],
+];
+/** The next eight Nepali months, from this one. */
+const MONTHS = Array.from({ length: 8 }, (_, i) => {
+  const t = todayBs();
+  const { year, month } = addMonths(t.year, t.month, i);
+  return { key: `${year}-${String(month).padStart(2, '0')}`, en: monthName(month), year: String(year) };
+});
+
+function Choice({ on, en, ne: nep, onPress }: { on: boolean; en: string; ne: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="radio" aria-checked={on} onPress={onPress} style={[styles.city, on && styles.cityOn]}>
+      <AppText size={14} weight="semibold" color={on ? colors.white : colors.ink}>{en}</AppText>
+      <AppText font="neBody" size={12} color={on ? 'rgba(255,255,255,0.85)' : colors.muted}>{nep}</AppText>
+    </Pressable>
+  );
+}
+
 const looksLikeContact = (s: string) => /\S+@\S+\.\S+/.test(s) || s.replace(/\D/g, '').length >= 9;
 
 /**
@@ -27,17 +48,18 @@ export default function OpeningScreen() {
   const l = useLaunchInfo();
   const [contact, setContact] = useState('');
   const [city, setCity] = useState<string | undefined>();
+  const [ceremony, setCeremony] = useState<string | undefined>();
+  const [month, setMonth] = useState<string | undefined>();
   const [state, setState] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
   const ok = looksLikeContact(contact.trim());
 
   const join = async () => {
     if (!ok || state === 'saving') return;
     setState('saving');
-    track('launch_list_joined', { city: city ?? '' });
+    track('launch_list_joined', { city: city ?? '', ceremony: ceremony ?? '', month: month ?? '' });
     if (DEMO) return setState('done');
-    const { error } = await supabase.from('launch_list').insert({ contact: contact.trim().toLowerCase(), city: city ?? null, app: 'couple' });
-    // Already on the list counts as on the list.
-    setState(!error || error.code === '23505' ? 'done' : 'error');
+    // Vendors see only counts: how many families near them plan which ceremony, in which month.
+    api.joinWaitlist(contact, city, ceremony, month).then(() => setState('done'), () => setState('error'));
   };
 
   return (
@@ -79,6 +101,23 @@ export default function OpeningScreen() {
           })}
         </View>
 
+        <AppText size={14} weight="bold" style={styles.label}>
+          Planning
+        </AppText>
+        <View style={styles.cities}>
+          {CEREMONIES.map(([id, en, nep]) => (
+            <Choice key={id} on={ceremony === id} en={en} ne={nep} onPress={() => setCeremony(ceremony === id ? undefined : id)} />
+          ))}
+        </View>
+        <AppText size={14} weight="bold" style={styles.label}>
+          Around
+        </AppText>
+        <View style={styles.cities}>
+          {MONTHS.map((m) => (
+            <Choice key={m.key} on={month === m.key} en={m.en} ne={m.year} onPress={() => setMonth(month === m.key ? undefined : m.key)} />
+          ))}
+        </View>
+
         <View style={styles.card}>
           {state === 'done' ? (
             <>
@@ -114,7 +153,7 @@ export default function OpeningScreen() {
               Run a business? Vendors open first
             </AppText>
             <AppText size={13.5} lineHeight={19} color={colors.muted}>
-              {`The first ${l.foundingCap.toLocaleString('en-US')} get Premium free until ${bothCalendars(l.foundingUntil)}.`}
+              {`The first ${l.foundingCap.toLocaleString('en-US')} get Premium free until ${bothCalendars(l.foundingUntil)}; venues get Business.`}
             </AppText>
           </View>
           <AppText size={18} color={festive.maroon}>

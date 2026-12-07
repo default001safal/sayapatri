@@ -12,6 +12,7 @@ import { Mark } from '@/components/Mark';
 import { RequestSheet } from '@/components/RequestSheet';
 import { ratingText, ReviewCard } from '@/components/reviews';
 import { NeEyebrow } from '@/components/ui';
+import { Freshness, ReportLink, WorksWith } from '@/components/vendorExtras';
 import { FilmBadge, galleryFor, HeartButton, NotJoinedChip, VendorPhoto } from '@/components/vendors';
 import { AREA_NE, askLine, defaultPackage, getCategory, getPackage, getVendor, joined, vendorCurrency, weddingsFor, type Availability, type Vendor, pricesFor, packagesFor } from '@/data/vendors';
 import * as api from '@/data/api';
@@ -259,6 +260,9 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
                 <DateRow key={key} dateKey={key} status={availabilityFor(vendor, key)} first={i === 0} booked={bookedOn === key} ad={!place.usesLagan} />
               ))}
             </OutlineCard>
+          ) : null}
+          {!here ? null : laganDates.length ? (
+            <Freshness vendor={vendor} />
           ) : (
             <Pressable accessibilityRole="button" onPress={() => needPlan({ do: 'dates' }) && router.push(place.usesLagan ? '/lagan' : '/celebrations')} style={styles.addDates}>
               <AppText size={14} color={colors.muted} style={styles.flex}>
@@ -287,6 +291,8 @@ function VendorProfile({ vendor }: { vendor: Vendor }) {
               </View>
             </>
           ) : null}
+          <WorksWith vendor={vendor} />
+          <ReportLink vendor={vendor} />
         </View>
       </ScrollView>
 

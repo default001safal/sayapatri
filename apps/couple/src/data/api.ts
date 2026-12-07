@@ -11,6 +11,7 @@ import type { Celebration, Plan } from '@/store/planner';
 import { fetch as streamingFetch } from 'expo/fetch';
 
 import { supabase, SUPABASE_KEY, SUPABASE_URL } from '@/lib/supabase';
+import type { Database, Json } from '@/lib/database.types';
 
 /** Turns a Supabase error into something worth showing, and stops the caller. */
 function check<T>(result: { data: T; error: { message: string; code?: string } | null }): T {
@@ -45,7 +46,8 @@ const VENDOR_COLUMNS =
   'vendor_prices(label, amount, unit, sort), ' +
   'vendor_photos(storage_path, sort), ' +
   'vendor_availability(date_bs, status), ' +
-  'vendor_categories(category), vendor_branches(area, place), vendor_spaces(name, capacity, space_availability(date_bs, status))';
+  'vendor_categories(category), vendor_branches(area, place), vendor_spaces(name, capacity, space_availability(date_bs, status)), ' +
+  'calendar_updated_at, vendor_partners!vendor_partners_vendor_id_fkey(partner_id)';
 
 export const photoUrl = (path: string) => supabase.storage.from('vendor-photos').getPublicUrl(path).data.publicUrl;
 
@@ -576,3 +578,72 @@ export async function sendFamily(weddingId: string, m: { text?: string; vendorId
 export const startVote = async (weddingId: string, question: string, vendorId: string | undefined, hours: number) =>
   must(await db.rpc('start_vote', { p_wedding: weddingId, p_question: question, p_vendor: vendorId ?? null, p_hours: hours }));
 export const castVote = async (voteId: string, choice: 'yes' | 'unsure' | 'no') => check(await db.rpc('cast_vote', { p_vote: voteId, p_choice: choice }));
+
+// ============================================================================================
+// The gameplan: invitations, replacements, reports, reminders
+// ============================================================================================
+
+export type Invitation = {
+  slug?: string; title: string; hosts: string; dateKey?: DateKey; dateAd?: string; time: string; venue: string; mapUrl: string;
+  schedule: { time: string; what: string }[]; message: string; credits: boolean; published: boolean;
+};
+export async function loadInvitation(weddingId: string): Promise<Invitation | null> {
+  const r = check(await supabase.from('invitations').select('*').eq('wedding_id', weddingId).maybeSingle());
+  if (!r) return null;
+  return {
+    slug: r.slug, title: r.title, hosts: r.hosts ?? '', dateKey: r.date_bs ?? undefined, dateAd: r.date_ad ?? undefined, time: r.time_text ?? '', venue: r.venue ?? '',
+    mapUrl: r.map_url ?? '', schedule: Array.isArray(r.schedule) ? (r.schedule as { time: string; what: string }[]) : [], message: r.message ?? '', credits: r.credits, published: r.published,
+  };
+}
+export async function saveInvitation(weddingId: string, i: Invitation): Promise<string> {
+  const row = {
+    title: i.title.trim() || 'Our ceremony', hosts: i.hosts.trim() || null, date_bs: i.dateKey ?? null, date_ad: i.dateAd ?? null, time_text: i.time.trim() || null,
+    venue: i.venue.trim() || null, map_url: /^https:\/\//.test(i.mapUrl.trim()) ? i.mapUrl.trim() : null, schedule: i.schedule.filter((s) => s.what.trim()) as unknown as Json,
+    message: i.message.trim() || null, credits: i.credits, published: i.published,
+  };
+  const existing = check(await supabase.from('invitations').select('id').eq('wedding_id', weddingId).maybeSingle());
+  const saved = existing
+    ? must(await supabase.from('invitations').update(row).eq('wedding_id', weddingId).select('slug').single())
+    : must(await supabase.from('invitations').insert({ wedding_id: weddingId, ...row }).select('slug').single());
+  return saved.slug;
+}
+export type Rsvp = { name: string; guests: number; coming: boolean; note?: string };
+export async function loadRsvps(): Promise<Rsvp[]> {
+  return (check(await supabase.from('rsvps').select('name, guests, coming, note').order('created_at', { ascending: false })) ?? []).map((r) => ({ name: r.name, guests: r.guests, coming: r.coming, note: r.note ?? undefined }));
+}
+
+export type Replacement = { id: string; name: string; category: string; area: string; rating?: number; reviewCount: number; verifiedIn?: string };
+export async function replacements(requestId: string): Promise<Replacement[]> {
+  return (check(await supabase.rpc('replacements', { p_request: requestId })) ?? []).map((r) => ({
+    id: r.id ?? '', name: r.name ?? '', category: r.category ?? '', area: r.area ?? '', rating: r.rating ?? undefined, reviewCount: r.review_count ?? 0, verifiedIn: r.verified_in ?? undefined,
+  }));
+}
+/** "Our vendor dropped out": closes the booking, puts it on record, and returns how many are free instead. */
+export async function vendorDroppedOut(requestId: string, note?: string): Promise<number> {
+  return must(await supabase.rpc('vendor_dropped_out', { p_request: requestId, p_note: note ?? undefined }));
+}
+export async function reportVendor(vendorId: string, reason: string, note?: string) {
+  check(await supabase.rpc('report_vendor', { p_vendor: vendorId, p_reason: reason, p_note: note ?? undefined }));
+}
+
+export type Reminder = { id: string; kind: 'shraddha' | 'birthday' | 'anniversary'; name: string; month: number; day: number };
+export async function loadReminders(): Promise<Reminder[]> {
+  return (check(await supabase.from('reminders').select('id, kind, name, bs_month, bs_day').order('bs_month')) ?? []).map((r) => ({
+    id: r.id, kind: r.kind as Reminder['kind'], name: r.name, month: r.bs_month, day: r.bs_day,
+  }));
+}
+export async function addReminder(r: Omit<Reminder, 'id'>, dates: string[]): Promise<string> {
+  return must(await supabase.from('reminders').insert({ kind: r.kind, name: r.name.trim(), bs_month: r.month, bs_day: r.day, dates }).select('id').single()).id;
+}
+export async function removeReminder(id: string) {
+  check(await supabase.from('reminders').delete().eq('id', id));
+}
+
+/** Join the opening-day list, saying the city, ceremony and month. Already on it counts. */
+export async function joinWaitlist(contact: string, city?: string, ceremony?: string, month?: string): Promise<void> {
+  const { error } = await supabase.from('launch_list').insert({
+    contact: contact.trim().toLowerCase(), city: city ?? null, app: 'couple',
+    ceremony: (ceremony ?? null) as Database['public']['Enums']['event_kind'] | null, month: month ?? null,
+  });
+  if (error && error.code !== '23505') throw new Error('That didn’t go through. Try again.');
+}

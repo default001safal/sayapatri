@@ -12,6 +12,7 @@ import { canReview, ReviewSheet, Stars } from '@/components/reviews';
 import { DashedLine, OutlineCard } from '@/components/LaganCard';
 import { Mark } from '@/components/Mark';
 import { Sheet } from '@/components/sheet';
+import { DropoutSheet } from '@/components/vendorExtras';
 import { VendorPhoto } from '@/components/vendors';
 import { getCategory, getVendor, type Vendor, vendorCurrency } from '@/data/vendors';
 import { availabilityFor } from '@/lib/availability';
@@ -48,6 +49,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
   const bookedOn = p.booked[vendor.id];
   const [draft, setDraft] = useState('');
   const [visit, setVisit] = useState(false);
+  const [dropped, setDropped] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const reviewable = canReview(bookedOn, p.reviewed[vendor.id]);
@@ -96,6 +98,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
   if (!hold && !bookedOn && status === 'free') quick.push({ icon: 'calendar-heart', label: `Hold ${label}`, onPress: askHold });
   if (!bookedOn && !hold?.visit && vendor.category === 'venue') quick.push({ icon: 'location-01', label: 'Book a visit', onPress: () => setVisit(true) });
   if (!bookedOn && !asked('Could you send a full quote')) quick.push({ icon: 'wallet-01', label: 'Ask for a quote', onPress: askQuote });
+  if (bookedOn) quick.push({ icon: 'information-circle', label: 'They dropped out', onPress: () => setDropped(true) });
 
   const total = priceFor(vendor, thread.guests).amount;
 
@@ -299,6 +302,7 @@ function Chat({ vendor, thread }: { vendor: Vendor; thread: Thread }) {
       </KeyboardAvoidingView>
 
       {reviewing ? <ReviewSheet vendor={vendor} onClose={() => setReviewing(false)} /> : null}
+      {dropped ? <DropoutSheet vendor={vendor} requestId={usePlanner.getState().requestIds[vendor.id]} onClose={() => setDropped(false)} /> : null}
       {visit ? (
         <VisitSheet
           vendor={vendor}

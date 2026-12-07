@@ -20,6 +20,9 @@ export type VendorRow = Pick<Tables<'vendors'>, 'id' | 'slug' | 'name' | 'catego
   vendor_categories?: Pick<Tables<'vendor_categories'>, 'category'>[];
   vendor_branches?: Pick<Tables<'vendor_branches'>, 'area' | 'place'>[];
   vendor_spaces?: (Pick<Tables<'vendor_spaces'>, 'name' | 'capacity'> & { space_availability: Pick<Tables<'space_availability'>, 'date_bs' | 'status'>[] })[];
+  /** When the vendor last touched their calendar, and the vendors they say they work with. */
+  calendar_updated_at?: string | null;
+  vendor_partners?: { partner_id: string }[];
 };
 
 const OPENNESS: Record<Availability, number> = { free: 2, pending: 1, booked: 0 };
@@ -84,6 +87,8 @@ export function toVendor(row: VendorRow, photoUrl: (path: string) => string): Ve
     also: row.vendor_categories?.length ? row.vendor_categories.map((c) => c.category as CategoryId).filter((c) => c !== row.category) : undefined,
     branches: row.vendor_branches?.length ? row.vendor_branches.map((b) => ({ area: b.area, place: b.place ?? undefined })) : undefined,
     spaces: row.vendor_spaces?.length ? row.vendor_spaces.map((s) => ({ name: s.name, capacity: s.capacity ?? undefined })) : undefined,
+    calendarUpdatedAt: row.calendar_updated_at ?? undefined,
+    partners: row.vendor_partners?.length ? row.vendor_partners.map((p) => p.partner_id) : undefined,
   };
 }
 

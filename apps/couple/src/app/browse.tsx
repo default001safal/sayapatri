@@ -10,7 +10,7 @@ import { Mark } from '@/components/Mark';
 import { Sheet, SheetLabel } from '@/components/sheet';
 import { BackHeader, TikaChip } from '@/components/ui';
 import { VendorCard, VendorRow } from '@/components/vendors';
-import { areasOf, CATEGORIES, CATEGORY_GROUPS, countVerified, getCategory, offers, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
+import { areasOf, CATEGORIES, CATEGORY_GROUPS, countVerified, freshCalendar, getCategory, offers, teamOf, useVendors, VENUE_KINDS, type CategoryId, type Vendor, type VenueKind } from '@/data/vendors';
 import { servesEvent, type EventKind } from '@/data/events';
 import { TRADE_PHOTO } from '@/data/trade-photos';
 import { availabilityFor, freeCount } from '@/lib/availability';
@@ -98,7 +98,15 @@ export default function BrowseScreen() {
   // "Only in Chitwan": worth offering only when some of these vendors are based somewhere else.
   const area = city;
   const areaNarrows = base.some((v) => areasOf(v).includes(area)) && base.some((v) => !areasOf(v).includes(area));
-  const vendors = base.filter((v) => matches(v, filters, laganDates)).sort((a, b) => freeCount(b, laganDates) - freeCount(a, laganDates));
+  // Free on their dates first; among those, the team their booked vendors work with, then the most
+  // free days, then calendars touched in the last fortnight (so "free" is more likely true).
+  const booked = usePlanner((s) => s.booked);
+  const team = teamOf(ALL, Object.keys(booked));
+  const n = (b: boolean) => (b ? 1 : 0);
+  const vendors = base.filter((v) => matches(v, filters, laganDates)).sort((a, b) => {
+    const fa = freeCount(a, laganDates), fb = freeCount(b, laganDates);
+    return n(fb > 0) - n(fa > 0) || n(team.has(b.id)) - n(team.has(a.id)) || fb - fa || n(freshCalendar(b)) - n(freshCalendar(a));
+  });
   const noun = cat ? cat.label.toLowerCase() : grp ? grp.label.toLowerCase() : 'vendors';
 
   return (

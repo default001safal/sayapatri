@@ -116,7 +116,10 @@ export default function RootLayout() {
           <Stack.Screen name="vendor/[id]" />
           <Stack.Screen name="gallery/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#14100D' } }} />
           <Stack.Screen name="story/[id]" />
+          <Stack.Screen name="saait" />
           <Stack.Protected guard={planning}>
+            <Stack.Screen name="invitation" />
+            <Stack.Screen name="reminders" />
             <Stack.Screen name="celebrations" options={{ contentStyle: { backgroundColor: colors.lokta } }} />
             <Stack.Screen name="chat/[id]" />
             <Stack.Screen name="lagan" options={{ contentStyle: { backgroundColor: colors.lokta } }} />

@@ -165,6 +165,12 @@ function ProfileScreenPlanning() {
           />
         </ListCard>
 
+        <ListCard style={styles.moreCard}>
+          <ListRow first icon="mail-open-01" label="Invitation" sub="A page for guests, with RSVPs and a QR for printed cards" onPress={() => router.push('/invitation')} />
+          <ListRow icon="calendar-heart" label="Find a saait" sub="Pasni, bratabandha, griha pravesh, lagan" onPress={() => router.push('/saait')} />
+          <ListRow icon="notification-01" label="Every year" sub="Shraddha, birthdays and anniversaries, two weeks ahead" onPress={() => router.push('/reminders')} />
+        </ListCard>
+
         {team.length ? (
           <>
             <AppText size={14} weight="semibold" color={colors.muted} style={styles.label}>
@@ -233,6 +239,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  moreCard: { marginTop: 12 },
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.canvas },
   // The last card clears the Mala button, which rises above the tab bar.

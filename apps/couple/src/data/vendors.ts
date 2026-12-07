@@ -176,7 +176,20 @@ export type Vendor = {
   branches?: { area: string; place?: string }[];
   /** Halls, lawns or teams with their own calendars. `availability` is already their best day. Business. */
   spaces?: { name: string; capacity?: number }[];
+  /** When they last touched their calendar (ISO): fresher calendars rank first and say so. */
+  calendarUpdatedAt?: string;
+  /** Vendors they say they work with. Families who book them see these first. */
+  partners?: string[];
 };
+
+/** "Updated 3 days ago", or nothing for a calendar we know nothing about. */
+export function calendarFreshness(v: Pick<Vendor, 'calendarUpdatedAt'>, now = Date.now()): { days: number; label: string } | undefined {
+  if (!v.calendarUpdatedAt) return undefined;
+  const days = Math.max(0, Math.floor((now - new Date(v.calendarUpdatedAt).getTime()) / 86400000));
+  return { days, label: days === 0 ? 'Calendar updated today' : days === 1 ? 'Calendar updated yesterday' : `Calendar updated ${days} days ago` };
+}
+/** A calendar touched in the last fortnight. Unknown counts as not fresh. */
+export const freshCalendar = (v: Pick<Vendor, 'calendarUpdatedAt'>, now = Date.now()) => (calendarFreshness(v, now)?.days ?? Infinity) <= 14;
 
 /** Whether a vendor is found under a trade: its main one, or one it added. */
 export const offers = (v: Pick<Vendor, 'category' | 'also'>, id: string) => v.category === id || Boolean(v.also?.includes(id as CategoryId));
@@ -788,4 +801,10 @@ export function fromLabel(v: Vendor): string {
   const unitWord = (u?: string) => (u === 'plate' ? 'plate' : u === 'piece' ? (v.category === 'cards' ? 'card' : 'piece') : undefined);
   const price = cheapest ? { amount: cheapest.price, unit: unitWord(cheapest.unit) } : { amount: v.prices[0]?.amount ?? 0, unit: unitWord(v.prices[0]?.unit) ?? v.prices[0]?.unit };
   return `From ${money(price.amount, vendorCurrency(v))}${price.unit ? ` / ${price.unit}` : ''}`;
+}
+
+/** The vendors the family's booked vendors say they work with: shown first in every list. */
+export function teamOf(vendors: Pick<Vendor, 'id' | 'partners'>[], bookedIds: string[]): Set<string> {
+  const booked = new Set(bookedIds);
+  return new Set(vendors.filter((v) => booked.has(v.id)).flatMap((v) => v.partners ?? []).filter((id) => !booked.has(id)));
 }

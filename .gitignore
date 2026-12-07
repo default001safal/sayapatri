@@ -8,3 +8,4 @@ web-build/
 .DS_Store
 supabase/.branches
 supabase/.temp
+site/config.js

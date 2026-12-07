@@ -1,0 +1,39 @@
+/* Vendor link pages and invitations. */
+.pub { padding-top: 28px; }
+.pub-title { margin: 0; font: 600 clamp(30px, 6vw, 42px)/1.1 var(--display); }
+.pub .eyebrow { font-size: 17px; margin-bottom: 6px; }
+.pub .muted, .muted { color: var(--muted); }
+.small { font-size: 15px; }
+.ne { font-family: var(--ne); }
+.pub .pill { margin-top: 8px; border: 0; cursor: pointer; font-family: var(--body); }
+.pub .pill:disabled { opacity: 0.6; }
+.pub-photos { display: grid; grid-template-columns: 2fr 1fr; gap: 6px; margin-bottom: 20px; border-radius: 18px; overflow: hidden; }
+.pub-photos img { width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.pub-photos img:first-child { grid-row: span 2; aspect-ratio: auto; }
+.pub-photos img:nth-child(n + 4) { display: none; }
+.pub-section { margin-top: 36px; }
+.pub-section h2 { margin: 0 0 10px; font: 600 24px/1.2 var(--display); }
+.pub-card { padding: 16px 18px; margin-top: 10px; }
+.pub-card p { margin: 0 0 4px; }
+.pub-row { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; }
+.pub-card ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--lokta-deep); font-size: 13px; font-weight: 700; }
+.pub-days { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pub-days li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--white); border: 1px solid var(--line); }
+.pub-days li.free .tag { background: #e3f1e6; color: #1f6b3a; }
+.pub-days li.taken { opacity: 0.6; }
+.pub-days .ne { color: var(--sindoor); font-size: 15px; }
+.pub-form { display: grid; gap: 14px; }
+.pub-form label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+.pub-form label.inline { display: inline-flex; margin-right: 18px; font-weight: 400; }
+.pub-form fieldset { border: 0; padding: 0; margin: 0; }
+.pub-form legend { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.pub-form input, .pub-form select, .pub-form textarea { font: 17px/1.4 var(--body); padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--white); color: var(--ink); width: 100%; }
+.pub-form input:focus, .pub-form select:focus, .pub-form textarea:focus { outline: 2px solid var(--sindoor); outline-offset: 1px; }
+.pub-form input[type='radio'] { width: auto; }
+.pub-report { margin-top: 40px; }
+.pub-report summary { cursor: pointer; }
+.pub-report form { margin-top: 12px; }
+.pub-schedule, .pub-credits { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.pub-credits li { display: grid; }
+@media (max-width: 560px) { .pub-photos { grid-template-columns: 1fr; } .pub-photos img:nth-child(n + 2) { display: none; } }

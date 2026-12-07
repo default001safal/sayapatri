@@ -9,6 +9,9 @@ const CALLABLE_SIGNED_OUT = [
   'founding_left',
   // Business: whether a space, branch or trade is within its plan, so families see only those.
   'extra_shown',
+  // The gameplan: asking from a vendor's link, invitation pages and RSVPs, reporting a listing, and
+  // the plan check on photos and packages that read policies use.
+  'ask_from_link', 'invitation', 'rsvp', 'report_vendor', 'under_plan', 'link_days',
 ].sort();
 const CALLABLE_SIGNED_IN = [
   ...CALLABLE_SIGNED_OUT,
@@ -24,6 +27,8 @@ const CALLABLE_SIGNED_IN = [
   'my_vendor_stats', 'take_founding_place',
   // Business and teams: what a business may have, who owns it, and the team.
   'vendor_allowance', 'owns_vendor', 'invite_teammate', 'join_team', 'my_team', 'remove_teammate',
+  // The gameplan: demand, calendars, the admin board, replacements.
+  'demand_near_me', 'confirm_calendar', 'my_day_notes', 'category_health', 'replacements', 'vendor_dropped_out',
 ].sort();
 
 const callable = (t, role) => t.q(`

@@ -1,0 +1,41 @@
+// Shared by the vendor link page (v.html) and the invitation page (i.html): talking to the
+// database with the publishable key, Nepali dates and money, and small DOM helpers.
+(() => {
+  const cfg = window.SAYAPATRI || {};
+  const ready = Boolean(cfg.url && cfg.key);
+  const headers = { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, 'Content-Type': 'application/json' };
+
+  async function rest(path) {
+    const res = await fetch(`${cfg.url}/rest/v1/${path}`, { headers });
+    if (!res.ok) throw new Error('load');
+    return res.json();
+  }
+  async function rpc(name, body) {
+    const res = await fetch(`${cfg.url}/rest/v1/rpc/${name}`, { method: 'POST', headers, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error((data && data.message) || 'Something went wrong. Try again.');
+    return data;
+  }
+
+  const MONTHS = ['Baisakh', 'Jestha', 'Asar', 'Shrawan', 'Bhadra', 'Ashwin', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'];
+  const MONTHS_NE = ['बैशाख', 'जेठ', 'असार', 'साउन', 'भदौ', 'असोज', 'कात्तिक', 'मंसिर', 'पुस', 'माघ', 'फागुन', 'चैत'];
+  const neDigits = (s) => String(s).replace(/\d/g, (d) => '०१२३४५६७८९'[d]);
+  /** "Falgun 16" from "2083-11-16". */
+  const bsLabel = (key) => { const [, m, d] = key.split('-').map(Number); return `${MONTHS[m - 1]} ${d}`; };
+  const bsLabelNe = (key) => { const [, m, d] = key.split('-').map(Number); return `${MONTHS_NE[m - 1]} ${neDigits(d)}`; };
+  const adLabel = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const money = (n, cur = 'NPR') => (cur === 'NPR' ? `Rs ${Number(n).toLocaleString('en-IN')}` : new Intl.NumberFormat('en-US', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n));
+  const slug = () => decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '').replace(/^@/, '');
+
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) n.append(kid.nodeType ? kid : String(kid));
+    return n;
+  };
+
+  window.Saya = { ready, rest, rpc, bsLabel, bsLabelNe, adLabel, money, slug, el, neDigits, photo: (path) => `${cfg.url}/storage/v1/object/public/vendor-photos/${path}` };
+})();

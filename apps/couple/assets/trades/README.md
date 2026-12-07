@@ -9,7 +9,12 @@ screen), never on a vendor's page or as anyone's portfolio: a real vendor only s
 | File | Shows | Category |
 |---|---|---|
 | pasni.jpg | A photographer at a family pasni | photo |
-| florist.jpg | A florist hanging a marigold garland | flowers, decor |
+| florist.jpg | A florist hanging a marigold garland | flowers |
+| decor.jpg | A decorator draping a mandap | decor, mandap |
+| planner.jpg | Two planners going over a ceremony plan | planner |
+| sweets.jpg | A mithai maker setting out sweets | sweets |
+| wear.jpg | A bride being fitted in her sari | bridal_wear |
+| booth.jpg | A videographer filming a decorated backdrop | photo_booth, reels |
 | caterer.jpg | A caterer serving at a buffet | catering |
 | mehendi.jpg | A mehendi artist at work | mehendi |
 | makeup.jpg | A makeup artist with a bride | makeup |

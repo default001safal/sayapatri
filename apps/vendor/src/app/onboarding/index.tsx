@@ -7,6 +7,8 @@ import { AppText, NeWord } from '@/components/AppText';
 import { PrimaryButton, TextButton } from '@/components/buttons';
 import { useColumnWidth } from '@/components/decor';
 import { Mark } from '@/components/Mark';
+import { PreviewUnlock } from '@/components/PreviewUnlock';
+import { usePreview } from '@/lib/preview';
 import { SayapatriBadge } from '@/components/ui';
 import { getCategory } from '@/data/categories';
 import { MalaMark } from '@/components/MalaMark';
@@ -24,7 +26,8 @@ export default function VendorWelcome() {
   const insets = useSafeAreaInsets();
   const l = useLaunchInfo();
   // Before Magh 1, listing waits: vendors pre-enrol on the website and hold a founding place.
-  const early = !DEMO && new Date().toISOString().slice(0, 10) < l.vendorsOpen;
+  const unlocked = usePreview((s) => s.unlocked);
+  const early = !DEMO && !unlocked && new Date().toISOString().slice(0, 10) < l.vendorsOpen;
   const width = useColumnWidth();
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -40,7 +43,9 @@ export default function VendorWelcome() {
         <AppText size={14} weight="medium" color={colors.muted}>
           Welcome to
         </AppText>
-        <Mark size={84} style={styles.mark} />
+        <PreviewUnlock onUnlocked={() => undefined}>
+          <Mark size={84} style={styles.mark} />
+        </PreviewUnlock>
         <AppText font="ne" weight="semibold" size={44} lineHeight={52} accessibilityLabel="सयपत्री, Sayapatri" style={styles.wordmark}>
           सयपत्री
         </AppText>

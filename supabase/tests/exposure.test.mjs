@@ -12,8 +12,8 @@ const CALLABLE_SIGNED_OUT = [
   // The gameplan: asking from a vendor's link, invitation pages and RSVPs, reporting a listing, and
   // the plan check on photos and packages that read policies use.
   'ask_from_link', 'invitation', 'rsvp', 'report_vendor', 'under_plan', 'link_days',
-  // Pre-launch: a vendor's blueprint from the website.
-  'submit_blueprint',
+  // Pre-launch: a vendor's blueprint from the website, and the team's preview code.
+  'submit_blueprint', 'unlock_preview',
 ].sort();
 const CALLABLE_SIGNED_IN = [
   ...CALLABLE_SIGNED_OUT,
@@ -31,7 +31,7 @@ const CALLABLE_SIGNED_IN = [
   'vendor_allowance', 'owns_vendor', 'invite_teammate', 'join_team', 'my_team', 'remove_teammate',
   // The gameplan: demand, calendars, the admin board, replacements.
   'demand_near_me', 'confirm_calendar', 'my_day_notes', 'category_health', 'replacements', 'vendor_dropped_out',
-  'my_blueprint', 'prelaunch_stats',
+  'my_blueprint', 'prelaunch_stats', 'is_tester',
 ].sort();
 
 const callable = (t, role) => t.q(`

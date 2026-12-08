@@ -55,4 +55,14 @@ export default [
     t.eq([s.vendors, s.families, s.by_trade.photo, s.plan_interest.pro, s.family_ceremony.pasni], [1, 1, 1, 1, 1], 'counts');
     await t.fails(w.vendorUser, `select public.prelaunch_stats()`, [], /Admins only/);
   }],
+  ['a preview code lets the team in before launch; a wrong one does nothing', async (t) => {
+    await world(t);
+    await t.q(`insert into public.preview_codes (code) values ('SAYA-TEAM-1')`);
+    t.eq((await t.as(null, `select public.unlock_preview('nope-nope') as ok`))[0].ok, false, 'wrong code');
+    const u = await newUser(t, '+9779841000999');
+    t.eq((await t.as(u, `select public.unlock_preview(' saya-team-1 ') as ok`))[0].ok, true, 'right code, any case');
+    const [v] = await t.as(u, `insert into public.vendors (owner_id, slug, name, category, area) values ($1, 'test-lens', 'Test lens', 'photo', 'Butwal') returning id`, [u]);
+    t.eq(Boolean(v.id), true, 'a tester can list before Magh 1');
+    await t.fails(null, `select * from public.preview_codes`, [], /permission/);
+  }],
 ];

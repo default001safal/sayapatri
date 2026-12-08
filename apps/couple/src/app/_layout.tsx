@@ -21,6 +21,7 @@ import { goToTab } from '@/lib/navigation';
 import { onNotificationTap } from '@/lib/push';
 import { usePlanning } from '@/lib/gate';
 import { hasCome, useLaunchInfo } from '@/lib/launch';
+import { usePreview } from '@/lib/preview';
 import { DEMO } from '@/lib/mode';
 import { usePlanner } from '@/store/planner';
 import { colors, layout } from '@/theme/tokens';
@@ -61,7 +62,9 @@ export default function RootLayout() {
   // builds skip it so the app can be reviewed; on the web, ?opening shows it there too.
   const launch = useLaunchInfo();
   const preview = DEMO && openingPreview();
-  const gated = preview || (!DEMO && !hasCome(launch.couplesOpen));
+  // The team's preview code lets this device past it.
+  const unlocked = usePreview((s) => s.unlocked);
+  const gated = preview || (!DEMO && !unlocked && !hasCome(launch.couplesOpen));
   // Any other address (a shared vendor link, an old bookmark) goes to the Opening page. Help and
   // the legal pages stay open: the Opening page links to them.
   const allowed = path === '/opening' || path === '/legal' || path === '/help';

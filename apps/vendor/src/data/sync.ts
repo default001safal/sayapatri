@@ -8,6 +8,7 @@ import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { create } from 'zustand';
 
 import * as api from '@/data/api';
+import { rememberTester } from '@/lib/preview';
 import { DEMO } from '@/lib/mode';
 import { track } from '@/lib/track';
 import { registerForPush } from '@/lib/push';
@@ -108,6 +109,8 @@ export async function completeOnboarding(submit: boolean): Promise<boolean> {
     await loadEverything();
     if (useBusiness.getState().vendorId) return true;
     const b = useBusiness.getState();
+    // Before Magh 1, only testers can list: tell the server this account has the preview code.
+    await rememberTester().catch(() => undefined);
     const vendorId = await api.saveBusiness(b);
     if (b.owner.trim()) await api.saveOwner(b.owner);
     // Pre-enrolled on the website? Their ceremonies, capacity and other trades come across.

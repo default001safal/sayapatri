@@ -1272,6 +1272,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      preview_codes: {
+        Row: {
+          code: string;
+          label: string | null;
+          created_at: string;
+        };
+        Insert: {
+          code: string;
+          label?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          code?: string;
+          label?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -1723,6 +1741,24 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      testers: {
+        Row: {
+          user_id: string;
+          code: string | null;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          code?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          code?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
       };
       vendor_asks: {
         Row: {
@@ -2656,6 +2692,7 @@ export type Database = {
       invite_teammate: { Args: Record<PropertyKey, never>; Returns: string };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_couple: { Args: { w: string }; Returns: boolean };
+      is_tester: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_vendor_owner: { Args: { v: string }; Returns: boolean };
       is_wedding_member: { Args: { w: string }; Returns: boolean };
       join_team: { Args: { p_code: string }; Returns: string };
@@ -2696,6 +2733,7 @@ export type Database = {
       submit_blueprint: { Args: { p: Json }; Returns: Json };
       try_uuid: { Args: { t: string }; Returns: string };
       under_plan: { Args: { v: string; what: string; p_sort: number; key: string }; Returns: boolean };
+      unlock_preview: { Args: { p_code: string }; Returns: boolean };
       update_member: { Args: { p_wedding: string; p_user: string; p_access?: string; p_sees_money?: boolean; p_side?: string; p_name?: string; p_jobs?: Database['public']['Enums']['category'][] }; Returns: undefined };
       vendor_allowance: { Args: { v: string }; Returns: { plan: Database['public']['Enums']['vendor_plan'] | null; photos: number | null; packages: number | null; categories: number | null; spaces: number | null; branches: number | null; logins: number | null }[] };
       vendor_dropped_out: { Args: { p_request: string; p_note?: string }; Returns: number };

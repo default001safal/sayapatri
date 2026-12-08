@@ -7,6 +7,7 @@ import { AppText } from '@/components/AppText';
 import { PrimaryButton, TextButton } from '@/components/buttons';
 import { TextField } from '@/components/fields';
 import { Mark } from '@/components/Mark';
+import { PreviewUnlock } from '@/components/PreviewUnlock';
 import { CITIES } from '@/data/places';
 import { bothCalendars, LAUNCH_CITIES, useLaunchInfo, VENDOR_WEB } from '@/lib/launch';
 import { DEMO } from '@/lib/mode';
@@ -66,7 +67,9 @@ export default function OpeningScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView contentContainerStyle={[styles.content, page]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.brand}>
-          <Mark size={44} />
+          <PreviewUnlock onUnlocked={() => router.replace('/')}>
+            <Mark size={44} />
+          </PreviewUnlock>
           <AppText font="ne" weight="semibold" size={28} lineHeight={34} color={festive.heading}>
             सयपत्री
           </AppText>

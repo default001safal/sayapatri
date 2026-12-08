@@ -1,31 +1,37 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { AppText } from '@/components/AppText';
-import { IconButton, PrimaryButton, SparkPill } from '@/components/buttons';
+import { IconButton } from '@/components/buttons';
 import { Icon, type IconName } from '@/components/Icon';
 import { ListenSheet, SwapSheet } from '@/components/malaSheets';
 import { MalaMark } from '@/components/MalaMark';
+import { Mark } from '@/components/Mark';
 import { CitySheet, DetailsSheet } from '@/components/planSheets';
-import { HeartIcon, openVendor } from '@/components/vendors';
+import { HeartIcon, openVendor, VendorPhoto } from '@/components/vendors';
 import { setMalaStatus } from '@/data/api';
-import { CATEGORIES, getCategory } from '@/data/vendors';
+import { CATEGORIES, getCategory, getVendor, useVendors, type CategoryId } from '@/data/vendors';
 import { convert } from '@/data/world';
-import { adChipLabel, datesSummary, dateLabel } from '@/lib/bs-calendar';
+import { adChipLabel, dateLabel } from '@/lib/bs-calendar';
 import { page } from '@/lib/web';
 import { formatMoney, numberWord } from '@/lib/format';
 import { usePlace } from '@/lib/place';
 import { useRates } from '@/lib/rates';
 import { STRING_MS, stringMala } from '@/lib/askMala';
-import { followUps, freeOn, readPrompt, swapVendor, type MalaPackage, type MalaRequest, type MalaTurn } from '@/lib/mala';
+import { buildPackage, followUps, freeOn, readPrompt, swapVendor, type MalaPackage, type MalaRequest, type MalaTurn } from '@/lib/mala';
 import { goToTab } from '@/lib/navigation';
 import { needPlan, usePlanning } from '@/lib/gate';
 import { firstReply } from '@/lib/replies';
+import { partsOf } from '@/lib/plan';
 import { getEvent, type EventKind } from '@/data/events';
 import { getBudget, greetName, usePlanner, type SavedMala } from '@/store/planner';
-import { colors, fonts, layout, radius, shadow } from '@/theme/tokens';
+import { colors, festive, fonts, layout, shadow } from '@/theme/tokens';
+
+const DHAKA = require('../../../assets/images/dhaka-tone.png');
 
 
 /**
@@ -102,16 +108,56 @@ export default function MalaScreen() {
   const update = (id: string, fn: (t: MalaTurn) => MalaTurn) => setTurns((t) => t.map((x) => (x.id === id ? fn(x) : x)));
   const swapping = sheet && typeof sheet === 'object' ? turns.find((t) => t.id === sheet.turnId) : undefined;
 
-  // What Mala already knows, as one quiet line under the title.
-  const facts: { icon: IconName; text: string }[] = [
-    { icon: 'calendar-heart', text: !laganDates.length ? 'No dates yet' : place.usesLagan ? datesSummary(laganDates).replace(/, /g, ' · ') : adChipLabel(laganDates[0]) },
-    { icon: 'location-01', text: place.abroad ? place.title : city },
-    { icon: 'user-group', text: `${guests} guests` },
-    { icon: 'wallet-01', text: budget === 'unsure' ? 'Budget open' : `Rs ${getBudget(budget).label}` },
-  ];
+  // Where the plan stands: what's booked, what's left, for the strip and for Mala's opening lines.
+  const all = useVendors();
+  const parts = partsOf({
+    needs: needs.length ? needs : getEvent(planner.kind).needs,
+    booked: planner.booked,
+    threads: planner.threads,
+    shortlist: planner.shortlist,
+    vendorOf: (id) => all.find((v) => v.id === id) ?? getVendor(id),
+  });
+  const done = parts.filter((p) => p.stage === 'booked').map((p) => p.category);
+  const toBook = parts.filter((p) => p.stage !== 'booked').map((p) => p.category);
+  const when = !laganDates.length ? '' : place.abroad ? adChipLabel(laganDates[0]) : dateLabel(laganDates[0]);
+  const where = place.abroad ? place.title : city;
+  const name = planning ? greetName(planner) : '';
+  // Only promise what's there: the kinds with someone free on the day.
+  // The same pick Mala makes on the phone: free that day, and working this place.
+  const found = laganDates[0] && toBook.length ? buildPackage({ ...readPrompt('', laganDates, toBook, at), dateKey: laganDates[0] }, guests).items.map((x) => x.vendor.category) : [];
+  const findable = toBook.filter((c) => found.includes(c));
+  const opening = openingLines({ done, toBook, findable, when, budgeted: budget !== 'unsure' });
+  const askFor = (label: string, cats: CategoryId[]) => run(label, { ...readPrompt('', laganDates, cats, at), dateKey: laganDates[0] });
+  const allLabel = findable.length === toBook.length ? (findable.length === 2 ? 'Both for me' : `All ${numberWord(findable.length)} for me`) : `Those ${numberWord(findable.length)} for me`;
+  // Tap-to-reply: Mala's offer first, then a smaller step, then the budget.
+  const replies: { label: string; onPress: () => void }[] =
+    findable.length && when
+      ? [
+          findable.length === 1
+            ? { label: `Find my ${lower(findable[0])}`, onPress: () => askFor(`Find my ${lower(findable[0])}`, findable) }
+            : { label: allLabel, onPress: () => askFor(allLabel, findable) },
+          ...(findable.length > 2 ? [{ label: `Just ${lower(findable[0])} & ${lower(findable[1])}`, onPress: () => askFor(`Just ${lower(findable[0])} & ${lower(findable[1])}`, findable.slice(0, 2)) }] : []),
+          { label: budget === 'unsure' ? 'Set my budget first' : 'Change my budget first', onPress: () => setSheet('details') },
+        ]
+      : when
+        ? [...(toBook.length ? [{ label: 'Try another date', onPress: () => setSheet('details') }] : []), ...suggestions.map((x) => ({ label: x.label, onPress: () => send(x.prompt) }))]
+        : [{ label: 'Pick my dates', onPress: () => setSheet('details') }];
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={styles.dhaka} pointerEvents="none">
+        <Image source={DHAKA} accessible={false} contentFit="cover" contentPosition="top" style={StyleSheet.absoluteFill} />
+        {/* The pattern melts into the paper instead of stopping at a line. */}
+        <Svg width="100%" height={140} style={styles.melt} accessible={false}>
+          <Defs>
+            <LinearGradient id="melt" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.canvas} stopOpacity={0} />
+              <Stop offset="1" stopColor={colors.canvas} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#melt)" />
+        </Svg>
+      </View>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
           <View style={styles.brand}>
@@ -127,65 +173,54 @@ export default function MalaScreen() {
               </AppText>
             </View>
           </View>
-          {planning ? <IconButton icon="clock-01" label="Your malas" strokeWidth={1.6} onPress={() => router.push('/mala-history')} style={styles.history} /> : null}
+          <View style={styles.headTools}>
+            {planning ? <IconButton icon="clock-01" label="Your malas" strokeWidth={1.6} onPress={() => router.push('/mala-history')} style={styles.round} /> : null}
+            {turns.length ? <IconButton icon="edit-02" label="Start a new chat" strokeWidth={1.6} onPress={() => setTurns(() => [])} style={styles.round} /> : null}
+          </View>
         </View>
+
+        {/* The plan Mala is working on: the day, the place, and a marigold for each kind booked. */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${when || 'No dates yet'}, ${where}. ${done.length} of ${parts.length} booked. Edit details`}
+          onPress={() => setSheet('details')}
+          style={({ pressed }) => [styles.strip, pressed && { opacity: 0.75 }]}>
+          <View style={styles.flex}>
+            <AppText size={14} lineHeight={18} weight="bold" numberOfLines={1}>
+              {`${when || 'No dates yet'} · ${where}`}
+            </AppText>
+            <AppText size={12.5} lineHeight={16} color={colors.muted}>
+              {`${done.length} of ${parts.length} booked`}
+            </AppText>
+          </View>
+          <View style={styles.garland} accessible={false}>
+            {parts.slice(0, 10).map((p, i) => (
+              <Mark key={p.category + i} size={15} muted={p.stage !== 'booked'} />
+            ))}
+          </View>
+        </Pressable>
 
         <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={[styles.content, page]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {turns.length === 0 ? (
             <View>
-              <AppText font="ne" weight="semibold" size={17} lineHeight={22} color={colors.sindoor} style={styles.greet}>
-                {planning && greetName(planner) ? `नमस्ते, ${greetName(planner)}` : 'नमस्ते'}
+              <AppText size={11.5} weight="semibold" align="center" color={colors.muted} style={styles.stamp}>
+                TODAY
               </AppText>
-              <AppText font="display" size={28} lineHeight={32} accessibilityRole="header" style={styles.title}>
-                {getEvent(planner.kind).malaLine}
-              </AppText>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Mala knows: ${facts.map((f) => f.text).join(', ')}. Edit`}
-                onPress={() => setSheet('details')}
-                hitSlop={6}
-                style={({ pressed }) => [styles.known, pressed && { opacity: 0.6 }]}>
-                {/* Two quiet columns: each fact with its icon, easy to scan, no chips. */}
-                <View style={styles.facts}>
-                  {facts.map((f) => (
-                    <View key={f.icon} style={styles.fact}>
-                      <Icon name={f.icon} size={15} color={colors.sindoor} strokeWidth={1.7} />
-                      <AppText size={13.5} lineHeight={18} color={colors.ink} numberOfLines={1} style={styles.flex}>
-                        {f.text}
-                      </AppText>
-                    </View>
-                  ))}
-                </View>
-                <Icon name="edit-02" size={14} color={colors.muted} strokeWidth={1.8} />
-              </Pressable>
-
-              <AppText size={14} weight="semibold" color={colors.muted} style={styles.tryLabel}>
-                Try asking
-              </AppText>
-              <View style={styles.suggestions}>
-                {suggestions.map((s) => (
-                  <Pressable
-                    key={s.label}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Ask Mala: ${s.label}`}
-                    onPress={() => send(s.prompt)}
-                    style={({ pressed }) => [styles.suggestion, pressed && { backgroundColor: colors.lokta }]}>
-                    <Icon name="sparkles" size={18} color={colors.marigoldDeep} strokeWidth={1.7} />
-                    <AppText size={15} weight="semibold" style={styles.flex}>
-                      {s.label}
-                    </AppText>
-                    <Icon name="arrow-right-01" size={16} color={colors.muted} strokeWidth={2} />
-                  </Pressable>
-                ))}
-              </View>
+              <MalaLine>
+                <AppText font="ne" weight="semibold" size={17} lineHeight={24} color={festive.maroon}>
+                  {name ? `नमस्ते ${name}!` : 'नमस्ते!'}
+                </AppText>
+                {`\n${opening[0]}`}
+              </MalaLine>
+              {opening[1] ? <MalaLine follow>{opening[1]}</MalaLine> : null}
+              <Replies lead items={replies} />
             </View>
           ) : (
             turns.map((turn, i) => (
               <View key={turn.id} style={i > 0 && styles.turnGap}>
                 {turn.prompt ? (
                   <View style={styles.bubble}>
-                    <AppText size={15} lineHeight={22}>
+                    <AppText size={15} lineHeight={21} weight="semibold" color={colors.white}>
                       {turn.prompt}
                     </AppText>
                   </View>
@@ -196,17 +231,11 @@ export default function MalaScreen() {
                       {turn.reply ? (
                         turn.reply
                       ) : turn.pkg.items.length ? (
-                        <>
-                          {'Your mala for '}
-                          <AppText size={15} weight="bold">
-                            {turn.pkg.place && turn.pkg.place.country !== 'NP' ? adChipLabel(turn.pkg.dateKey) : dateLabel(turn.pkg.dateKey)}
-                          </AppText>
-                          {turn.pkg.items.length === 1 ? '. It’s free that day.' : turn.pkg.items.length === 2 ? '. Both are free.' : `. All ${numberWord(turn.pkg.items.length)} are free.`}
-                        </>
+                        `Here’s your mala. ${turn.pkg.items.length === 1 ? 'Free' : 'All free'} on ${turn.pkg.place && turn.pkg.place.country !== 'NP' ? adChipLabel(turn.pkg.dateKey) : dateLabel(turn.pkg.dateKey)}.`
+                      ) : turn.pkg.place && turn.pkg.place.country !== 'NP' ? (
+                        `No one near ${turn.pkg.place.city} is free on ${adChipLabel(turn.pkg.dateKey)} yet. We’re adding vendors abroad city by city.`
                       ) : (
-                        turn.pkg.place && turn.pkg.place.country !== 'NP'
-                          ? `No one near ${turn.pkg.place.city} is free on ${adChipLabel(turn.pkg.dateKey)} yet. We’re adding vendors abroad city by city.`
-                          : `No one is free on ${dateLabel(turn.pkg.dateKey)} yet. Try another of your dates.`
+                        `No one is free on ${dateLabel(turn.pkg.dateKey)} yet. Try another of your dates.`
                       )}
                     </MalaLine>
                     {turn.pkg.items.length ? (
@@ -239,18 +268,17 @@ export default function MalaScreen() {
                         }}
                       />
                     ) : null}
+                    {!turn.notes?.length && turn.pkg.items.length && turn.pkg.items.length < turn.request.categories.length ? (
+                      <MalaLine follow muted>
+                        {missingLine(turn.request.categories, turn.pkg.items.map((x) => x.vendor.category), turn.pkg.dateKey)}
+                      </MalaLine>
+                    ) : null}
                     {turn.notes?.map((note) => (
-                      <MalaLine key={note} muted>
+                      <MalaLine key={note} follow muted>
                         {note}
                       </MalaLine>
                     ))}
-                    {i === turns.length - 1 ? (
-                      <View style={styles.followUps}>
-                        {followUps(turn.request, laganDates).map((f) => (
-                          <SparkPill key={f.label} label={f.label} onPress={() => run(f.label, f.apply(turn.request))} />
-                        ))}
-                      </View>
-                    ) : null}
+                    {i === turns.length - 1 ? <Replies items={followUps(turn.request, laganDates).map((f) => ({ label: f.label, onPress: () => run(f.label, f.apply(turn.request)) }))} /> : null}
                   </>
                 ) : (
                   <Stringing request={turn.request} live={turn.live} />
@@ -262,11 +290,12 @@ export default function MalaScreen() {
 
         <View style={styles.composerWrap}>
           <View style={styles.composer}>
+            <ToolButton icon="add-01" label="Add an inspiration photo" onPress={() => setHint('Inspiration photos are coming soon. Describe the look for now.')} />
             <TextInput
               ref={input}
               value={draft}
               onChangeText={setDraft}
-              placeholder={`Describe the ${getEvent(planner.kind).noun}…`}
+              placeholder="Ask Mala anything…"
               placeholderTextColor={colors.placeholder}
               accessibilityLabel="Message Mala"
               multiline
@@ -275,20 +304,15 @@ export default function MalaScreen() {
               onSubmitEditing={() => send()}
               style={styles.input}
             />
-            <View style={styles.tools}>
-              <View style={styles.toolRow}>
-                <ToolButton icon="image-add-01" label="Add an inspiration photo" onPress={() => setHint('Inspiration photos are coming soon. Describe the look for now.')} />
-                <ToolButton icon="mic-01" label="Speak to Mala" onPress={() => setSheet('listen')} />
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Send"
-                aria-disabled={!draft.trim()}
-                onPress={() => send()}
-                style={({ pressed }) => [styles.sendBtn, pressed && { backgroundColor: colors.sindoorPressed }, !draft.trim() && styles.sendIdle]}>
-                <Icon name="arrow-up-02" size={22} color={colors.white} strokeWidth={2} />
-              </Pressable>
-            </View>
+            <ToolButton icon="mic-01" label="Speak to Mala" onPress={() => setSheet('listen')} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Send"
+              aria-disabled={!draft.trim()}
+              onPress={() => send()}
+              style={({ pressed }) => [styles.sendBtn, pressed && { opacity: 0.85 }, !draft.trim() && styles.sendIdle]}>
+              <Icon name="arrow-up-02" size={22} color={colors.white} strokeWidth={2} />
+            </Pressable>
           </View>
           <AppText size={11.5} lineHeight={15} align="center" color={colors.muted} style={styles.disclaimer} accessibilityLiveRegion="polite">
             {hint ?? 'Mala can make mistakes. Vendors confirm every booking.'}
@@ -326,6 +350,57 @@ export default function MalaScreen() {
   );
 }
 
+const lower = (c: CategoryId) => getCategory(c).short.toLowerCase();
+
+/** "venue and photo & video", "venue, makeup and decor". */
+function listOf(cats: CategoryId[]) {
+  const words = cats.map((c) => getCategory(c).short);
+  const said = words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+  return said ? said[0].toUpperCase() + said.slice(1).toLowerCase() : '';
+}
+
+/** What Mala says first: where the plan stands, then what she can honestly do about it. */
+function openingLines({ done, toBook, findable, when, budgeted }: { done: CategoryId[]; toBook: CategoryId[]; findable: CategoryId[]; when: string; budgeted: boolean }): [string, string?] {
+  if (!when) return ['Tell me your dates and I’ll find who’s free on them.'];
+  if (!toBook.length) return [`Everyone’s booked for ${when}. Want to add anything else?`];
+  const cap = (w: string) => w[0].toUpperCase() + w.slice(1);
+  const left = toBook.length === 1 ? `Just the ${lower(toBook[0])} to go for ${when}.` : `${cap(numberWord(toBook.length))} to go for ${when}.`;
+  const first = done.length ? `${listOf(done)} ${done.length === 1 ? 'is' : 'are'} done. ${left}` : left.replace(' to go', ' to book');
+  const money = budgeted ? ' inside your budget' : '';
+  if (!findable.length) return [first, `No one’s free for those on ${when} yet. Another of your dates might work.`];
+  if (findable.length < toBook.length) {
+    return [first, `${findable.length === 1 ? `The ${lower(findable[0])} has` : `${listOf(findable)} have`} someone free that day. Want me to string ${findable.length === 1 ? 'that' : 'those'}${money}?`];
+  }
+  if (toBook.length === 1) return [first, `I can find one free that day${money}.`];
+  return [first, `I can string all ${numberWord(toBook.length)}, free that day${budgeted ? ' and inside your budget' : ''}. Or we go one at a time?`];
+}
+
+/** "No one’s free for catering and panche baja on Falgun 17 yet." */
+function missingLine(asked: CategoryId[], got: CategoryId[], day: string) {
+  const gone = asked.filter((c) => !got.includes(c));
+  return `No one’s free for ${listOf(gone).toLowerCase()} on ${dateLabel(day)} yet. Ask me again in a few days, or try another date.`;
+}
+
+/** Mala's suggested answers, one per row; the first is the one she'd pick. */
+function Replies({ items, lead = false }: { items: { label: string; onPress: () => void }[]; lead?: boolean }) {
+  if (!items.length) return null;
+  return (
+    <View style={styles.replies}>
+      {items.map((r, i) => (
+        <Pressable
+          key={r.label}
+          accessibilityRole="button"
+          onPress={r.onPress}
+          style={({ pressed }) => [styles.reply, lead && i === 0 && styles.replyFirst, pressed && { opacity: 0.8 }]}>
+          <AppText size={14.5} weight="semibold" color={lead && i === 0 ? colors.white : colors.ink} numberOfLines={1}>
+            {r.label}
+          </AppText>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** While Mala works: one bead per category, filled as vendors are found. */
 function Stringing({ request, live }: { request: MalaRequest; live?: MalaTurn['live'] }) {
   const [found, setFound] = useState(0);
@@ -343,7 +418,7 @@ function Stringing({ request, live }: { request: MalaRequest; live?: MalaTurn['l
           <View key={c.id} style={styles.beadWrap}>
             {i > 0 ? <View style={[styles.thread, i > found && styles.threadIdle]} /> : null}
             <View style={[styles.bead, i < found ? styles.beadOn : styles.beadIdle]}>
-              {i < found ? <Icon name={c.icon} size={16} color={colors.sindoor} strokeWidth={1.7} /> : null}
+              {i < found ? <Icon name={c.icon} size={16} color={festive.maroon} strokeWidth={1.7} /> : null}
             </View>
           </View>
         ))}
@@ -364,25 +439,29 @@ function Stringing({ request, live }: { request: MalaRequest; live?: MalaTurn['l
 
 function ToolButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.tool, pressed && { backgroundColor: colors.loktaDeep }]}>
-      <Icon name={icon} size={19} strokeWidth={1.7} />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.tool, pressed && { backgroundColor: colors.lokta }]}>
+      <Icon name={icon} size={20} color={colors.muted} strokeWidth={1.7} />
     </Pressable>
   );
 }
 
-/** A line from Mala, with the flower beside it. */
-function MalaLine({ children, muted = false }: { children: ReactNode; muted?: boolean }) {
+/** A line from Mala in a bubble, with the flower beside the first of a run. */
+function MalaLine({ children, muted = false, follow = false }: { children: ReactNode; muted?: boolean; follow?: boolean }) {
   return (
-    <View style={styles.malaLine}>
-      <View style={styles.malaAvatar}>
-        <MalaMark size={26} />
+    <View style={[styles.malaLine, follow && styles.malaFollow]}>
+      <View style={[styles.malaAvatar, follow && styles.hidden]}>
+        <MalaMark size={22} />
       </View>
-      <AppText size={15} lineHeight={22} color={muted ? colors.muted : colors.ink} style={styles.flex} accessibilityLiveRegion="polite">
-        {children}
-      </AppText>
+      <View style={styles.malaBubble}>
+        <AppText size={15} lineHeight={22} color={muted ? colors.muted : colors.ink} accessibilityLiveRegion="polite">
+          {children}
+        </AppText>
+      </View>
     </View>
   );
 }
+
+const SHOWN = 4;
 
 function PackageCard({
   pkg,
@@ -404,58 +483,73 @@ function PackageCard({
   onSave: () => void;
 }) {
   const n = pkg.items.length;
+  const [open, setOpen] = useState(n <= SHOWN + 1);
+  const items = open ? pkg.items : pkg.items.slice(0, SHOWN);
+  const title = pkg.title === 'Your mala' ? (n === 1 ? 'Your pick' : `Your ${numberWord(n)}`) : pkg.title;
   return (
-    <View accessibilityLabel={`${pkg.title} package`} style={styles.pkg}>
-      <AppText font="display" size={19} lineHeight={23} accessibilityRole="header" style={styles.pkgTitle}>
-        {pkg.title}
-      </AppText>
-      <View style={styles.list}>
-        {pkg.items.map(({ vendor, amount, currency, packageName }, i) => (
-          <View key={vendor.id} style={[styles.item, i > 0 && styles.itemRule]}>
-            <Pressable accessibilityRole="link" accessibilityLabel={`${vendor.name}, ${formatMoney(amount, currency)}. Open profile`} onPress={() => onOpen(vendor.id)} style={styles.itemMain}>
-              <View style={styles.itemIcon}>
-                <Icon name={getCategory(vendor.category).icon} size={20} color={colors.sindoor} strokeWidth={1.6} />
-              </View>
-              <View style={styles.flex}>
-                <AppText size={15} lineHeight={19} weight="semibold" numberOfLines={1}>
-                  {vendor.name}
-                </AppText>
-                <AppText size={13.5} lineHeight={18} weight="semibold" color={colors.muted}>
-                  {packageName ? `${packageName} · ${formatMoney(amount, currency)}` : formatMoney(amount, currency)}
-                </AppText>
-              </View>
-            </Pressable>
-            <IconButton icon="exchange-01" label={`Swap ${vendor.name}`} size={40} iconSize={17} color={colors.muted} onPress={() => onSwap(vendor.id)} />
-          </View>
-        ))}
-      </View>
-      <View style={styles.totalRow}>
-        <View>
-          <AppText size={14} weight="semibold">
-            Total
-          </AppText>
-          <AppText size={12.5} weight="semibold" color={withinBudget ? colors.green : colors.sindoor}>
-            {withinBudget ? 'Within your budget' : 'Over your budget'}
-          </AppText>
-        </View>
-        <AppText font="display" size={22} lineHeight={26}>
-          {formatMoney(pkg.total, pkg.currency)}
+    <View accessibilityLabel={`${title} package`} style={styles.pkg}>
+      <View style={styles.pkgHead}>
+        <AppText size={15.5} weight="bold" accessibilityRole="header">
+          {title}
+        </AppText>
+        <AppText size={12.5} color={colors.muted}>
+          Tap one to swap
         </AppText>
       </View>
-      <View style={styles.actions}>
-        <PrimaryButton
-          label={sent ? 'Sent · open Inbox' : `Send requests to all ${n}`}
-          height={50}
-          onPress={onSend}
-          style={[styles.flex, sent && styles.sentBtn]}
-        />
+      {items.map(({ vendor, amount, currency }) => (
+        <Pressable
+          key={vendor.id}
+          accessibilityRole="button"
+          accessibilityLabel={`${vendor.name}, ${getCategory(vendor.category).short}, ${formatMoney(amount, currency)}. Swap`}
+          onPress={() => onSwap(vendor.id)}
+          style={({ pressed }) => [styles.item, pressed && { backgroundColor: colors.lokta }]}>
+          <Pressable accessibilityRole="link" accessibilityLabel={`Open ${vendor.name}`} onPress={() => onOpen(vendor.id)} hitSlop={4}>
+            <VendorPhoto vendor={vendor} height={46} rounded={12} style={styles.thumb} />
+          </Pressable>
+          <View style={styles.flex}>
+            <AppText size={14.5} lineHeight={19} weight="semibold" numberOfLines={1}>
+              {vendor.name}
+            </AppText>
+            <AppText size={12.5} lineHeight={17} color={colors.muted} numberOfLines={1}>
+              {getCategory(vendor.category).short}
+            </AppText>
+          </View>
+          <AppText size={13.5} weight="semibold">
+            {formatMoney(amount, currency)}
+          </AppText>
+        </Pressable>
+      ))}
+      <View style={styles.pkgFoot}>
+        <View style={styles.flex}>
+          <AppText size={13} color={colors.muted} numberOfLines={1}>
+            {!open ? (
+              <AppText size={13} color={colors.muted} onPress={() => setOpen(true)} accessibilityRole="button">
+                {`+${n - SHOWN} more · `}
+              </AppText>
+            ) : null}
+            <AppText size={15.5} weight="bold">
+              {formatMoney(pkg.total, pkg.currency)}
+            </AppText>
+          </AppText>
+          {!withinBudget ? (
+            <AppText size={12} color={colors.muted}>
+              Over your budget
+            </AppText>
+          ) : null}
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={saved ? 'Saved. Open your shortlist' : 'Save this mala to your shortlist'}
           aria-selected={saved}
           onPress={onSave}
-          style={({ pressed }) => [styles.save, pressed && { backgroundColor: colors.lokta }]}>
-          <HeartIcon on={saved} size={20} />
+          hitSlop={6}
+          style={({ pressed }) => [styles.save, pressed && { opacity: 0.6 }]}>
+          <HeartIcon on={saved} size={19} />
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onSend} style={({ pressed }) => [styles.ask, pressed && { opacity: 0.85 }]}>
+          <AppText size={14} weight="bold" color={colors.white}>
+            {sent ? 'Open Inbox' : n === 1 ? 'Ask them' : n === 2 ? 'Ask both' : `Ask all ${numberWord(n)}`}
+          </AppText>
         </Pressable>
       </View>
     </View>
@@ -464,101 +558,116 @@ function PackageCard({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  hidden: { opacity: 0 },
   screen: { flex: 1, backgroundColor: colors.canvas },
+  dhaka: { position: 'absolute', top: 0, left: 0, right: 0, height: 340, opacity: 0.6 },
+  melt: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   header: { height: 56, marginTop: 6, paddingHorizontal: layout.gutter, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   ai: { height: 18, paddingHorizontal: 6, borderRadius: 9, backgroundColor: colors.ink, justifyContent: 'center', marginLeft: -4 },
   aiText: { letterSpacing: 0.6 },
-  history: { marginRight: -8 },
-  content: { paddingHorizontal: layout.gutter, paddingBottom: 24 },
-  greet: { marginTop: 30 },
-  title: { marginTop: 2, letterSpacing: -0.28 },
-  known: { marginTop: 14, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  facts: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
-  fact: { width: '50%', paddingRight: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  tryLabel: { marginTop: 28 },
-  suggestions: { marginTop: 8, gap: 8 },
-  suggestion: {
-    minHeight: 52,
-    paddingLeft: 14,
-    paddingRight: 12,
-    borderRadius: radius.lg,
+  headTools: { flexDirection: 'row', gap: 8 },
+  round: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line },
+  strip: {
+    marginTop: 8,
+    marginHorizontal: layout.gutter,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 18,
     backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
     ...shadow.card,
   },
-  turnGap: { marginTop: 24 },
+  garland: { flexDirection: 'row', gap: 1 },
+  content: { paddingHorizontal: layout.gutter, paddingBottom: 24 },
+  stamp: { marginTop: 16, letterSpacing: 0.6 },
+  turnGap: { marginTop: 18 },
   bubble: {
     marginTop: 16,
     alignSelf: 'flex-end',
     maxWidth: '78%',
+    paddingVertical: 11,
+    paddingHorizontal: 15,
+    borderRadius: 20,
+    borderBottomRightRadius: 6,
+    backgroundColor: festive.maroon,
+  },
+  malaLine: { marginTop: 12, flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  malaFollow: { marginTop: 8 },
+  malaAvatar: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  malaBubble: {
+    flexShrink: 1,
+    maxWidth: 300,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    borderRadius: 18,
-    borderBottomRightRadius: 4,
-    backgroundColor: colors.bubble,
-  },
-  malaLine: { marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  malaAvatar: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
-  pkg: { marginTop: 12, paddingTop: 16, paddingHorizontal: 14, paddingBottom: 14, borderRadius: radius.xl, backgroundColor: colors.lokta },
-  pkgTitle: { paddingHorizontal: 2 },
-  list: { marginTop: 12, borderRadius: radius.md, backgroundColor: colors.white, overflow: 'hidden' },
-  item: { paddingVertical: 8, paddingLeft: 12, paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  itemMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  itemRule: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
-  itemIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.lokta, alignItems: 'center', justifyContent: 'center' },
-  totalRow: { marginTop: 14, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  actions: { marginTop: 14, flexDirection: 'row', gap: 8 },
-  sentBtn: { backgroundColor: colors.green },
-  save: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
+    borderRadius: 20,
+    borderBottomLeftRadius: 6,
     backgroundColor: colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadow.float,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
-  followUps: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  // Clear of the raised Mala button in the tab bar below.
-  composerWrap: { paddingTop: 8, paddingHorizontal: 16, paddingBottom: 38, backgroundColor: colors.canvas },
-  composer: {
-    paddingTop: 14,
-    paddingLeft: 16,
-    paddingRight: 10,
-    paddingBottom: 10,
-    borderRadius: 24,
+  replies: { marginTop: 12, marginLeft: 36, gap: 8 },
+  reply: {
+    minHeight: 46,
+    paddingHorizontal: 16,
+    borderRadius: 23,
     backgroundColor: colors.white,
     borderWidth: 1.5,
     borderColor: colors.line,
-    gap: 8,
+    justifyContent: 'center',
+  },
+  replyFirst: { backgroundColor: festive.maroon, borderColor: festive.maroon },
+  pkg: { marginTop: 10, marginLeft: 36, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', ...shadow.card },
+  pkgHead: { paddingTop: 13, paddingBottom: 7, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  item: { paddingVertical: 8, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 11, borderTopWidth: 1, borderTopColor: colors.lineSoft },
+  thumb: { width: 46 },
+  pkgFoot: { paddingVertical: 11, paddingLeft: 14, paddingRight: 11, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: colors.lineSoft },
+  save: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  ask: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: festive.maroon, alignItems: 'center', justifyContent: 'center' },
+  // Clear of the raised Mala button in the tab bar below.
+  composerWrap: { paddingTop: 8, paddingHorizontal: 12, paddingBottom: 38, backgroundColor: colors.canvas },
+  composer: {
+    minHeight: 58,
+    paddingVertical: 6,
+    paddingLeft: 7,
+    paddingRight: 7,
+    borderRadius: 29,
+    backgroundColor: colors.white,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    ...shadow.card,
   },
   input: {
-    minHeight: 88,
-    maxHeight: 160,
-    padding: 0,
+    flex: 1,
+    maxHeight: 120,
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingHorizontal: 4,
     color: colors.ink,
     fontFamily: fonts.body.regular,
-    fontSize: 17,
-    lineHeight: 24,
-    textAlignVertical: 'top',
+    fontSize: 15.5,
+    lineHeight: 21,
+    textAlignVertical: 'center',
     outlineWidth: 0,
   },
-  tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  toolRow: { flexDirection: 'row', gap: 8 },
-  tool: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
-  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sindoor, alignItems: 'center', justifyContent: 'center' },
+  tool: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: festive.maroon, alignItems: 'center', justifyContent: 'center' },
   sendIdle: { opacity: 0.55 },
   disclaimer: { marginTop: 6 },
-  beads: { marginTop: 14, marginLeft: 40, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', rowGap: 8 },
+  beads: { marginTop: 14, marginLeft: 36, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', rowGap: 8 },
   beadWrap: { flexDirection: 'row', alignItems: 'center' },
-  thread: { width: 6, height: 1.5, backgroundColor: colors.sindoor },
+  thread: { width: 6, height: 1.5, backgroundColor: festive.maroon },
   threadIdle: { backgroundColor: colors.lineStrong },
   bead: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  beadOn: { borderWidth: 1.5, borderColor: colors.sindoor, backgroundColor: colors.white },
+  beadOn: { borderWidth: 1.5, borderColor: festive.maroon, backgroundColor: colors.white },
   beadIdle: { borderWidth: 1, borderColor: colors.lineStrong, borderStyle: 'dashed', backgroundColor: colors.lokta },
-  beadNote: { marginTop: 10, marginLeft: 40 },
+  beadNote: { marginTop: 10, marginLeft: 36 },
 });

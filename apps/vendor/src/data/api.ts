@@ -581,3 +581,29 @@ export async function loadReports(): Promise<ListingReport[]> {
 export async function handleReport(id: string) {
   check(await supabase.from('vendor_reports').update({ handled_at: new Date().toISOString() }).eq('id', id));
 }
+
+/**
+ * What the vendor told us when they pre-enrolled, matched by the number or email they signed in
+ * with: added to a new listing where the listing has nothing yet. Never overwrites what they typed.
+ */
+export async function applyBlueprint(vendorId: string, b: { events: EventKind[]; capacity: number; about: string }) {
+  const { data } = await supabase.rpc('my_blueprint');
+  const bp = data as { ceremonies?: EventKind[]; capacity?: number | null; more_categories?: string[]; more_cities?: string[]; note?: string | null } | null;
+  if (!bp) return;
+  const patch: { events?: EventKind[]; capacity?: number } = {};
+  if (bp.ceremonies?.length) patch.events = bp.ceremonies;
+  if (!b.capacity && bp.capacity) patch.capacity = bp.capacity;
+  if (Object.keys(patch).length) await supabase.from('vendors').update(patch).eq('id', vendorId);
+  // Extra trades, as far as the plan allows: the database refuses the rest, quietly.
+  for (const c of bp.more_categories ?? []) await supabase.from('vendor_categories').insert({ vendor_id: vendorId, category: c as CategoryId });
+}
+
+export type PrelaunchStats = {
+  vendors: number; families: number; held: number; left: number;
+  by_day: { day: string; vendors: number; families: number }[];
+  by_trade: Record<string, number>; by_city: Record<string, number>; plan_interest: Record<string, number>; work_from: Record<string, number>;
+  family_city: Record<string, number>; family_ceremony: Record<string, number>; family_month: Record<string, number>;
+};
+export async function loadPrelaunch(): Promise<PrelaunchStats> {
+  return must(await supabase.rpc('prelaunch_stats')) as unknown as PrelaunchStats;
+}

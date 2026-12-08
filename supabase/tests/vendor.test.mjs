@@ -29,6 +29,7 @@ export default [
   }],
   ['a vendor sets up their own listing, unpublished', async (t) => {
     const w = await world(t);
+    await t.q(`update public.launch set vendors_open = current_date`);   // Magh 1 has come
     const [v] = await t.as(w.vendorUser, `insert into public.vendors (owner_id, slug, name, category, area) values ($1, 'new-place', 'New place', 'venue', 'Pokhara') returning published`, [w.vendorUser]);
     t.eq(v.published, false, 'starts unpublished');
     await t.fails(w.vendorUser, `insert into public.vendors (owner_id, slug, name, category, area) values ($1, 'theirs', 'Theirs', 'venue', 'Pokhara')`, [w.stranger], /row-level/);
@@ -44,6 +45,7 @@ export default [
   }],
   ['nor start out published and verified', async (t) => {
     const w = await world(t);
+    await t.q(`update public.launch set vendors_open = current_date`);   // Magh 1 has come
     const [v] = await t.as(w.vendorUser, `insert into public.vendors (owner_id, slug, name, category, area, published, verified_in) values ($1, 'sneaky', 'Sneaky', 'venue', 'Pokhara', true, 'Kartik 2083') returning published, verified_in`, [w.vendorUser]);
     t.eq([v.published, v.verified_in], [false, null], 'insert');
   }],

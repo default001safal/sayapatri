@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, NeWord } from '@/components/AppText';
@@ -11,6 +11,8 @@ import { SayapatriBadge } from '@/components/ui';
 import { getCategory } from '@/data/categories';
 import { MalaMark } from '@/components/MalaMark';
 import { TRADE_PHOTO, WELCOME_TRADES } from '@/data/trade-photos';
+import { bothCalendars, useLaunchInfo } from '@/lib/launch';
+import { DEMO } from '@/lib/mode';
 import { track } from '@/lib/track';
 import { colors } from '@/theme/tokens';
 import { SIGN_IN } from '@/lib/auth';
@@ -20,6 +22,9 @@ const DHAKA = require('../../../assets/images/dhaka-tone.png');
 /** The same welcome as the couple app, marked "for vendors". */
 export default function VendorWelcome() {
   const insets = useSafeAreaInsets();
+  const l = useLaunchInfo();
+  // Before Magh 1, listing waits: vendors pre-enrol on the website and hold a founding place.
+  const early = !DEMO && new Date().toISOString().slice(0, 10) < l.vendorsOpen;
   const width = useColumnWidth();
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -90,13 +95,28 @@ export default function VendorWelcome() {
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 22 }]}>
-        <PrimaryButton
-          label="List my business"
-          onPress={() => {
-            track('signup_started');
-            router.push('/onboarding/business');
-          }}
-        />
+        {early ? (
+          <>
+            <AppText size={13.5} lineHeight={19} color={colors.muted} align="center">
+              {`Listing opens ${bothCalendars(l.vendorsOpen)}. Pre-enrol now to hold a founding place.`}
+            </AppText>
+            <PrimaryButton
+              label="Pre-enrol my business"
+              onPress={() => {
+                track('preenrol_opened');
+                Linking.openURL(`${l.siteUrl}/join?utm_source=vendor_app`).catch(() => undefined);
+              }}
+            />
+          </>
+        ) : (
+          <PrimaryButton
+            label="List my business"
+            onPress={() => {
+              track('signup_started');
+              router.push('/onboarding/business');
+            }}
+          />
+        )}
         <View style={styles.links}>
           <TextButton label="I have an account" size={14.5} onPress={() => router.push({ pathname: SIGN_IN.phone ? '/onboarding/phone' : '/onboarding/signin', params: { returning: '1' } })} />
           <View style={styles.dot} />

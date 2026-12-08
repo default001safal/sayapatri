@@ -34,6 +34,8 @@ export default function AdminScreen() {
     <Outreach tabs={tabs} />
   ) : tab === 'health' ? (
     <Health tabs={tabs} />
+  ) : tab === 'prelaunch' ? (
+    <Prelaunch tabs={tabs} />
   ) : tab === 'reports' ? (
     <Reports tabs={tabs} />
   ) : (
@@ -41,17 +43,64 @@ export default function AdminScreen() {
   );
 }
 
-type Tab = 'queue' | 'invites' | 'asks' | 'health' | 'reports' | 'help';
+type Tab = 'queue' | 'invites' | 'asks' | 'health' | 'prelaunch' | 'reports' | 'help';
 function Tabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hscroll} contentContainerStyle={[styles.hrow, styles.tabs]}>
       <TikaChip label="Verification" on={tab === 'queue'} onPress={() => onTab('queue')} />
       <TikaChip label="Invite vendors" on={tab === 'invites'} onPress={() => onTab('invites')} />
       <TikaChip label="Families asking" on={tab === 'asks'} onPress={() => onTab('asks')} />
+      <TikaChip label="Pre-launch" on={tab === 'prelaunch'} onPress={() => onTab('prelaunch')} />
       <TikaChip label="Categories" on={tab === 'health'} onPress={() => onTab('health')} />
       <TikaChip label="Reports" on={tab === 'reports'} onPress={() => onTab('reports')} />
       <TikaChip label="Help" on={tab === 'help'} onPress={() => onTab('help')} />
     </ScrollView>
+  );
+}
+
+const PLAN_SAID: Record<string, string> = { free: 'Free', pro: 'Pro', premium: 'Premium', business: 'Business', unsure: 'Not sure', unsaid: 'Didn’t say' };
+/**
+ * The pre-launch: vendors who pre-enrolled and families on the waitlist, by day, trade, city, the
+ * plan vendors would consider and where their work comes from today. The traction read.
+ */
+function Prelaunch({ tabs }: { tabs: ReactNode }) {
+  const toast = useBusiness((s) => s.showToast);
+  const [s, setS] = useState<api.PrelaunchStats | null>(null);
+  const load = useCallback(() => {
+    api.loadPrelaunch().then(setS).catch((err: unknown) => toast({ text: err instanceof Error ? err.message : 'Couldn’t load.', icon: 'information-circle' }));
+  }, [toast]);
+  useEffect(load, [load]);
+  const top = (m: Record<string, number> | undefined, label: (k: string) => string = (k) => k) =>
+    Object.entries(m ?? {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${label(k)} ${n}`).join(' · ') || 'None yet';
+  const week = (s?.by_day ?? []).slice(-7);
+  const paying = Object.entries(s?.plan_interest ?? {}).filter(([k]) => ['pro', 'premium', 'business'].includes(k)).reduce((n, [, v]) => n + v, 0);
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={[styles.head, page]}>
+        <BackHeader title="Pre-launch" ne="पूर्व-दर्ता" sub={s ? `${s.vendors} vendors · ${s.families} families` : 'Loading…'} right={<TextButton label="Refresh" onPress={load} size={14} />} />
+        {tabs}
+      </View>
+      {s ? (
+        <ScrollView contentContainerStyle={[styles.content, page]} showsVerticalScrollIndicator={false}>
+          {[
+            ['Founding places', `${s.held} held by pre-enrolments · ${s.left} left`],
+            ['Would pay after the free months', `${paying} of ${s.vendors}${s.vendors ? ` (${Math.round((paying / s.vendors) * 100)}%)` : ''} · ${top(s.plan_interest, (k) => PLAN_SAID[k] ?? k)}`],
+            ['Last 7 days', week.map((d) => `${d.day.slice(5)}: ${d.vendors}v ${d.families}f`).join(' · ') || 'None yet'],
+            ['Vendors by trade', top(s.by_trade, (k) => CATEGORIES.find((c) => c.id === k)?.label ?? k)],
+            ['Vendors by city', top(s.by_city)],
+            ['Where their bookings come from', top(s.work_from)],
+            ['Families by city', top(s.family_city)],
+            ['Families by ceremony', top(s.family_ceremony)],
+            ['Families by month', top(s.family_month)],
+          ].map(([title, line]) => (
+            <View key={title} style={styles.healthRow}>
+              <AppText size={13} weight="semibold" color={colors.muted}>{title}</AppText>
+              <AppText size={14.5} lineHeight={21}>{line}</AppText>
+            </View>
+          ))}
+        </ScrollView>
+      ) : null}
+    </SafeAreaView>
   );
 }
 

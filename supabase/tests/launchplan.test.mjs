@@ -16,6 +16,7 @@ export default [
     const w = await world(t);
     await t.fails(w.vendorUser, `update public.vendors set plan = 'premium', plan_until = '2099-01-01' where id = $1`, [w.vendor], /permission/);
     const u = await newVendorUser(t, '+9779800000077');
+    await t.q(`update public.launch set vendors_open = current_date`);   // Magh 1 has come
     const [made] = await t.as(u, `insert into public.vendors (owner_id, slug, name, category, area, plan, plan_until, founding_no)
       values ($1, 'cheeky', 'Cheeky studio', 'photo', 'Kathmandu', 'premium', '2099-01-01', 1) returning founding_no, plan, plan_until::text`, [u]);
     t.eq([made.founding_no, made.plan, made.plan_until], [3, 'premium', '2027-07-17'], 'gets the next place and the real date, not what it sent');

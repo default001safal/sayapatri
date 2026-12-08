@@ -110,6 +110,8 @@ export async function completeOnboarding(submit: boolean): Promise<boolean> {
     const b = useBusiness.getState();
     const vendorId = await api.saveBusiness(b);
     if (b.owner.trim()) await api.saveOwner(b.owner);
+    // Pre-enrolled on the website? Their ceremonies, capacity and other trades come across.
+    await api.applyBlueprint(vendorId, b).catch(() => undefined);
     // What they gathered before signing in: packages, prices, photos, verification.
     await Promise.all(b.packages.map((p, i) => api.savePackage(vendorId, p, i)));
     await Promise.all(b.prices.map((p, i) => api.savePrice(vendorId, p, i)));

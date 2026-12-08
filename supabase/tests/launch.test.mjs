@@ -73,6 +73,7 @@ export default [
     const w = await world(t);
     await t.as(w.vendorUser, `update public.vendors set about = 'Still mine' where id = $1`, [w.vendor]);
     t.eq((await t.q(`select about from public.vendors where id = $1`, [w.vendor]))[0].about, 'Still mine', 'edit');
+    await t.q(`update public.launch set vendors_open = current_date`);   // Magh 1 has come
     const [v] = await t.as(w.vendorUser, `insert into public.vendors (owner_id, slug, name, category, area) values ($1, 'second', 'Second', 'photo', 'Pokhara') returning id`, [w.vendorUser]);
     t.eq(Boolean(v.id), true, 'insert returning id');
   }],

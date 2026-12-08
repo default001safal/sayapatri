@@ -37,6 +37,101 @@ export type Database = {
         };
         Relationships: [];
       };
+      blueprints: {
+        Row: {
+          id: string;
+          created_at: string;
+          updated_at: string;
+          contact: string;
+          phone: string | null;
+          email: string | null;
+          name: string;
+          person: string | null;
+          category: Database['public']['Enums']['category'];
+          more_categories: Database['public']['Enums']['category'][];
+          city: string;
+          more_cities: string[];
+          ceremonies: Database['public']['Enums']['event_kind'][];
+          from_price: number | null;
+          price_unit: string | null;
+          capacity: number | null;
+          team_size: string | null;
+          years: string | null;
+          work_from: string[];
+          instagram: string | null;
+          facebook: string | null;
+          plan_interest: string | null;
+          note: string | null;
+          source: string | null;
+          reserved_no: number | null;
+          vendor_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          created_at?: string;
+          updated_at?: string;
+          contact: string;
+          phone?: string | null;
+          email?: string | null;
+          name: string;
+          person?: string | null;
+          category: Database['public']['Enums']['category'];
+          more_categories?: Database['public']['Enums']['category'][];
+          city: string;
+          more_cities?: string[];
+          ceremonies?: Database['public']['Enums']['event_kind'][];
+          from_price?: number | null;
+          price_unit?: string | null;
+          capacity?: number | null;
+          team_size?: string | null;
+          years?: string | null;
+          work_from?: string[];
+          instagram?: string | null;
+          facebook?: string | null;
+          plan_interest?: string | null;
+          note?: string | null;
+          source?: string | null;
+          reserved_no?: number | null;
+          vendor_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          created_at?: string;
+          updated_at?: string;
+          contact?: string;
+          phone?: string | null;
+          email?: string | null;
+          name?: string;
+          person?: string | null;
+          category?: Database['public']['Enums']['category'];
+          more_categories?: Database['public']['Enums']['category'][];
+          city?: string;
+          more_cities?: string[];
+          ceremonies?: Database['public']['Enums']['event_kind'][];
+          from_price?: number | null;
+          price_unit?: string | null;
+          capacity?: number | null;
+          team_size?: string | null;
+          years?: string | null;
+          work_from?: string[];
+          instagram?: string | null;
+          facebook?: string | null;
+          plan_interest?: string | null;
+          note?: string | null;
+          source?: string | null;
+          reserved_no?: number | null;
+          vendor_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'blueprints_vendor_id_fkey';
+            columns: ['vendor_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendors';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       bookings: {
         Row: {
           id: string;
@@ -2570,6 +2665,7 @@ export type Database = {
       mala_candidates: { Args: { p_wedding: string; p_date_bs: string; p_per_category?: number; p_celebration?: string }; Returns: Json };
       mark_advance_paid: { Args: { p_request: string; p_method?: Database['public']['Enums']['payment_provider'] }; Returns: Database['public']['Tables']['bookings']['Row'] };
       my_asks: { Args: Record<PropertyKey, never>; Returns: { id: string | null; date_bs: string | null; guests: number | null; note: string | null; created_at: string | null; kind: Database['public']['Enums']['event_kind'] | null; city: string | null }[] };
+      my_blueprint: { Args: Record<PropertyKey, never>; Returns: Json };
       my_day_notes: { Args: Record<PropertyKey, never>; Returns: { date_bs: string | null; space_id: string | null; note: string | null }[] };
       my_requests: { Args: Record<PropertyKey, never>; Returns: { id: string | null; vendor_id: string | null; date_bs: string | null; guests: number | null; status: Database['public']['Enums']['request_status'] | null; source: string | null; package_id: string | null; quote: Json | null; quote_amount: number | null; hold_until: string | null; visit_at: string | null; created_at: string | null; updated_at: string | null; bride_name: string | null; groom_name: string | null; planner_role: string | null; city: string | null; abroad: boolean | null; lives_in: string | null; budget: string | null; plan: string | null; lives_city: string | null; celebration_kind: string | null; celebration_country: string | null; celebration_city: string | null; event_kind: string | null; subject_name: string | null; event_title: string | null }[] };
       my_team: { Args: Record<PropertyKey, never>; Returns: { user_id: string | null; name: string | null; phone_end: string | null; is_owner: boolean | null; is_me: boolean | null; active: boolean | null; added_at: string | null }[] };
@@ -2578,6 +2674,7 @@ export type Database = {
       open_asks: { Args: Record<PropertyKey, never>; Returns: { ask_id: string | null; asked_at: string | null; vendor_id: string | null; business: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; contact_phone: string | null; contact_handle: string | null; code: string | null; date_bs: string | null; guests: number | null; note: string | null; asks_so_far: number | null }[] };
       open_invites: { Args: Record<PropertyKey, never>; Returns: { code: string | null; vendor_id: string | null; vendor_name: string | null; category: Database['public']['Enums']['category'] | null; area: string | null; country: string | null; note: string | null; created_at: string | null; expires_at: string | null }[] };
       owns_vendor: { Args: { v: string }; Returns: boolean };
+      prelaunch_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       preview_invite: { Args: { p_code: string }; Returns: { result: string | null; bride_name: string | null; groom_name: string | null; city: string | null; dates: string[] | null; invite_name: string | null; relation: string | null; side: string | null; access: string | null; sees_money: boolean | null; for_me: boolean | null }[] };
       redeem_invite: { Args: { p_code: string }; Returns: { result: string | null; wedding: string | null; invite_name: string | null }[] };
       remove_member: { Args: { p_wedding: string; p_user: string }; Returns: undefined };
@@ -2596,7 +2693,7 @@ export type Database = {
       set_visit: { Args: { p_request: string; p_at: string }; Returns: Database['public']['Tables']['requests']['Row'] };
       start_payment: { Args: { p_request: string; p_provider: Database['public']['Enums']['payment_provider']; p_test?: boolean }; Returns: Database['public']['Tables']['payments']['Row'] };
       start_vote: { Args: { p_wedding: string; p_question: string; p_vendor?: string; p_hours?: number }; Returns: Database['public']['Tables']['family_votes']['Row'] };
-      take_founding_place: { Args: Record<PropertyKey, never>; Returns: number };
+      submit_blueprint: { Args: { p: Json }; Returns: Json };
       try_uuid: { Args: { t: string }; Returns: string };
       under_plan: { Args: { v: string; what: string; p_sort: number; key: string }; Returns: boolean };
       update_member: { Args: { p_wedding: string; p_user: string; p_access?: string; p_sees_money?: boolean; p_side?: string; p_name?: string; p_jobs?: Database['public']['Enums']['category'][] }; Returns: undefined };

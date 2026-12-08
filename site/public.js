@@ -39,3 +39,21 @@
 
   window.Saya = { ready, rest, rpc, bsLabel, bsLabelNe, adLabel, money, slug, el, neDigits, photo: (path) => `${cfg.url}/storage/v1/object/public/vendor-photos/${path}` };
 })();
+
+// Lists both forms share.
+window.Saya.CATEGORIES = [
+  ['venue', 'Venue'], ['catering', 'Catering'], ['photo', 'Photo & video'], ['pandit', 'Pandit'], ['decor', 'Decor'], ['makeup', 'Makeup'],
+  ['mehendi', 'Mehendi'], ['band', 'Panche baja'], ['mandap', 'Mandap & tent'], ['flowers', 'Flowers & garlands'], ['sweets', 'Mithai & cakes'],
+  ['planner', 'Planner'], ['astrologer', 'Astrologer'], ['bridal_wear', 'Bridal wear'], ['groom_wear', 'Daura & suits'], ['jewellery', 'Jewellery'],
+  ['cards', 'Invitation cards'], ['video_invites', 'Video invites'], ['gifts', 'Return gifts'], ['dj', 'DJ & sound'], ['singers', 'Live singers'],
+  ['choreography', 'Choreography'], ['emcee', 'Emcee'], ['photo_booth', 'Photo booth'], ['transport', 'Transport'], ['stays', 'Stays'], ['reels', 'Reels'],
+];
+window.Saya.CITIES = ['Kathmandu', 'Lalitpur', 'Bhaktapur', 'Pokhara', 'Chitwan', 'Butwal', 'Biratnagar', 'Birgunj', 'Dharan', 'Janakpur'];
+window.Saya.CEREMONIES = [['wedding', 'Wedding', 'बिहे'], ['pasni', 'Pasni', 'पास्नी'], ['bratabandha', 'Bratabandha', 'ब्रतबन्ध'], ['housewarming', 'Griha pravesh', 'गृहप्रवेश'], ['birthday', 'Birthday', 'जन्मदिन'], ['puja', 'Puja', 'पूजा'], ['rites', 'Rites', 'काजकिरिया']];
+/** Checkbox chips: a fieldset of labelled boxes that read as pills. */
+window.Saya.chips = (name, items, checked = [], type = 'checkbox') => {
+  const { el } = window.Saya;
+  return el('div', { class: 'chips' }, items.map(([value, label, ne]) =>
+    el('label', { class: 'chip' }, el('input', { type, name, value, checked: checked.includes(value) }), el('span', {}, label, ne ? el('small', { class: 'ne' }, ` ${ne}`) : null))));
+};
+window.Saya.source = () => new URLSearchParams(location.search).get('utm_source') || (document.referrer ? new URL(document.referrer).hostname : '') || 'direct';

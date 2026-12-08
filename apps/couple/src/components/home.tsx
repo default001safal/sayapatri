@@ -190,7 +190,7 @@ export function Checklist({ parts, free, day }: { parts: Part[]; free?: Partial<
                 layout={LinearTransition.duration(260)}
                 pointerEvents={top ? 'auto' : 'none'}
                 aria-hidden={!top}
-                style={[styles.tile, { top: PEEK * depth, zIndex: 10 - depth, transform: [{ scale: 1 - depth * 0.045 }] }, depth > 0 && { backgroundColor: depth === 1 ? festive.petal : colors.lokta }]}>
+                style={[styles.tile, { top: PEEK * depth, zIndex: 10 - depth, transform: [{ scale: 1 - depth * 0.045 }] }, depth > 0 && styles.tileBack, depth > 0 && { backgroundColor: depth === 1 ? festive.petal : colors.lokta }]}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${c.label}: ${line}.${n > 1 ? ' Tap for the next one' : ''}`}
@@ -199,8 +199,8 @@ export function Checklist({ parts, free, day }: { parts: Part[]; free?: Partial<
                   onPress={next}
                   style={[styles.tileInner, !top && styles.tileQuiet]}>
                   <View style={styles.tileHead}>
-                    <View style={[styles.tileWell, { backgroundColor: s.well }]}>
-                      <Icon name={p.stage === 'open' ? (c.icon as IconName) : s.icon} size={26} color={s.color} strokeWidth={1.7} />
+                    <View style={[styles.tileWell, { backgroundColor: p.stage === 'open' ? festive.petal : s.well }]}>
+                      <Icon name={p.stage === 'open' ? (c.icon as IconName) : s.icon} size={26} color={p.stage === 'open' ? festive.maroon : s.color} strokeWidth={1.7} />
                     </View>
                     <AppText size={12.5} weight="semibold" color={colors.muted}>
                       {`${((start + depth) % n) + 1} of ${n} to book`}
@@ -323,14 +323,18 @@ export function HomeHead({ title, sub, link, onLink }: { title: string; sub?: st
 
 const styles = StyleSheet.create({
   stack: { marginTop: 4, marginBottom: 4 },
-  tile: { position: 'absolute', left: 0, right: 0, height: TILE_H, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, ...shadow.lift },
+  tile: {
+    position: 'absolute', left: 0, right: 0, height: TILE_H, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: 'rgba(107, 15, 26, 0.08)',
+    boxShadow: '0px 22px 40px -18px rgba(107, 15, 26, 0.38), 0px 8px 16px -8px rgba(107, 15, 26, 0.16), 0px 1px 2px rgba(107, 15, 26, 0.08)',
+  },
+  tileBack: { boxShadow: '0px 10px 18px -12px rgba(107, 15, 26, 0.28)' },
   tileInner: { flex: 1, padding: 16 },
   tileQuiet: { opacity: 0 },
   tileHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  tileWell: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  tileWell: { width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(232, 160, 32, 0.45)' },
   tileTitle: { marginTop: 12 },
   tileFoot: { marginTop: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  tileGo: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: festive.maroon, alignItems: 'center', justifyContent: 'center' },
+  tileGo: { minHeight: 42, paddingHorizontal: 18, borderRadius: 21, backgroundColor: festive.maroon, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 6px 12px -6px rgba(107, 15, 26, 0.55)' },
   tileNext: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
   booked: { marginTop: 10, flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingHorizontal: 4 },
   flex: { flex: 1 },

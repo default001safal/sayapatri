@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -51,6 +52,8 @@ function mostLoved(vendors: Vendor[], needs: CategoryId[]): Vendor[] {
 }
 
 /** Home has two states: someone just looking around, and someone with a plan. */
+const DHAKA = require('../../../assets/images/dhaka-tone.png');
+
 export default function HomeScreen() {
   return usePlanning() ? <HomePlanning /> : <HomeLooking />;
 }
@@ -187,6 +190,7 @@ function HomePlanning() {
   const column = useColumnWidth();
   // Most-loved posters fill the column; a swipe moves one poster.
   const posterW = (wide ? 640 : column) - layout.gutter * 2;
+  const narrow = column < 380;
   const [lovedAt, setLovedAt] = useState(0);
   // Co-plan: everyone on the plan, and whether to offer bringing the family in.
   const members = useMembers();
@@ -333,6 +337,8 @@ function HomePlanning() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView contentContainerStyle={[styles.content, wide ? wideColumn : page]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {/* The dhaka weave behind the top of Home, faint, fading out under the plan. */}
+        <Image source={DHAKA} accessible={false} contentFit="cover" style={[styles.dhaka, { width: column, height: (column * 800) / 780 }]} />
         <View style={styles.header}>
           <View style={styles.brand}>
             <Mark size={36} />
@@ -375,6 +381,14 @@ function HomePlanning() {
             )}
           </View>
         </View>
+
+        <AppText weight="bold" size={narrow ? 24 : 26} lineHeight={narrow ? 30 : 32} color={festive.ink} accessibilityRole="header" style={styles.greeting}>
+          The{' '}
+          <AppText weight="bold" size={narrow ? 24 : 26} lineHeight={narrow ? 30 : 32} color={colors.sindoor}>
+            days that matter
+          </AppText>
+          ,{'\n'}crafted and perfected
+        </AppText>
 
         {places.length > 1 ? (
           <View accessibilityRole="tablist" accessibilityLabel="Which celebration" style={styles.places}>
@@ -500,6 +514,8 @@ function HomePlanning() {
 }
 
 const styles = StyleSheet.create({
+  dhaka: { position: 'absolute', top: 0, left: 0, opacity: 0.75 },
+  greeting: { marginTop: 16, letterSpacing: -0.6 },
   datesPrompt: { marginTop: 12 },
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: festive.bg },

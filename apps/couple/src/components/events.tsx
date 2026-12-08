@@ -86,7 +86,7 @@ export function PlanLine({ onPress }: { onPress: () => void }) {
 }
 
 /** The eight ceremonies, four across: a life in order, then what comes round again. */
-export function ExploreTiles() {
+export function ExploreTiles({ onPick }: { onPick?: () => void } = {}) {
   return (
     <View accessibilityLabel="Ceremonies" style={styles.grid}>
       {EXPLORE.map((id) => {
@@ -96,7 +96,7 @@ export function ExploreTiles() {
             key={id}
             accessibilityRole="link"
             accessibilityLabel={label}
-            onPress={() => router.push(id === 'astrology' ? { pathname: '/browse', params: { category: 'astrologer' } } : { pathname: '/events/[kind]', params: { kind: id } })}
+            onPress={() => (onPick?.(), router.push(id === 'astrology' ? { pathname: '/browse', params: { category: 'astrologer' } } : { pathname: '/events/[kind]', params: { kind: id } }))}
             style={styles.tile}>
             {({ pressed }) => (
               <>

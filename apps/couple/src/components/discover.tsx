@@ -16,10 +16,15 @@ import { usePlanner } from '@/store/planner';
 import { colors, festive, layout, shadow } from '@/theme/tokens';
 
 /** A section title with an optional line under it and a See all. */
-export function SectionHead({ title, sub, onSeeAll, seeAll = 'See all' }: { title: string; sub?: string; onSeeAll?: () => void; seeAll?: string }) {
+export function SectionHead({ title, sub, ne, onSeeAll, seeAll = 'See all' }: { title: string; sub?: string; ne?: string; onSeeAll?: () => void; seeAll?: string }) {
   return (
     <View style={styles.head}>
       <View style={styles.flex}>
+        {ne ? (
+          <AppText font="ne" weight="semibold" size={14} lineHeight={19} color={colors.sindoor}>
+            {ne}
+          </AppText>
+        ) : null}
         <AppText size={20} lineHeight={26} weight="semibold" color={festive.heading} accessibilityRole="header">
           {title}
         </AppText>
@@ -570,7 +575,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.9 },
   pressedIn: { transform: [{ translateY: 1 }], ...shadow.liftPressed },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingTop: 4 },
+  seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-end', paddingBottom: 2 },
   bleed: { marginHorizontal: -layout.gutter },
   rowGap: { gap: 12, paddingHorizontal: layout.gutter },
   dots: {

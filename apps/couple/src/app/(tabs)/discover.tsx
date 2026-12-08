@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { DhakaBackdrop, useColumnWidth } from '@/components/decor';
-import { BeyondGrid, CategoryBubbles, HeroCarousel, OfferCard, PackageCard, SectionHead, Spotlight, StoryPoster, TopRated } from '@/components/discover';
+import { BeyondGrid, CategoryBubbles, HeroCarousel, Ribbon, OfferCard, PackageCard, SectionHead, Spotlight, StoryPoster, TopRated } from '@/components/discover';
 import { EventIcon } from '@/components/EventIcon';
 import { ExploreTiles, InspirationRow } from '@/components/events';
 import { Icon } from '@/components/Icon';
@@ -13,12 +13,16 @@ import { Mark } from '@/components/Mark';
 import { Sheet } from '@/components/sheet';
 import { NeEyebrow } from '@/components/ui';
 import { type Collection } from '@/data/discover';
-import { getCategory } from '@/data/vendors';
+import { CATEGORIES, getCategory, offers as doesOffer, useVendors, type CategoryId, type Vendor } from '@/data/vendors';
+import { VendorCard } from '@/components/vendors';
+import { freeCount } from '@/lib/availability';
+import { reviewScore } from '@/lib/mala';
+import { servingPlace } from '@/lib/place';
 import { getEvent } from '@/data/events';
 import { useDiscover } from '@/lib/useDiscover';
 import { page } from '@/lib/web';
 import { usePlanner } from '@/store/planner';
-import { datesSentence } from '@/lib/bs-calendar';
+import { datesSentence, type DateKey } from '@/lib/bs-calendar';
 import { colors, festive, layout, radius, shadow } from '@/theme/tokens';
 import { CeremonyPicker } from '@/components/guest';
 import { usePlanning } from '@/lib/gate';
@@ -44,6 +48,24 @@ export default function DiscoverScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   const offersAt = useRef(0);
   const [ceremonies, setCeremonies] = useState(false);
+  const all = useVendors();
+  const needs = usePlanner((st) => st.needs);
+  const booked = usePlanner((st) => st.booked);
+  // Four shelves of real businesses, for the kinds still to book first; two above the ribbon, two below.
+  const here = servingPlace(all, d.place);
+  const bookedKinds = new Set(Object.keys(booked ?? {}).map((id) => all.find((v) => v.id === id)?.category).filter(Boolean));
+  const order = [...(needs.length ? needs : spec.needs), ...SHELF_FALLBACK, ...CATEGORIES.map((x) => x.id)].filter((c, i, xs) => xs.indexOf(c) === i && !bookedKinds.has(c));
+  const shelves = order
+    .map((c) => ({
+      c,
+      vendors: here
+        .filter((v) => doesOffer(v, c))
+        .sort((a, b) => freeCount(b, dates) - freeCount(a, dates) || reviewScore(b) - reviewScore(a))
+        .slice(0, 8),
+    }))
+    .filter((x) => x.vendors.length >= 2)
+    .slice(0, 4);
+  const ribbon = d.collections.find((c) => c.to.offers) ?? d.collections[0];
 
   const open = (c: Collection) => {
     if (c.to.offers) scroll.current?.scrollTo({ y: offersAt.current - 8, animated: true });
@@ -76,7 +98,7 @@ export default function DiscoverScreen() {
 
         {/* Kinds of vendor first: the quickest way in. */}
         <View style={styles.kinds}>
-          <SectionHead ne="के खोज्दै हुनुहुन्छ?" title="Find your vendors" onSeeAll={() => router.push('/categories')} />
+          <SectionHead ne="को चाहियो?" title="Find your vendors" onSeeAll={() => router.push('/categories')} />
           <CategoryBubbles items={d.bubbles} />
         </View>
 
@@ -86,9 +108,23 @@ export default function DiscoverScreen() {
           </View>
         )}
 
-        {d.collections.length ? (
-          <View style={styles.block}>
-            <HeroCarousel items={d.collections} width={width} onOpen={open} />
+        {shelves.slice(0, 2).map((x) => (
+          <Shelf key={x.c} c={x.c} vendors={x.vendors} dates={dates} noun={spec.noun} />
+        ))}
+
+        {ribbon ? (
+          <View style={styles.ribbonGap}>
+            <Ribbon c={ribbon} onOpen={open} />
+          </View>
+        ) : null}
+
+        {shelves.slice(2, 4).map((x) => (
+          <Shelf key={x.c} c={x.c} vendors={x.vendors} dates={dates} noun={spec.noun} />
+        ))}
+
+        {d.collections.filter((c) => c !== ribbon).length ? (
+          <View style={styles.section}>
+            <HeroCarousel items={d.collections.filter((c) => c !== ribbon)} width={width} onOpen={open} />
           </View>
         ) : null}
 
@@ -195,6 +231,43 @@ export default function DiscoverScreen() {
   );
 }
 
+/** If the plan needs few kinds, the shelves fill from these. */
+const SHELF_FALLBACK: CategoryId[] = ['makeup', 'photo', 'decor', 'catering', 'venue', 'mehendi', 'pandit', 'band'];
+
+/** Each kind's shelf, said the way a friend who's been to a lot of weddings would. */
+const SHELF: Partial<Record<CategoryId, { ne: string; title: string; sub: string }>> = {
+  venue: { ne: 'पार्टी प्यालेस', title: 'Lawns and halls for everyone', sub: 'Parking, a mandap corner, a kitchen' },
+  photo: { ne: 'सम्झना', title: 'Frames you’ll keep for life', sub: 'Candid, cinematic, the family line-up' },
+  makeup: { ne: 'श्रृङ्गार', title: 'Makeup that lasts all day', sub: 'Bridal looks, family touch-ups, a trial' },
+  mehendi: { ne: 'मेहन्दीको रङ', title: 'Mehendi, dark by morning', sub: 'Bridal hands, quick ones for family' },
+  catering: { ne: 'भोज', title: 'A bhoj they’ll talk about', sub: 'Newari spreads, buffets, sel roti' },
+  decor: { ne: 'सजावट', title: 'Mandaps, marigolds, lights', sub: 'A simple stage to flowers overhead' },
+  pandit: { ne: 'पण्डितजी', title: 'Pandits who explain it all', sub: 'Saait, samagri, done properly' },
+  band: { ne: 'पञ्चे बाजा', title: 'Baja to lead the janti', sub: 'Panche baja and naumati' },
+  dj: { ne: 'नाचगान', title: 'A dance floor that fills', sub: 'DJs and sound for the night' },
+  flowers: { ne: 'फूल र माला', title: 'Garlands for every guest', sub: 'Marigold mala, gates and car flowers' },
+  jewellery: { ne: 'गहना', title: 'Tilhari, sirbandi and more', sub: 'Gold, kundan, pieces to rent' },
+};
+
+function Shelf({ c, vendors, dates, noun }: { c: CategoryId; vendors: Vendor[]; dates: DateKey[]; noun: string }) {
+  const copy = SHELF[c] ?? { ne: getCategory(c).ne, title: getCategory(c).label, sub: `For your ${noun}` };
+  return (
+    <View style={styles.section}>
+      <SectionHead
+        ne={copy.ne}
+        title={copy.title}
+        sub={copy.sub}
+        onSeeAll={() => router.push({ pathname: '/browse', params: { category: c } })}
+      />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
+        {vendors.map((v) => (
+          <VendorCard key={v.id} vendor={v} dates={dates} width={228} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   tight: { letterSpacing: -0.6 },
@@ -219,6 +292,7 @@ const styles = StyleSheet.create({
   // A petal band, edge to edge, so the real days stand apart from the shopping around them.
   band: { marginTop: 34, marginHorizontal: -layout.gutter, paddingTop: 22, paddingBottom: 12, paddingHorizontal: layout.gutter, backgroundColor: festive.petal, gap: 12 },
   sheetTiles: { paddingTop: 4, paddingBottom: 8 },
+  ribbonGap: { marginTop: 30 },
   for: { marginTop: 4 },
   block: { marginTop: 18 },
   section: { marginTop: 30, gap: 12 },

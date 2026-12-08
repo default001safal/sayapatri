@@ -102,6 +102,37 @@ function Art({ art, vendor, height }: { art?: DemoPhoto; vendor?: Vendor; height
   );
 }
 
+/** A banner between the rows: one collection, edge to edge, in maroon with its picture beside it. */
+export function Ribbon({ c, onOpen }: { c: Collection; onOpen: (c: Collection) => void }) {
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={`${c.title}. ${c.cta}`} onPress={() => onOpen(c)} style={({ pressed }) => [styles.ribbon, pressed && { opacity: 0.92 }]}>
+      <View style={styles.ribbonText}>
+        <View style={styles.ribbonTag}>
+          <View style={styles.ribbonDot} />
+          <AppText size={12} lineHeight={15} weight="bold" color={festive.maroon}>
+            {c.eyebrow}
+          </AppText>
+        </View>
+        <AppText size={21} lineHeight={25} weight="bold" color={colors.white} style={styles.ribbonTitle}>
+          {c.title}
+        </AppText>
+        <AppText size={13} lineHeight={18} color="rgba(255,246,232,0.82)" numberOfLines={2}>
+          {c.sub}
+        </AppText>
+        <View style={styles.ribbonCta}>
+          <AppText size={13.5} weight="bold" color={festive.maroon}>
+            {c.cta}
+          </AppText>
+          <Icon name="arrow-right-01" size={15} color={festive.maroon} strokeWidth={2.2} />
+        </View>
+      </View>
+      <View style={styles.ribbonArt}>
+        <Art art={c.art} height={172} />
+      </View>
+    </Pressable>
+  );
+}
+
 function Dots({ count, at }: { count: number; at: number }) {
   return (
     <View style={styles.dots} accessible={false}>
@@ -577,6 +608,13 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-end', paddingBottom: 2 },
   bleed: { marginHorizontal: -layout.gutter },
+  ribbon: { marginHorizontal: -layout.gutter, paddingVertical: 18, paddingLeft: layout.gutter, paddingRight: layout.gutter, backgroundColor: festive.maroon, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  ribbonText: { flex: 1, gap: 6 },
+  ribbonTag: { alignSelf: 'flex-start', height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: '#F2C27A', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  ribbonDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: festive.maroon },
+  ribbonTitle: { letterSpacing: -0.3 },
+  ribbonCta: { marginTop: 6, alignSelf: 'flex-start', height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  ribbonArt: { width: 124, height: 172, borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,246,232,0.35)' },
   rowGap: { gap: 12, paddingHorizontal: layout.gutter },
   dots: {
     marginTop: 12,

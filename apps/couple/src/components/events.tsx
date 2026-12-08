@@ -54,6 +54,40 @@ export function EventRibbon({ onPress }: { onPress: () => void }) {
   );
 }
 
+/**
+ * The plan's essentials, quietly, under "Still to book": its glyph, the day, how many kinds are
+ * booked, and a thin line of progress. Tapping it opens the plan.
+ */
+export function PlanLine({ onPress }: { onPress: () => void }) {
+  const { kind, title, dates, booked, total } = useActiveEvent();
+  const done = total ? Math.min(1, booked / total) : 0;
+  const when = dates[0] ? dateLabel(dates[0]) : getEvent(kind).dateWord === 'lagan' ? 'No lagan dates yet' : 'No saait yet';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${when}, ${booked} of ${total} vendors booked. Open your plan`}
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => [styles.line, pressed && { opacity: 0.7 }]}>
+      <View style={styles.lineRow}>
+        <View style={styles.lineWell}>
+          <EventIcon kind={kind} size={16} color={festive.maroon} />
+        </View>
+        <AppText size={13.5} lineHeight={18} weight="bold" color={festive.maroon} numberOfLines={1} style={styles.flex}>
+          {when}
+          <AppText size={13.5} lineHeight={18} weight="medium" color={colors.muted}>
+            {total ? ` · ${booked} of ${total} vendors booked` : ''}
+          </AppText>
+        </AppText>
+        <Icon name="arrow-down-01" size={14} color={festive.maroon} strokeWidth={2.4} />
+      </View>
+      <View style={styles.lineTrack}>
+        <View style={[styles.lineFill, { width: `${Math.max(3, Math.round(done * 100))}%` }]} />
+      </View>
+    </Pressable>
+  );
+}
+
 /** The eight ceremonies, four across: a life in order, then what comes round again. */
 export function ExploreTiles() {
   return (
@@ -242,6 +276,11 @@ export const bookedLine = (booked: number, total: number) =>
   total ? `${booked} of ${total} booked` : `${booked} ${plural(booked, 'booking')}`;
 
 const styles = StyleSheet.create({
+  line: { marginTop: 0 },
+  lineRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  lineWell: { width: 26, height: 26, borderRadius: 9, backgroundColor: festive.petal, alignItems: 'center', justifyContent: 'center' },
+  lineTrack: { marginTop: 8, height: 3, borderRadius: 2, backgroundColor: 'rgba(107, 15, 26, 0.10)', overflow: 'hidden' },
+  lineFill: { height: 3, borderRadius: 2, backgroundColor: festive.maroon },
   flex: { flex: 1 },
   dim: { opacity: 0.85 },
   ribbon: { marginTop: 14, borderRadius: 16, backgroundColor: festive.maroon, overflow: 'hidden', ...shadow.lift },

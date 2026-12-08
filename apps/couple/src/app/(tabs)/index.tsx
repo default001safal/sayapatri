@@ -9,7 +9,7 @@ import { useColumnWidth } from '@/components/decor';
 import { Icon } from '@/components/Icon';
 import { HeaderFaces, InviteStrip, TogetherStrip } from '@/components/family';
 import { InviteSheet } from '@/components/familySheets';
-import { EventRibbon } from '@/components/events';
+import { PlanLine } from '@/components/events';
 import { PlanSheet } from '@/components/planSheet';
 import { Checklist, HomeHead, Replies, type Reply } from '@/components/home';
 import { CategoryBubbles, OfferCard } from '@/components/discover';
@@ -408,7 +408,6 @@ function HomePlanning() {
           </View>
         ) : null}
 
-        <EventRibbon onPress={() => setSwitching(true)} />
         {!laganDates.length ? (
           <Pressable accessibilityRole="button" onPress={() => router.push(place.usesLagan ? '/lagan' : '/celebrations')} style={({ pressed }) => [styles.another, styles.datesPrompt, pressed && { opacity: 0.85 }]}>
             <Icon name="calendar-heart" size={18} color={festive.maroon} strokeWidth={1.8} />
@@ -424,8 +423,8 @@ function HomePlanning() {
           accessibilityLabel="Search vendors, or ask Mala"
           onPress={() => router.push('/search')}
           style={({ pressed }) => [styles.search, pressed && { opacity: 0.85 }]}>
-          <Icon name="search-01" size={20} color={festive.maroon} strokeWidth={1.8} />
-          <AppText size={14} color={festive.barMuted} numberOfLines={1}>
+          <Icon name="search-01" size={22} color={festive.maroon} strokeWidth={1.9} />
+          <AppText size={15.5} color={festive.barMuted} numberOfLines={1}>
             {place.abroad ? `Search Nepali vendors near ${city}` : 'Search vendors, or ask Mala'}
           </AppText>
         </Pressable>
@@ -433,7 +432,10 @@ function HomePlanning() {
         <View style={wide ? styles.cols : undefined}>
           <View style={wide ? styles.main : undefined}>
             <View style={styles.section}>
-              <HomeHead title="Still to book" sub={laganDates.length ? `Who’s free on ${dateWords}, for each thing your ${spec.noun} needs` : `Everything your ${spec.noun} needs`} link="Ask Mala" onLink={() => goToTab('/mala')} />
+              <View style={styles.stackHead}>
+                <HomeHead title="Still to book" link="Ask Mala" onLink={() => goToTab('/mala')} />
+                <PlanLine onPress={() => setSwitching(true)} />
+              </View>
               <Checklist parts={parts} free={freeBy} day={laganDates[0] ? dateLabel(laganDates[0]) : undefined} />
             </View>
 
@@ -514,6 +516,7 @@ function HomePlanning() {
 }
 
 const styles = StyleSheet.create({
+  stackHead: { gap: 6, marginBottom: 4 },
   dhaka: { position: 'absolute', top: 0, left: 0, opacity: 0.75 },
   greeting: { marginTop: 16, letterSpacing: -0.6 },
   datesPrompt: { marginTop: 12 },
@@ -652,10 +655,11 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   search: {
-    marginTop: 14,
-    height: 50,
-    paddingHorizontal: 18,
-    borderRadius: 25,
+    marginTop: 18,
+    height: 58,
+    paddingHorizontal: 20,
+    borderRadius: 29,
+    boxShadow: '0px 10px 22px -14px rgba(107, 15, 26, 0.35)',
     backgroundColor: colors.white,
     borderWidth: 1.5,
     borderColor: festive.border,

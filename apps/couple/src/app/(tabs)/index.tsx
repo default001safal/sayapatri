@@ -433,7 +433,7 @@ function HomePlanning() {
           <View style={wide ? styles.main : undefined}>
             <View style={styles.section}>
               <View style={styles.stackHead}>
-                <HomeHead title="Still to book" link="Ask Mala" onLink={() => goToTab('/mala')} />
+                <HomeHead title={`Your ${spec.noun} team`} sub="One at a time: tap a card for the next" link="Ask Mala" onLink={() => goToTab('/mala')} />
                 <PlanLine onPress={() => setSwitching(true)} />
               </View>
               <Checklist parts={parts} free={freeBy} day={laganDates[0] ? dateLabel(laganDates[0]) : undefined} />

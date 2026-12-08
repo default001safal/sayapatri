@@ -8,22 +8,23 @@ import { useColumnWidth } from '@/components/decor';
 import { Icon } from '@/components/Icon';
 import { HeaderFaces, InviteStrip, TogetherStrip } from '@/components/family';
 import { InviteSheet } from '@/components/familySheets';
-import { SwitchSheet } from '@/components/events';
-import { Checklist, HomeHead, PlanCard, Replies, type Reply } from '@/components/home';
+import { EventRibbon } from '@/components/events';
+import { PlanSheet } from '@/components/planSheet';
+import { Checklist, HomeHead, Replies, type Reply } from '@/components/home';
 import { CategoryBubbles, OfferCard } from '@/components/discover';
 import { GuessCard, StartCard } from '@/components/guest';
 import { Mark } from '@/components/Mark';
 import { HeartIcon, LovedPoster, VendorCard } from '@/components/vendors';
 import { whenLabel } from '@/components/celebrations';
-import { datesWord, eventTitle, getEvent } from '@/data/events';
+import { datesWord, getEvent } from '@/data/events';
 import { getCategory, getVendor, offers, useVendors, type CategoryId, type Vendor } from '@/data/vendors';
 import { celebrationLabel } from '@/data/celebrations';
 import { freeCount } from '@/lib/availability';
 import { page, useWide, wideColumn } from '@/lib/web';
-import { adChipLabel, datesSentence } from '@/lib/bs-calendar';
+import { adChipLabel, dateLabel, datesSentence } from '@/lib/bs-calendar';
 import { placesOf, servingPlace, shippingTo, usePlace } from '@/lib/place';
 import { goToTab } from '@/lib/navigation';
-import { countdown, nextStep, partsOf } from '@/lib/plan';
+import { partsOf } from '@/lib/plan';
 import { usePlanning } from '@/lib/gate';
 import { useDiscover } from '@/lib/useDiscover';
 import { useBrowsing, useGuess } from '@/store/browsing';
@@ -219,6 +220,12 @@ function HomePlanning() {
     .filter((x) => x.n > 0)
     .sort((a, b) => needs.indexOf(a.v.category) - needs.indexOf(b.v.category) || b.n - a.n)
     .map((x) => x.v);
+  // How many are free on the dates, for each kind the plan needs (a vendor counts under each trade).
+  const freeBy: Partial<Record<CategoryId, number>> = {};
+  for (const v of servingPlace(all, place)) {
+    if (!freeCount(v, laganDates)) continue;
+    for (const c of needs) if (offers(v, c)) freeBy[c] = (freeBy[c] ?? 0) + 1;
+  }
   const shippers = place.abroad ? shippingTo(all, place) : [];
   // The best-rated here for what this ceremony needs; shown once there are at least three.
   const loved = mostLoved(servingPlace(all, place), needs);
@@ -234,9 +241,6 @@ function HomePlanning() {
     shortlist,
     vendorOf,
   });
-  const next = nextStep(parts, laganDates.length > 0);
-  const day = place.celebration?.dateKey ?? (laganDates.length === 1 ? laganDates[0] : undefined);
-  const left = day ? countdown(day, new Date()) : laganDates[0] ? countdown(laganDates[0], new Date()) : undefined;
   const replies: Reply[] = Object.values(planner.threads)
     .map((t) => {
       const vendor = vendorOf(t.vendorId);
@@ -390,18 +394,16 @@ function HomePlanning() {
           </View>
         ) : null}
 
-        <View style={styles.planWrap}>
-          <PlanCard
-            kind={kind}
-            title={eventTitle(planner)}
-            facts={[dateWords || `No ${datesWord(kind)} yet`, place.abroad ? `${city}` : city, `${planner.guests} guests`]}
-            countdown={left}
-            parts={parts}
-            next={next}
-            dateWord={datesWord(kind)}
-            onSwitch={() => setSwitching(true)}
-          />
-        </View>
+        <EventRibbon onPress={() => setSwitching(true)} />
+        {!laganDates.length ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push(place.usesLagan ? '/lagan' : '/celebrations')} style={({ pressed }) => [styles.another, styles.datesPrompt, pressed && { opacity: 0.85 }]}>
+            <Icon name="calendar-heart" size={18} color={festive.maroon} strokeWidth={1.8} />
+            <AppText size={14.5} weight="semibold" color={festive.maroon} style={styles.flex}>
+              {`Add your ${datesWord(kind)} to see who’s free`}
+            </AppText>
+            <Icon name="arrow-right-01" size={18} color={festive.maroon} strokeWidth={2} />
+          </Pressable>
+        ) : null}
 
         <Pressable
           accessibilityRole="search"
@@ -417,8 +419,8 @@ function HomePlanning() {
         <View style={wide ? styles.cols : undefined}>
           <View style={wide ? styles.main : undefined}>
             <View style={styles.section}>
-              <HomeHead title={`What your ${spec.noun} needs`} sub="Tap one to find, ask or see who’s booked" link="Ask Mala" onLink={() => goToTab('/mala')} />
-              <Checklist parts={parts} />
+              <HomeHead title="Still to book" sub={laganDates.length ? `Who’s free on ${dateWords}, for each thing your ${spec.noun} needs` : `Everything your ${spec.noun} needs`} link="Ask Mala" onLink={() => goToTab('/mala')} />
+              <Checklist parts={parts} free={freeBy} day={laganDates[0] ? dateLabel(laganDates[0]) : undefined} />
             </View>
 
             {wide ? null : repliesBlock}
@@ -492,12 +494,13 @@ function HomePlanning() {
         </View>
       </ScrollView>
       <InviteSheet visible={inviting} onClose={() => setInviting(false)} partnerFirst={!!partner} />
-      <SwitchSheet visible={switching} onClose={() => setSwitching(false)} />
+      <PlanSheet visible={switching} onClose={() => setSwitching(false)} parts={parts} usesLagan={place.usesLagan} onInvite={() => setInviting(true)} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  datesPrompt: { marginTop: 12 },
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: festive.bg },
   // The last card clears the Mala button, which rises above the tab bar.

@@ -7,6 +7,7 @@ import { AppText } from '@/components/AppText';
 import { useColumnWidth } from '@/components/decor';
 import { BeyondGrid, CategoryBubbles, HeroCarousel, OfferCard, PackageCard, SectionHead, Spotlight, StoryPoster, TopRated } from '@/components/discover';
 import { EventIcon } from '@/components/EventIcon';
+import { ExploreTiles, InspirationRow } from '@/components/events';
 import { Icon } from '@/components/Icon';
 import { Mark } from '@/components/Mark';
 import { NeEyebrow } from '@/components/ui';
@@ -66,7 +67,18 @@ export default function DiscoverScreen() {
           {planning ? [`For your ${spec.noun}`, d.place.city, dates.length && d.place.usesLagan ? datesSentence(dates) : ''].filter(Boolean).join(' · ') : `Ideas for a ${spec.noun} in ${d.place.city}. Pick another ceremony below`}
         </AppText>
 
-        {planning ? null : (
+        {planning ? (
+          <>
+            <View style={styles.section}>
+              <SectionHead title="Every ceremony" sub="Look around, or start planning another" />
+              <ExploreTiles />
+            </View>
+            <View style={styles.section}>
+              <SectionHead title="A little inspiration" sub={`Ideas for your ${spec.noun}`} />
+              <InspirationRow />
+            </View>
+          </>
+        ) : (
           <View style={styles.block}>
             <CeremonyPicker scroll picked={picked ?? kind} onPick={lookAt} />
           </View>

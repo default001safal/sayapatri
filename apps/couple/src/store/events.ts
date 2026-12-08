@@ -78,7 +78,7 @@ export function useActiveEvent() {
     dates: laganDates,
     booked: Object.keys(booked ?? {}).length,
     /** What they set out to book, so "4 of 9" means something. */
-    total: Math.max(needs.length, Object.keys(booked ?? {}).length),
+    total: Math.max((needs.length ? needs : getEvent(kind).needs).length, Object.keys(booked ?? {}).length),
     /** More than one plan on the go: Home's ribbon becomes a switcher. */
     several: count > 1,
   };

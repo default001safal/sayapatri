@@ -26,10 +26,11 @@ export function EventRibbon({ onPress }: { onPress: () => void }) {
   const { kind, title, dates, booked, total } = useActiveEvent();
   const done = total ? Math.min(1, booked / total) : 0;
   const when = dates[0] ? dateLabel(dates[0]) : getEvent(kind).dateWord === 'lagan' ? 'No lagan dates yet' : 'No saait yet';
+  const count = total ? `${booked} of ${total} vendors booked` : '';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${when}, ${booked} of ${total} booked. Switch or start another`}
+      accessibilityLabel={`${title}, ${when}${count ? `, ${count}` : ''}. Open your plan`}
       onPress={onPress}
       style={({ pressed }) => [styles.ribbon, pressed && styles.ribbonPressed]}>
       <View style={styles.ribbonRow}>
@@ -37,16 +38,13 @@ export function EventRibbon({ onPress }: { onPress: () => void }) {
           <EventIcon kind={kind} size={21} color={festive.maroon} />
         </View>
         <AppText size={14.5} weight="bold" color={festive.onMaroon} numberOfLines={1} style={styles.flex}>
-          {title}
-          <AppText size={14.5} weight="medium" color={festive.onMaroon} style={styles.dim}>
-            {` · ${when}`}
-          </AppText>
+          {when}
+          {count ? (
+            <AppText size={14.5} weight="medium" color={festive.marigold}>
+              {` · ${count}`}
+            </AppText>
+          ) : null}
         </AppText>
-        {total ? (
-          <AppText size={12.5} weight="bold" color={festive.marigold}>
-            {`${booked} of ${total}`}
-          </AppText>
-        ) : null}
         <Icon name="arrow-down-01" size={15} color={festive.marigold} strokeWidth={2.4} />
       </View>
       <View style={styles.track}>

@@ -1,13 +1,14 @@
 // Home's building blocks: the plan card (what, when, how far along, and the one thing to do next),
 // the checklist of what the ceremony needs, and the replies waiting.
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { EventIcon } from '@/components/EventIcon';
 import { Icon, type IconName } from '@/components/Icon';
 import type { EventKind } from '@/data/events';
-import { getCategory, type Vendor } from '@/data/vendors';
+import { getCategory, type CategoryId, type Vendor } from '@/data/vendors';
 import { goToTab } from '@/lib/navigation';
 import { doLabel, type Next, type Part, type Stage } from '@/lib/plan';
 import { colors, festive, shadow } from '@/theme/tokens';
@@ -135,56 +136,87 @@ const STAGE: Record<Stage, { icon: IconName; color: string; well: string; word: 
 };
 
 /** What the ceremony needs, one row each: done, under way, or a Find button. */
-export function Checklist({ parts }: { parts: Part[] }) {
+/**
+ * Still to book: each kind of vendor the plan needs and not booked yet, with where it stands and
+ * how many are free on the day, so the next tap is always a booking step. Booked ones fold into
+ * one line underneath.
+ */
+export function Checklist({ parts, free, day }: { parts: Part[]; free?: Partial<Record<CategoryId, number>>; day?: string }) {
+  const [all, setAll] = useState(false);
+  const todo = parts.filter((p) => p.stage !== 'booked').sort((a, b) => Number(Boolean(b.replied)) - Number(Boolean(a.replied)));
+  const done = parts.filter((p) => p.stage === 'booked');
+  const shown = all ? todo : todo.slice(0, 5);
+  const freeLine = (c: CategoryId) => {
+    if (!day) return undefined;
+    const n = free?.[c] ?? 0;
+    return n ? `${n} free on ${day}` : `None free on ${day} yet`;
+  };
   return (
-    <View style={styles.list}>
-      {parts.map((p, i) => {
-        const s = STAGE[p.stage];
-        const open = () =>
-          p.stage === 'booked' && p.vendor
-            ? router.push({
-                pathname: '/booked/[id]',
-                params: { id: p.vendor.id },
-              })
-            : p.stage === 'asked' && p.vendor
-              ? router.push({
-                  pathname: '/chat/[id]',
-                  params: { id: p.vendor.id },
-                })
-              : router.push({
-                  pathname: '/browse',
-                  params: { category: p.category },
-                });
-        return (
-          <Pressable
-            key={p.category}
-            accessibilityRole="link"
-            accessibilityLabel={`${getCategory(p.category).label}: ${s.word(p.vendor)}${p.replied ? ', new reply' : ''}`}
-            onPress={open}
-            style={({ pressed }) => [styles.row, i > 0 && styles.rule, pressed && { opacity: 0.75 }]}>
-            <View style={[styles.well, { backgroundColor: s.well }]}>
-              <Icon name={p.stage === 'open' ? (getCategory(p.category).icon as IconName) : s.icon} size={18} color={s.color} strokeWidth={p.stage === 'booked' ? 2.6 : 1.8} />
-            </View>
-            <View style={styles.flex}>
-              <AppText size={15} lineHeight={20} weight="semibold" numberOfLines={1}>
-                {getCategory(p.category).label}
-              </AppText>
-              <AppText size={13} lineHeight={17} color={p.replied ? festive.maroon : colors.muted} weight={p.replied ? 'semibold' : undefined} numberOfLines={1}>
-                {p.replied ? `${p.vendor?.name ?? 'They'} wrote back` : s.word(p.vendor)}
-              </AppText>
-            </View>
-            {p.stage === 'open' ? (
-              <View style={styles.find}>
-                <AppText size={13} lineHeight={16} weight="bold" color={festive.maroon}>
-                  Find
+    <View>
+      <View style={styles.list}>
+        {shown.map((p, i) => {
+          const s = STAGE[p.stage];
+          const open = () =>
+            p.stage === 'asked' && p.vendor
+              ? router.push({ pathname: '/chat/[id]', params: { id: p.vendor.id } })
+              : router.push({ pathname: '/browse', params: { category: p.category } });
+          const line = p.replied
+            ? `${p.vendor?.name ?? 'They'} wrote back`
+            : p.stage === 'open'
+              ? (freeLine(p.category) ?? 'See who does it, and what it costs')
+              : [s.word(p.vendor), freeLine(p.category)].filter(Boolean).join(' · ');
+          return (
+            <Pressable
+              key={p.category}
+              accessibilityRole="link"
+              accessibilityLabel={`${getCategory(p.category).label}: ${line}`}
+              onPress={open}
+              style={({ pressed }) => [styles.row, i > 0 && styles.rule, pressed && { opacity: 0.75 }]}>
+              <View style={[styles.well, { backgroundColor: s.well }]}>
+                <Icon name={p.stage === 'open' ? (getCategory(p.category).icon as IconName) : s.icon} size={18} color={s.color} strokeWidth={1.8} />
+              </View>
+              <View style={styles.flex}>
+                <AppText size={15} lineHeight={20} weight="semibold" numberOfLines={1}>
+                  {getCategory(p.category).label}
+                </AppText>
+                <AppText size={13} lineHeight={17} color={p.replied ? festive.maroon : colors.muted} weight={p.replied ? 'semibold' : undefined} numberOfLines={1}>
+                  {line}
                 </AppText>
               </View>
-            ) : (
-              <Icon name="arrow-right-01" size={18} color={colors.muted} strokeWidth={2} />
-            )}
+              {p.stage === 'open' ? (
+                <View style={styles.find}>
+                  <AppText size={13} lineHeight={16} weight="bold" color={festive.maroon}>
+                    Find
+                  </AppText>
+                </View>
+              ) : (
+                <Icon name="arrow-right-01" size={18} color={colors.muted} strokeWidth={2} />
+              )}
+            </Pressable>
+          );
+        })}
+        {todo.length > 5 ? (
+          <Pressable accessibilityRole="button" onPress={() => setAll(!all)} style={({ pressed }) => [styles.row, styles.rule, pressed && { opacity: 0.75 }]}>
+            <AppText size={14} weight="semibold" color={festive.maroon} style={styles.flex}>
+              {all ? 'Show fewer' : `${todo.length - 5} more to book`}
+            </AppText>
+            <Icon name="arrow-down-01" size={16} color={festive.maroon} strokeWidth={2} />
           </Pressable>
-        );
-      })}
+        ) : null}
+        {!todo.length ? (
+          <View style={styles.row}>
+            <AppText size={14.5} weight="semibold" color={colors.green}>Everything on your list is booked.</AppText>
+          </View>
+        ) : null}
+      </View>
+      {done.length ? (
+        <View style={styles.booked}>
+          <Icon name="tick-02" size={15} color={colors.green} strokeWidth={2.6} />
+          <AppText size={13.5} lineHeight={19} color={colors.muted} style={styles.flex}>
+            {`Booked: ${done.map((p) => (p.vendor ? `${p.vendor.name} (${getCategory(p.category).short.toLowerCase()})` : getCategory(p.category).short)).join(', ')}`}
+          </AppText>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -257,6 +289,7 @@ export function HomeHead({ title, sub, link, onLink }: { title: string; sub?: st
 }
 
 const styles = StyleSheet.create({
+  booked: { marginTop: 10, flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingHorizontal: 4 },
   flex: { flex: 1 },
   caps: { letterSpacing: 1.1 },
   plan: {

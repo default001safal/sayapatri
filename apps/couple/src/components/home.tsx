@@ -3,6 +3,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, LinearTransition, SlideOutLeft } from 'react-native-reanimated';
 
 import { AppText } from '@/components/AppText';
 import { EventIcon } from '@/components/EventIcon';
@@ -137,78 +138,107 @@ const STAGE: Record<Stage, { icon: IconName; color: string; well: string; word: 
 
 /** What the ceremony needs, one row each: done, under way, or a Find button. */
 /**
- * Still to book: each kind of vendor the plan needs and not booked yet, with where it stands and
- * how many are free on the day, so the next tap is always a booking step. Booked ones fold into
- * one line underneath.
+ * Still to book, as a stack of tiles: one kind of vendor on top, the next ones peeking behind.
+ * Tapping the top tile sends it to the back and brings the next forward; its button goes to the
+ * vendors (or the chat). Booked ones fold into one line underneath.
  */
 export function Checklist({ parts, free, day }: { parts: Part[]; free?: Partial<Record<CategoryId, number>>; day?: string }) {
-  const [all, setAll] = useState(false);
   const todo = parts.filter((p) => p.stage !== 'booked').sort((a, b) => Number(Boolean(b.replied)) - Number(Boolean(a.replied)));
   const done = parts.filter((p) => p.stage === 'booked');
-  const shown = all ? todo : todo.slice(0, 5);
+  const [at, setAt] = useState(0);
+  // Each time a tile goes round to the back it gets a new key, so it slides out and fades back in.
+  const [laps, setLaps] = useState<Record<string, number>>({});
+  const n = todo.length;
+  const start = n ? at % n : 0;
+  const order = n ? [...todo.slice(start), ...todo.slice(0, start)] : [];
+  const shown = order.slice(0, 3);
+  const next = () => {
+    if (n < 2) return;
+    const top = order[0].category;
+    setLaps((l) => ({ ...l, [top]: (l[top] ?? 0) + 1 }));
+    setAt(at + 1);
+  };
   const freeLine = (c: CategoryId) => {
     if (!day) return undefined;
-    const n = free?.[c] ?? 0;
-    return n ? `${n} free on ${day}` : `None free on ${day} yet`;
+    const k = free?.[c] ?? 0;
+    return k ? `${k} free on ${day}` : `None free on ${day} yet`;
   };
+
   return (
     <View>
-      <View style={styles.list}>
-        {shown.map((p, i) => {
-          const s = STAGE[p.stage];
-          const open = () =>
-            p.stage === 'asked' && p.vendor
-              ? router.push({ pathname: '/chat/[id]', params: { id: p.vendor.id } })
-              : router.push({ pathname: '/browse', params: { category: p.category } });
-          const line = p.replied
-            ? `${p.vendor?.name ?? 'They'} wrote back`
-            : p.stage === 'open'
-              ? (freeLine(p.category) ?? 'See who does it, and what it costs')
-              : [s.word(p.vendor), freeLine(p.category)].filter(Boolean).join(' · ');
-          return (
-            <Pressable
-              key={p.category}
-              accessibilityRole="link"
-              accessibilityLabel={`${getCategory(p.category).label}: ${line}`}
-              onPress={open}
-              style={({ pressed }) => [styles.row, i > 0 && styles.rule, pressed && { opacity: 0.75 }]}>
-              <View style={[styles.well, { backgroundColor: s.well }]}>
-                <Icon name={p.stage === 'open' ? (getCategory(p.category).icon as IconName) : s.icon} size={18} color={s.color} strokeWidth={1.8} />
-              </View>
-              <View style={styles.flex}>
-                <AppText size={15} lineHeight={20} weight="semibold" numberOfLines={1}>
-                  {getCategory(p.category).label}
-                </AppText>
-                <AppText size={13} lineHeight={17} color={p.replied ? festive.maroon : colors.muted} weight={p.replied ? 'semibold' : undefined} numberOfLines={1}>
-                  {line}
-                </AppText>
-              </View>
-              {p.stage === 'open' ? (
-                <View style={styles.find}>
-                  <AppText size={13} lineHeight={16} weight="bold" color={festive.maroon}>
-                    Find
+      {n ? (
+        <View style={[styles.stack, { height: TILE_H + PEEK * (Math.min(n, 3) - 1) }]}>
+          {[...shown].reverse().map((p) => {
+            const depth = shown.indexOf(p);
+            const s = STAGE[p.stage];
+            const c = getCategory(p.category);
+            const go = () =>
+              p.stage === 'asked' && p.vendor
+                ? router.push({ pathname: '/chat/[id]', params: { id: p.vendor.id } })
+                : router.push({ pathname: '/browse', params: { category: p.category } });
+            const line = p.replied
+              ? `${p.vendor?.name ?? 'They'} wrote back`
+              : p.stage === 'open'
+                ? (freeLine(p.category) ?? 'See who does it, and what it costs')
+                : s.word(p.vendor);
+            const top = depth === 0;
+            return (
+              <Animated.View
+                key={`${p.category}:${laps[p.category] ?? 0}`}
+                entering={FadeIn.duration(260).delay(120)}
+                exiting={SlideOutLeft.duration(260)}
+                layout={LinearTransition.duration(260)}
+                pointerEvents={top ? 'auto' : 'none'}
+                aria-hidden={!top}
+                style={[styles.tile, { top: PEEK * depth, zIndex: 10 - depth, transform: [{ scale: 1 - depth * 0.045 }] }, depth > 0 && { backgroundColor: depth === 1 ? festive.petal : colors.lokta }]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${c.label}: ${line}.${n > 1 ? ' Tap for the next one' : ''}`}
+                  accessibilityElementsHidden={!top}
+                  importantForAccessibility={top ? 'auto' : 'no-hide-descendants'}
+                  onPress={next}
+                  style={[styles.tileInner, !top && styles.tileQuiet]}>
+                  <View style={styles.tileHead}>
+                    <View style={[styles.tileWell, { backgroundColor: s.well }]}>
+                      <Icon name={p.stage === 'open' ? (c.icon as IconName) : s.icon} size={26} color={s.color} strokeWidth={1.7} />
+                    </View>
+                    <AppText size={12.5} weight="semibold" color={colors.muted}>
+                      {`${((start + depth) % n) + 1} of ${n} to book`}
+                    </AppText>
+                  </View>
+                  <AppText size={20} lineHeight={25} weight="bold" numberOfLines={1} style={styles.tileTitle}>
+                    {c.label}
                   </AppText>
-                </View>
-              ) : (
-                <Icon name="arrow-right-01" size={18} color={colors.muted} strokeWidth={2} />
-              )}
-            </Pressable>
-          );
-        })}
-        {todo.length > 5 ? (
-          <Pressable accessibilityRole="button" onPress={() => setAll(!all)} style={({ pressed }) => [styles.row, styles.rule, pressed && { opacity: 0.75 }]}>
-            <AppText size={14} weight="semibold" color={festive.maroon} style={styles.flex}>
-              {all ? 'Show fewer' : `${todo.length - 5} more to book`}
-            </AppText>
-            <Icon name="arrow-down-01" size={16} color={festive.maroon} strokeWidth={2} />
-          </Pressable>
-        ) : null}
-        {!todo.length ? (
+                  <AppText size={14} lineHeight={19} color={p.replied ? festive.maroon : colors.muted} weight={p.replied ? 'semibold' : undefined} numberOfLines={1}>
+                    {line}
+                  </AppText>
+                  <View style={styles.tileFoot}>
+                    <Pressable accessibilityRole="link" onPress={go} style={({ pressed }) => [styles.tileGo, pressed && { opacity: 0.85 }]}>
+                      <AppText size={14} weight="bold" color={colors.white}>
+                        {p.stage === 'asked' ? (p.replied ? 'Read the reply' : 'Open the chat') : day ? 'See who’s free' : 'See who does it'}
+                      </AppText>
+                    </Pressable>
+                    {n > 1 ? (
+                      <View style={styles.tileNext}>
+                        <AppText size={13.5} weight="semibold" color={festive.maroon}>
+                          {`Next: ${getCategory(order[1].category).short}`}
+                        </AppText>
+                        <Icon name="arrow-right-01" size={15} color={festive.maroon} strokeWidth={2} />
+                      </View>
+                    ) : null}
+                  </View>
+                </Pressable>
+              </Animated.View>
+            );
+          })}
+        </View>
+      ) : (
+        <View style={styles.list}>
           <View style={styles.row}>
             <AppText size={14.5} weight="semibold" color={colors.green}>Everything on your list is booked.</AppText>
           </View>
-        ) : null}
-      </View>
+        </View>
+      )}
       {done.length ? (
         <View style={styles.booked}>
           <Icon name="tick-02" size={15} color={colors.green} strokeWidth={2.6} />
@@ -220,6 +250,9 @@ export function Checklist({ parts, free, day }: { parts: Part[]; free?: Partial<
     </View>
   );
 }
+
+const TILE_H = 188;
+const PEEK = 14;
 
 export type Reply = {
   vendor: Vendor;
@@ -289,6 +322,16 @@ export function HomeHead({ title, sub, link, onLink }: { title: string; sub?: st
 }
 
 const styles = StyleSheet.create({
+  stack: { marginTop: 4, marginBottom: 4 },
+  tile: { position: 'absolute', left: 0, right: 0, height: TILE_H, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, ...shadow.lift },
+  tileInner: { flex: 1, padding: 16 },
+  tileQuiet: { opacity: 0 },
+  tileHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tileWell: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  tileTitle: { marginTop: 12 },
+  tileFoot: { marginTop: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  tileGo: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: festive.maroon, alignItems: 'center', justifyContent: 'center' },
+  tileNext: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
   booked: { marginTop: 10, flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingHorizontal: 4 },
   flex: { flex: 1 },
   caps: { letterSpacing: 1.1 },

@@ -12,7 +12,7 @@ import type { EventKind } from '@/data/events';
 import { VendorPhoto } from '@/components/vendors';
 import { getCategory, type CategoryId, type Vendor } from '@/data/vendors';
 import { goToTab } from '@/lib/navigation';
-import { doLabel, type Next, type Part, type Stage } from '@/lib/plan';
+import { doLabel, type Next, type Part } from '@/lib/plan';
 import { colors, festive, shadow } from '@/theme/tokens';
 
 /** Where the plan card's button goes, and what it says. */
@@ -110,33 +110,6 @@ export function PlanCard({
   );
 }
 
-const STAGE: Record<Stage, { icon: IconName; color: string; well: string; word: (v?: Vendor) => string }> = {
-  booked: {
-    icon: 'tick-02',
-    color: colors.green,
-    well: colors.greenBg,
-    word: (v) => (v ? `Booked · ${v.name}` : 'Booked'),
-  },
-  asked: {
-    icon: 'bubble-chat',
-    color: festive.maroon,
-    well: festive.petal,
-    word: (v) => (v ? `Asked ${v.name}` : 'Asked'),
-  },
-  shortlisted: {
-    icon: 'favourite',
-    color: colors.sindoor,
-    well: festive.petal,
-    word: (v) => (v ? `Saved ${v.name}` : 'Saved'),
-  },
-  open: {
-    icon: 'plus-sign',
-    color: colors.muted,
-    well: colors.canvas,
-    word: () => 'Not started',
-  },
-};
-
 /** What the ceremony needs, one row each: done, under way, or a Find button. */
 /**
  * Still to book, as a stack of tiles: one kind of vendor on top, the next ones peeking behind.
@@ -169,23 +142,20 @@ export function Checklist({ parts, free, faces, day }: { parts: Part[]; free?: P
         <View style={[styles.stack, { height: TILE_H + PEEK * (Math.min(n, 3) - 1) }]}>
           {[...shown].reverse().map((p) => {
             const depth = shown.indexOf(p);
-            const s = STAGE[p.stage];
             const c = getCategory(p.category);
             const go = () =>
               p.stage === 'asked' && p.vendor
                 ? router.push({ pathname: '/chat/[id]', params: { id: p.vendor.id } })
                 : router.push({ pathname: '/browse', params: { category: p.category } });
-            // One short status, with its glyph.
-            const status = p.replied
-              ? { icon: 'bubble-chat' as IconName, text: `${p.vendor?.name ?? 'They'} replied`, color: festive.maroon }
-              : p.stage === 'open'
-                ? { icon: 'plus-sign' as IconName, text: 'Not asked yet', color: colors.muted }
-                : { icon: s.icon, text: p.vendor ? `${p.stage === 'asked' ? 'Asked' : 'Saved'} · ${p.vendor.name}` : s.word(), color: s.color };
-            const line = status.text;
+            // One word for where this one stands; the vendor in play, or the cheapest free one, leads with their photo.
+            const pill = p.replied ? 'Replied' : p.stage === 'asked' ? 'Asked' : p.stage === 'shortlisted' ? 'Saved' : 'Not asked';
             const who = faces?.[p.category] ?? [];
+            const face = p.vendor ?? who[0];
             const k = free?.[p.category] ?? 0;
             const from = who.length ? startsAt(who[0]) : Infinity;
+            const dayNum = day?.split(' ').pop();
             const top = depth === 0;
+            const peekLabel = depth === 1 ? `Next · ${c.short}` : `Then · ${c.short}`;
             return (
               <Animated.View
                 key={`${p.category}:${laps[p.category] ?? 0}`}
@@ -194,77 +164,71 @@ export function Checklist({ parts, free, faces, day }: { parts: Part[]; free?: P
                 layout={LinearTransition.duration(260)}
                 pointerEvents={top ? 'auto' : 'none'}
                 aria-hidden={!top}
-                style={[styles.tile, { top: PEEK * depth, zIndex: 10 - depth, transform: [{ scale: 1 - depth * 0.045 }] }, depth > 0 && styles.tileBack, depth > 0 && { backgroundColor: depth === 1 ? festive.petal : colors.lokta }]}>
+                style={[styles.tile, { top: PEEK * depth, zIndex: 10 - depth, transform: [{ scale: 1 - depth * 0.035 }] }, depth > 0 && styles.tileBack, depth > 0 && { backgroundColor: depth === 1 ? festive.petal : colors.lokta }]}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`${c.label}: ${line}.${n > 1 ? ' Tap for the next one' : ''}`}
+                  accessibilityLabel={`${c.label}: ${pill}${day ? `, ${k} free on ${day}` : ''}.${n > 1 ? ` Tap for the next one, ${getCategory(order[1].category).short}` : ''}`}
                   accessibilityElementsHidden={!top}
                   importantForAccessibility={top ? 'auto' : 'no-hide-descendants'}
                   onPress={next}
                   style={[styles.tileInner, !top && styles.tileQuiet]}>
-                  <View style={styles.tileHead}>
-                    <View style={[styles.tileWell, { backgroundColor: festive.petal }]}>
-                      <Icon name={c.icon as IconName} size={22} color={festive.maroon} strokeWidth={1.7} />
-                    </View>
-                    <View style={styles.flex}>
-                      <AppText size={19} lineHeight={23} weight="bold" numberOfLines={1}>
+                  <View style={styles.photo}>
+                    {face ? (
+                      <VendorPhoto vendor={face} height={TILE_PHOTO} rounded={16} />
+                    ) : (
+                      <View style={styles.photoBlank}>
+                        <Icon name={c.icon as IconName} size={30} color={festive.maroon} strokeWidth={1.6} />
+                      </View>
+                    )}
+                  </View>
+                  <View style={styles.flex}>
+                    <View style={styles.tileHead}>
+                      <AppText size={19} lineHeight={24} weight="bold" numberOfLines={1} style={styles.flex}>
                         {c.label}
                       </AppText>
-                      <View style={styles.status}>
-                        <Icon name={status.icon} size={13} color={status.color} strokeWidth={2} />
-                        <AppText size={13} lineHeight={17} weight={p.replied ? 'semibold' : undefined} color={status.color} numberOfLines={1} style={styles.flex}>
-                          {status.text}
+                      <View style={[styles.pill, p.replied && styles.pillHot]}>
+                        <AppText size={12} lineHeight={15} weight="semibold" color={p.replied ? colors.white : colors.muted}>
+                          {pill}
                         </AppText>
                       </View>
                     </View>
-                    <AppText size={12.5} weight="semibold" color={colors.muted}>
-                      {`${((start + depth) % n) + 1}/${n}`}
-                    </AppText>
-                  </View>
-                  {/* Who could do it, at a glance: how many are free, where prices start, their faces. */}
-                  <View style={styles.facts}>
-                    {day ? (
-                      <View style={[styles.fact, k ? styles.factGood : null]}>
-                        <Icon name="calendar-03" size={14} color={k ? colors.green : colors.muted} strokeWidth={1.9} />
-                        <AppText size={13} weight="semibold" color={k ? colors.green : colors.muted}>
-                          {k ? `${k} free` : 'None free'}
-                        </AppText>
-                      </View>
-                    ) : null}
-                    {Number.isFinite(from) ? (
-                      <View style={styles.fact}>
-                        <Icon name="wallet-01" size={14} color={colors.ink} strokeWidth={1.9} />
-                        <AppText size={13} weight="semibold">
-                          {`${short(from)}+`}
-                        </AppText>
-                      </View>
-                    ) : null}
-                    {who.length ? (
-                      <View style={styles.faceStack} accessible={false}>
-                        {who.slice(0, 4).map((v, i) => (
-                          <View key={v.id} style={[styles.face, i > 0 && styles.faceOver, { zIndex: 4 - i }]}>
-                            <VendorPhoto vendor={v} height={26} rounded={13} style={styles.faceImg} />
-                          </View>
-                        ))}
-                      </View>
-                    ) : null}
-                  </View>
-                  <View style={styles.tileFoot}>
+                    {/* One fact line: who's free on the day, and where prices start. */}
+                    <View style={styles.facts}>
+                      {day ? (
+                        <>
+                          <Icon name="calendar-03" size={14} color={k ? colors.green : colors.muted} strokeWidth={1.9} />
+                          <AppText size={13.5} lineHeight={18} weight="semibold" color={k ? colors.green : colors.muted} numberOfLines={1}>
+                            {k ? `${k} free on ${dayNum}` : `None on ${dayNum}`}
+                          </AppText>
+                        </>
+                      ) : null}
+                      {day && Number.isFinite(from) ? <View style={styles.sep} /> : null}
+                      {Number.isFinite(from) ? (
+                        <>
+                          <Icon name="wallet-01" size={14} color={colors.muted} strokeWidth={1.9} />
+                          <AppText size={13.5} lineHeight={18} color={colors.muted} numberOfLines={1}>
+                            {`${short(from)}+`}
+                          </AppText>
+                        </>
+                      ) : null}
+                    </View>
                     <Pressable accessibilityRole="link" onPress={go} style={({ pressed }) => [styles.tileGo, pressed && { opacity: 0.85 }]}>
                       <AppText size={14} weight="bold" color={colors.white}>
                         {p.stage === 'asked' ? (p.replied ? 'Read the reply' : 'Open the chat') : day ? 'See who’s free' : 'See who does it'}
                       </AppText>
+                      <Icon name="arrow-right-01" size={16} color={colors.white} strokeWidth={2.4} />
                     </Pressable>
-                    {n > 1 ? (
-                      <View style={styles.tileNext}>
-                        <AppText size={13.5} weight="semibold" color={festive.maroon}>
-                          {`Next: ${getCategory(order[1].category).short}`}
-                        </AppText>
-                        <Icon name="arrow-right-01" size={15} color={festive.maroon} strokeWidth={2} />
-                      </View>
-                    ) : null}
                   </View>
                 </Pressable>
+                {/* What comes next, written on the edge of the tile behind. */}
+                {top ? null : (
+                  <View style={styles.peekLabel} accessible={false}>
+                    <Icon name={c.icon as IconName} size={13} color={depth === 1 ? festive.maroon : colors.muted} strokeWidth={1.9} />
+                    <AppText size={12.5} lineHeight={16} weight="semibold" color={depth === 1 ? festive.maroon : colors.muted}>
+                      {peekLabel}
+                    </AppText>
+                  </View>
+                )}
               </Animated.View>
             );
           })}
@@ -280,7 +244,7 @@ export function Checklist({ parts, free, faces, day }: { parts: Part[]; free?: P
         <View style={styles.booked}>
           <Icon name="tick-02" size={15} color={colors.green} strokeWidth={2.6} />
           <AppText size={13.5} lineHeight={19} color={colors.muted} style={styles.flex}>
-            {`Booked: ${done.map((p) => getCategory(p.category).short).join(', ')}`}
+            {`${sayList(done.map((p) => getCategory(p.category).short))} booked`}
           </AppText>
         </View>
       ) : null}
@@ -288,8 +252,15 @@ export function Checklist({ parts, free, faces, day }: { parts: Part[]; free?: P
   );
 }
 
-const TILE_H = 182;
-const PEEK = 14;
+const TILE_PHOTO = 100;
+const TILE_H = TILE_PHOTO + 30;
+const PEEK = 26;
+
+/** "Venue and photo & video", "Venue, makeup and decor". */
+function sayList(words: string[]) {
+  const w = words.map((x, i) => (i ? x.toLowerCase() : x));
+  return w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`;
+}
 
 export type Reply = {
   vendor: Vendor;
@@ -359,27 +330,23 @@ export function HomeHead({ title, sub, link, onLink }: { title: string; sub?: st
 }
 
 const styles = StyleSheet.create({
-  facts: { marginTop: 14, marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  fact: { height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: colors.lokta, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  factGood: { backgroundColor: colors.greenBg },
-  status: { marginTop: 2, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  faceStack: { marginLeft: 'auto', flexDirection: 'row' },
-  face: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.white, overflow: 'hidden', backgroundColor: colors.lokta },
-  faceOver: { marginLeft: -10 },
-  faceImg: { width: 26 },
+  facts: { marginTop: 5, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  sep: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.lineStrong, marginHorizontal: 3 },
+  photo: { width: 78 },
+  photoBlank: { height: TILE_PHOTO, borderRadius: 16, backgroundColor: festive.petal, alignItems: 'center', justifyContent: 'center' },
+  pill: { height: 22, paddingHorizontal: 9, borderRadius: 11, backgroundColor: colors.lokta, justifyContent: 'center' },
+  pillHot: { backgroundColor: festive.maroon },
+  peekLabel: { position: 'absolute', left: 0, right: 0, bottom: 0, height: PEEK - 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   stack: { marginTop: 4, marginBottom: 4 },
   tile: {
     position: 'absolute', left: 0, right: 0, height: TILE_H, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: 'rgba(107, 15, 26, 0.08)',
     boxShadow: '0px 22px 40px -18px rgba(107, 15, 26, 0.38), 0px 8px 16px -8px rgba(107, 15, 26, 0.16), 0px 1px 2px rgba(107, 15, 26, 0.08)',
   },
   tileBack: { boxShadow: '0px 10px 18px -12px rgba(107, 15, 26, 0.28)' },
-  tileInner: { flex: 1, padding: 16 },
+  tileInner: { flex: 1, padding: 14, flexDirection: 'row', gap: 14 },
   tileQuiet: { opacity: 0 },
-  tileHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  tileWell: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(232, 160, 32, 0.45)' },
-  tileFoot: { marginTop: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  tileGo: { minHeight: 42, paddingHorizontal: 18, borderRadius: 21, backgroundColor: festive.maroon, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 6px 12px -6px rgba(107, 15, 26, 0.55)' },
-  tileNext: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
+  tileHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tileGo: { marginTop: 'auto', height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: festive.maroon, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 6px 12px -6px rgba(107, 15, 26, 0.55)' },
   booked: { marginTop: 10, flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingHorizontal: 4 },
   flex: { flex: 1 },
   caps: { letterSpacing: 1.1 },

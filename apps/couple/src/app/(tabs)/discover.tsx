@@ -98,7 +98,7 @@ export default function DiscoverScreen() {
 
         {/* Kinds of vendor first: the quickest way in. */}
         <View style={styles.kinds}>
-          <SectionHead ne="को चाहियो?" title="Find your vendors" onSeeAll={() => router.push('/categories')} />
+          <SectionHead ne="के खोज्दै हुनुहुन्छ?" title="Find your vendors" onSeeAll={() => router.push('/categories')} />
           <CategoryBubbles items={d.bubbles} />
         </View>
 

@@ -1,8 +1,9 @@
-# Handoff: 13 December 2026
+# Handoff: 13 December 2026 (updated after the stacks session)
 
-For a fresh Claude session picking up Sayapatri from the long build chat. Read this, then
-`README.md`, `docs/BACKLOG.md` and `.claude/STACKS.md`. Ask the owner before anything this note
-doesn't cover.
+For a fresh Claude session picking up Sayapatri. The long build chat wrote this; a second session
+the same day checked the agent stacks, installed them and fixed what broke on Windows (see
+"Agent stacks" and "This machine" at the end). Read this, then `README.md`, `docs/BACKLOG.md` and
+`.claude/STACKS.md`. Ask the owner before anything this note doesn't cover.
 
 ## What Sayapatri is
 
@@ -33,6 +34,14 @@ rest. Two Expo apps and a Supabase backend:
 - A push to main sends an over-the-air update for `apps/**` and deploys the functions for
   `supabase/functions/**`.
 - **Never push to main without the owner saying so in that conversation.**
+- Right now `prelaunch` is one commit ahead of `main` (`8531512`, the `pr-wait` Windows fix). It
+  touches only `.claude/`, so going live would send no app update or function deploy. It waits for
+  the owner's go like anything else.
+- Pushing from the owner's Windows checkout goes as the GitHub account `default001safal`, which
+  owns the repo. The repo's own `.git/config` sets `credential.https://github.com.username` to it.
+  The machine's other account, `safalkhanal442`, can only read this repo, and `gh` is still signed
+  in as that account. So `gh pr create` and other `gh` writes fail until the owner runs
+  `gh auth login` as `default001safal`.
 - Before pushing, run `npx tsc --noEmit` and `npx expo lint` in each app you touched.
 - After a schema change, run `npm test` in `supabase/tests` and `node gen-types.mjs`.
 - To show changes, build a demo: `EXPO_PUBLIC_DEMO=1 npx expo export --platform web --output-dir <dir>`.
@@ -100,7 +109,37 @@ rest. Two Expo apps and a Supabase backend:
 
 ## Agent stacks
 
-gstack, pstack and mstack (core and dev) are repo plugins and tstack's skills are in
-`.claude/skills`; see `.claude/STACKS.md`. gstack needs `/gstack:gstack-setup` once, run by the
-owner. The owner's rules above beat any stack's defaults, especially around merging and pushing
-to main.
+The owner's rules above beat any stack's defaults, especially around merging, pushing to main and
+where handoffs live (this file, not `.mstack/`). Sources and versions are in `.claude/STACKS.md`.
+
+| Stack | State on 13 December |
+|---|---|
+| tstack | Works. 10 skills in `.claude/skills`. `babysit-pr/scripts/pr-wait` carries a local Windows patch (see STACKS.md); run it as `python <path>/pr-wait`. Not yet tried on a real PR because the repo has none. |
+| pstack 0.15.51 | Installed and enabled (project scope): 60 skills and 2 agents. `/pstack:setup-pstack` sets its models; not run. |
+| mstack-core, mstack-dev 0.7.0 | Installed and enabled (project scope). mstack-core's guard hook runs `python3` before every Bash, Edit, Write and MCP call, so it fails and blocks nothing until `python3` is fixed (see below). |
+| gstack 1.0.1 | Installed, but it is only the installer. Its start-up check reports `not-installed` until the owner runs `/gstack:gstack-setup`, which clones gstack into `~/.claude/skills/gstack` and builds its tools with Bun. |
+
+The plugins were installed partway through the stacks session. Their skills and agents appeared
+there, but no one has yet seen their hooks run (gstack's start-up check, mstack's guard), so the
+first new session is the real test. Together they add about 8,000 tokens to every session
+(pstack about 4,900).
+
+## This machine (owner's Windows PC)
+
+- `python3` is the Microsoft Store placeholder and fails. Real Python is `python` (3.13, in
+  `C:\Python313`). The fix needs admin, so the owner runs it from an elevated prompt:
+  `Copy-Item C:\Python313\python.exe C:\Python313\python3.exe`. Check with `python3 --version`
+  before assuming it was done.
+- Git, Bun 1.4.5, Node 26, `gh` 2.97 and the `claude` CLI 2.1.346 (npm global, in
+  `%APPDATA%\npm`) are all on PATH. Plugins are managed with `claude plugin ...`.
+
+## Next, in order
+
+1. Ask whether the owner has fixed `python3`. Until then, expect a hook error on every tool call.
+2. Confirm the stacks loaded: pstack's and mstack's skills should be listed. Test the mstack guard
+   by feeding it a sample call on stdin, never by running a destructive command for real:
+   `echo '{"tool_name":"Bash","tool_input":{"command":"rm -rf /"}}' | python3 ~/.claude/plugins/cache/mstack/mstack-core/0.7.0/hooks/guard.py`
+   should print a `deny` decision.
+3. The owner runs `/gstack:gstack-setup` if they want gstack.
+4. Then back to the apps: the owner said they'd dictate the rest of Discover below the second pair
+   of shelves.

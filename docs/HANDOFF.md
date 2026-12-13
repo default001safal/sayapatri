@@ -116,7 +116,7 @@ where handoffs live (this file, not `.mstack/`). Sources and versions are in `.c
 |---|---|
 | tstack | Works. 10 skills in `.claude/skills`. `babysit-pr/scripts/pr-wait` carries a local Windows patch (see STACKS.md); run it as `python <path>/pr-wait`. Not yet tried on a real PR because the repo has none. |
 | pstack 0.15.51 | Installed and enabled (project scope): 60 skills and 2 agents. `/pstack:setup-pstack` sets its models; not run. |
-| mstack-core, mstack-dev 0.7.0 | Installed and enabled (project scope). mstack-core's guard hook runs `python3` before every Bash, Edit, Write and MCP call, so it fails and blocks nothing until `python3` is fixed (see below). |
+| mstack-core, mstack-dev 0.7.0 | Installed and enabled (project scope). mstack-core's guard hook runs `python3` before every Bash, Edit, Write and MCP call. With `python3` fixed, it lets safe calls through and denies `rm -rf /` when fed them by hand. |
 | gstack 1.0.1 | Installed, but it is only the installer. Its start-up check reports `not-installed` until the owner runs `/gstack:gstack-setup`, which clones gstack into `~/.claude/skills/gstack` and builds its tools with Bun. |
 
 The plugins were installed partway through the stacks session. Their skills and agents appeared
@@ -126,20 +126,18 @@ first new session is the real test. Together they add about 8,000 tokens to ever
 
 ## This machine (owner's Windows PC)
 
-- `python3` is the Microsoft Store placeholder and fails. Real Python is `python` (3.13, in
-  `C:\Python313`). The fix needs admin, so the owner runs it from an elevated prompt:
-  `Copy-Item C:\Python313\python.exe C:\Python313\python3.exe`. Check with `python3 --version`
-  before assuming it was done.
+- `python3` used to be the Microsoft Store placeholder. On 13 December the owner copied
+  `C:\Python313\python.exe` to `python3.exe` from an admin prompt, so `python3` is Python 3.13.2
+  now. If it ever fails again with "Python was not found", that copy is missing.
 - Git, Bun 1.4.5, Node 26, `gh` 2.97 and the `claude` CLI 2.1.346 (npm global, in
   `%APPDATA%\npm`) are all on PATH. Plugins are managed with `claude plugin ...`.
 
 ## Next, in order
 
-1. Ask whether the owner has fixed `python3`. Until then, expect a hook error on every tool call.
-2. Confirm the stacks loaded: pstack's and mstack's skills should be listed. Test the mstack guard
+1. Confirm the stacks loaded: pstack's and mstack's skills should be listed. Test the mstack guard
    by feeding it a sample call on stdin, never by running a destructive command for real:
    `echo '{"tool_name":"Bash","tool_input":{"command":"rm -rf /"}}' | python3 ~/.claude/plugins/cache/mstack/mstack-core/0.7.0/hooks/guard.py`
-   should print a `deny` decision.
-3. The owner runs `/gstack:gstack-setup` if they want gstack.
-4. Then back to the apps: the owner said they'd dictate the rest of Discover below the second pair
+   should print a `deny` decision. Also watch for hook errors on ordinary tool calls.
+2. The owner runs `/gstack:gstack-setup` if they want gstack.
+3. Then back to the apps: the owner said they'd dictate the rest of Discover below the second pair
    of shelves.

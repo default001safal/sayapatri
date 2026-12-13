@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "gstack": { "source": { "source": "github", "repo": "garrytan/gstack" } },
+    "mstack": { "source": { "source": "github", "repo": "manjunani/mstack" } },
+    "cursor-plugins": { "source": { "source": "github", "repo": "cursor/plugins" } }
+  },
+  "enabledPlugins": {
+    "gstack@gstack": true,
+    "pstack@cursor-plugins": true,
+    "mstack-core@mstack": true,
+    "mstack-dev@mstack": true
+  }
+}

@@ -9,7 +9,8 @@ import { AppText } from '@/components/AppText';
 import { EventIcon } from '@/components/EventIcon';
 import { Icon, type IconName } from '@/components/Icon';
 import type { EventKind } from '@/data/events';
-import { getCategory, type CategoryId, type Vendor } from '@/data/vendors';
+import { VendorPhoto } from '@/components/vendors';
+import { fromLabel, getCategory, type CategoryId, type Vendor } from '@/data/vendors';
 import { goToTab } from '@/lib/navigation';
 import { doLabel, type Next, type Part, type Stage } from '@/lib/plan';
 import { colors, festive, shadow } from '@/theme/tokens';
@@ -142,7 +143,7 @@ const STAGE: Record<Stage, { icon: IconName; color: string; well: string; word: 
  * Tapping the top tile sends it to the back and brings the next forward; its button goes to the
  * vendors (or the chat). Booked ones fold into one line underneath.
  */
-export function Checklist({ parts, free, day }: { parts: Part[]; free?: Partial<Record<CategoryId, number>>; day?: string }) {
+export function Checklist({ parts, free, faces, day }: { parts: Part[]; free?: Partial<Record<CategoryId, number>>; faces?: Partial<Record<CategoryId, Vendor[]>>; day?: string }) {
   const todo = parts.filter((p) => p.stage !== 'booked').sort((a, b) => Number(Boolean(b.replied)) - Number(Boolean(a.replied)));
   const done = parts.filter((p) => p.stage === 'booked');
   const [at, setAt] = useState(0);
@@ -159,9 +160,10 @@ export function Checklist({ parts, free, day }: { parts: Part[]; free?: Partial<
     setAt(at + 1);
   };
   const freeLine = (c: CategoryId) => {
-    if (!day) return undefined;
+    if (!day) return 'See who does it, and what it costs';
     const k = free?.[c] ?? 0;
-    return k ? `${k} free on ${day}` : `None free on ${day} yet`;
+    const cheapest = faces?.[c]?.[0];
+    return k ? `${k} free on ${day}${cheapest ? ` · ${fromLabel(cheapest).replace(/^From/, 'from')}` : ''}` : `None free on ${day} yet`;
   };
 
   return (
@@ -179,8 +181,9 @@ export function Checklist({ parts, free, day }: { parts: Part[]; free?: Partial<
             const line = p.replied
               ? `${p.vendor?.name ?? 'They'} wrote back`
               : p.stage === 'open'
-                ? (freeLine(p.category) ?? 'See who does it, and what it costs')
+                ? 'You haven’t asked anyone yet'
                 : s.word(p.vendor);
+            const who = faces?.[p.category] ?? [];
             const top = depth === 0;
             return (
               <Animated.View
@@ -212,6 +215,25 @@ export function Checklist({ parts, free, day }: { parts: Part[]; free?: Partial<
                   <AppText size={14} lineHeight={19} color={p.replied ? festive.maroon : colors.muted} weight={p.replied ? 'semibold' : undefined} numberOfLines={1}>
                     {line}
                   </AppText>
+                  {/* Who could do it: their faces, how many are free, and where prices start. */}
+                  <View style={styles.faces}>
+                    {who.length ? (
+                      <View style={styles.faceStack} accessible={false}>
+                        {who.slice(0, 4).map((v, i) => (
+                          <View key={v.id} style={[styles.face, i > 0 && styles.faceOver, { zIndex: 4 - i }]}>
+                            <VendorPhoto vendor={v} height={30} rounded={15} style={styles.faceImg} />
+                          </View>
+                        ))}
+                      </View>
+                    ) : (
+                      <View style={styles.faceDot}>
+                        <Icon name="search-01" size={14} color={festive.maroon} strokeWidth={2} />
+                      </View>
+                    )}
+                    <AppText size={13} lineHeight={17} weight="semibold" color={who.length ? colors.green : colors.muted} numberOfLines={1} style={styles.flex}>
+                      {freeLine(p.category)}
+                    </AppText>
+                  </View>
                   <View style={styles.tileFoot}>
                     <Pressable accessibilityRole="link" onPress={go} style={({ pressed }) => [styles.tileGo, pressed && { opacity: 0.85 }]}>
                       <AppText size={14} weight="bold" color={colors.white}>
@@ -251,7 +273,7 @@ export function Checklist({ parts, free, day }: { parts: Part[]; free?: Partial<
   );
 }
 
-const TILE_H = 188;
+const TILE_H = 262;
 const PEEK = 14;
 
 export type Reply = {
@@ -322,6 +344,12 @@ export function HomeHead({ title, sub, link, onLink }: { title: string; sub?: st
 }
 
 const styles = StyleSheet.create({
+  faces: { marginTop: 12, marginBottom: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.lineSoft, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  faceStack: { flexDirection: 'row' },
+  face: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: colors.white, overflow: 'hidden', backgroundColor: colors.lokta },
+  faceOver: { marginLeft: -10 },
+  faceImg: { width: 30 },
+  faceDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: festive.petal, alignItems: 'center', justifyContent: 'center' },
   stack: { marginTop: 4, marginBottom: 4 },
   tile: {
     position: 'absolute', left: 0, right: 0, height: TILE_H, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: 'rgba(107, 15, 26, 0.08)',

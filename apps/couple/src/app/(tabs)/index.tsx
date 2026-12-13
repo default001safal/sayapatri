@@ -226,10 +226,17 @@ function HomePlanning() {
     .map((x) => x.v);
   // How many are free on the dates, for each kind the plan needs (a vendor counts under each trade).
   const freeBy: Partial<Record<CategoryId, number>> = {};
+  // And their faces on each tile, cheapest first so the price line reads true.
+  const facesBy: Partial<Record<CategoryId, Vendor[]>> = {};
   for (const v of servingPlace(all, place)) {
     if (!freeCount(v, laganDates)) continue;
-    for (const c of needs) if (offers(v, c)) freeBy[c] = (freeBy[c] ?? 0) + 1;
+    for (const c of needs) if (offers(v, c)) {
+      freeBy[c] = (freeBy[c] ?? 0) + 1;
+      (facesBy[c] ??= []).push(v);
+    }
   }
+  const startsAt = (v: Vendor) => Math.min(...(v.packages?.length ? v.packages.map((x) => x.price) : [v.prices[0]?.amount ?? Infinity]));
+  for (const c of Object.keys(facesBy) as CategoryId[]) facesBy[c]!.sort((a, b) => startsAt(a) - startsAt(b));
   const shippers = place.abroad ? shippingTo(all, place) : [];
   // The best-rated here for what this ceremony needs; shown once there are at least three.
   const loved = mostLoved(servingPlace(all, place), needs);
@@ -436,7 +443,7 @@ function HomePlanning() {
                 <HomeHead title={`Your ${spec.noun} team`} sub="One at a time: tap a card for the next" link="Ask Mala" onLink={() => goToTab('/mala')} />
                 <PlanLine onPress={() => setSwitching(true)} />
               </View>
-              <Checklist parts={parts} free={freeBy} day={laganDates[0] ? dateLabel(laganDates[0]) : undefined} />
+              <Checklist parts={parts} free={freeBy} faces={facesBy} day={laganDates[0] ? dateLabel(laganDates[0]) : undefined} />
             </View>
 
             {wide ? null : repliesBlock}
